@@ -40,8 +40,8 @@ Short records of the important technical decisions: what was chosen, what else w
 
 ## 9. In-process background indexing
 **Decision:** indexing runs as a FastAPI background task; its stage and progress are stored on the repository row and polled by the frontend. On startup, jobs left running by a previous process are marked failed so they can be retried.
-**Considered:** Celery + Redis.
-**Why:** one process and no extra infrastructure. The trade-off is that a restart interrupts running jobs, which the recovery step makes visible.
+**Considered:** Celery + Redis, or a Redis job queue such as RQ, arq or BullMQ (the queue a similar product uses).
+**Why:** one process and no extra infrastructure. The trade-off is that a restart interrupts running jobs, which the recovery step makes visible. When indexing needs its own workers, the upgrade is a Redis-backed queue: the indexing function stays the same, only the code that starts it changes.
 
 ## 10. Synchronous SQLAlchemy and endpoints
 **Decision:** plain `def` endpoints and a synchronous database session.
@@ -54,3 +54,7 @@ Short records of the important technical decisions: what was chosen, what else w
 ## 12. Claude requests opt into server-side refusal fallback
 **Decision:** answers use `claude-opus-5-5` with the `server-side-fallback-2026-07-01` beta and `fallbacks: "default"`.
 **Why:** if a safety classifier declines a request (for example, a question about security-related code), the API retries it on a fallback model in the same call instead of returning nothing.
+
+## 13. Architecture views come from parsing, not from the model
+**Decision:** the import graph and repository insights are computed while indexing, by parsing imports (Python `ast`, a regular expression for JavaScript/TypeScript) and reading manifests (`package.json`, `pyproject.toml`, `requirements.txt`). The model is used only for the written repository guide and answers.
+**Why:** a graph built from real imports is exact, costs nothing per view and can't hallucinate an edge. The guide then cites these facts instead of guessing them.

@@ -1,0 +1,256 @@
+"""The import graph: which files in a repository import which.
+
+Imports are found by parsing (Python's `ast`) or pattern matching
+(JavaScript/TypeScript); no code is run. Each import is resolved to a file in
+the same repository when possible. Anything else is an external package, unless
+it belongs to the language's standard library, which we leave out.
+"""
+
+import ast
+import posixpath
+import re
+import sys
+import warnings
+from collections import Counter
+from dataclasses import dataclass, field
+
+
+@dataclass
+class FileImports:
+    internal: list[str] = field(default_factory=list)  # files in this repository
+    packages: list[str] = field(default_factory=list)  # third-party packages
+
+
+class PathIndex:
+    """Lookups over all file paths in a repository, built once per indexing run."""
+
+    def __init__(self, paths: set[str]) -> None:
+        self.paths = paths
+        # Python module name -> files that could be it, e.g. "app.config" ->
+        # ["backend/app/config.py"]. Every suffix is indexed because we don't know
+        # which folder a project treats as its import root.
+        self.python_modules: dict[str, list[str]] = {}
+        for path in paths:
+            if not path.endswith(".py"):
+                continue
+            parts = path[:-3].split("/")
+            if parts[-1] == "__init__":
+                parts = parts[:-1]
+            for start in range(len(parts)):
+                name = ".".join(parts[start:])
+                if name:
+                    self.python_modules.setdefault(name, []).append(path)
+
+
+def extract_imports(path: str, text: str, language: str, index: PathIndex) -> FileImports:
+    if language == "python":
+        found = _python_imports(path, text, index)
+    elif language in ("javascript", "typescript"):
+        found = _js_imports(path, text, index)
+    else:
+        return FileImports()
+    internal = sorted({target for target in found.internal if target != path})
+    return FileImports(internal=internal, packages=sorted(set(found.packages)))
+
+
+# ---------------------------------------------------------------- Python
+
+
+def _python_imports(path: str, text: str, index: PathIndex) -> FileImports:
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            tree = ast.parse(text)
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return FileImports()
+
+    result = FileImports()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                _add_python_module(result, alias.name, path, index)
+        elif isinstance(node, ast.ImportFrom):
+            if node.level:  # relative: "from . import x", "from ..models import User"
+                base = posixpath.dirname(path)
+                for _ in range(node.level - 1):
+                    base = posixpath.dirname(base)
+                module_path = "/".join(filter(None, [base, *(node.module or "").split(".")]))
+                # Prefer submodules ("from . import config"); else the package itself.
+                found = [
+                    _first_existing(index, [f"{target}.py", f"{target}/__init__.py"])
+                    for target in [f"{module_path}/{alias.name}" for alias in node.names]
+                ]
+                found = [target for target in found if target] or [
+                    _first_existing(index, [f"{module_path}.py", f"{module_path}/__init__.py"])
+                ]
+                result.internal.extend(target for target in found if target)
+            elif node.module:
+                # "from a.b import c" may import the module a.b.c or a name inside a.b.
+                names = [f"{node.module}.{alias.name}" for alias in node.names]
+                if not any(_resolve_python(name, path, index) for name in names):
+                    _add_python_module(result, node.module, path, index)
+                else:
+                    for name in names:
+                        resolved = _resolve_python(name, path, index)
+                        if resolved:
+                            result.internal.append(resolved)
+    return result
+
+
+def _add_python_module(result: FileImports, module: str, path: str, index: PathIndex) -> None:
+    top = module.split(".")[0]
+    if top in sys.stdlib_module_names:
+        return
+    # Try the full name, then its parents: "a.b.c" might be the attribute c of module a.b.
+    parts = module.split(".")
+    for end in range(len(parts), 0, -1):
+        resolved = _resolve_python(".".join(parts[:end]), path, index)
+        if resolved:
+            result.internal.append(resolved)
+            return
+    result.packages.append(top)
+
+
+def _resolve_python(module: str, importer: str, index: PathIndex) -> str | None:
+    """Pick the file for `module` whose import root makes sense for `importer`.
+
+    The root (the folder left after removing the module's own folders) must be
+    the repository root, a folder containing the importer, or a `src/` folder.
+    The closest such root wins.
+    """
+    best: tuple[int, str] | None = None
+    for candidate in index.python_modules.get(module, []):
+        module_parts = len(module.split("."))
+        candidate_parts = candidate.removesuffix(".py").split("/")
+        if candidate_parts[-1] == "__init__":
+            candidate_parts = candidate_parts[:-1]
+        root = "/".join(candidate_parts[: len(candidate_parts) - module_parts])
+        root_prefix = f"{root}/" if root else ""
+        if root and not importer.startswith(root_prefix) and not root.endswith("src"):
+            continue
+        if best is None or len(root) > best[0]:
+            best = (len(root), candidate)
+    return best[1] if best else None
+
+
+# ---------------------------------------------------------------- JavaScript / TypeScript
+
+_JS_SPECIFIERS = [
+    re.compile(r"""\bfrom\s*['"]([^'"\n]+)['"]"""),  # import x from '...'; export * from '...'
+    re.compile(r"""^\s*import\s*['"]([^'"\n]+)['"]""", re.MULTILINE),  # import './styles.css'
+    re.compile(r"""\brequire\(\s*['"]([^'"\n]+)['"]\s*\)"""),  # require('...')
+    re.compile(r"""\bimport\(\s*['"]([^'"\n]+)['"]\s*\)"""),  # import('...')
+]
+_JS_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts", ".json", ".vue"]
+_NODE_BUILTINS = {
+    "assert", "async_hooks", "buffer", "child_process", "cluster", "console", "constants",
+    "crypto", "dgram", "diagnostics_channel", "dns", "domain", "events", "fs", "http", "http2",
+    "https", "inspector", "module", "net", "os", "path", "perf_hooks", "process", "punycode",
+    "querystring", "readline", "repl", "stream", "string_decoder", "test", "timers", "tls",
+    "trace_events", "tty", "url", "util", "v8", "vm", "wasi", "worker_threads", "zlib",
+}  # fmt: skip
+
+
+def _js_imports(path: str, text: str, index: PathIndex) -> FileImports:
+    result = FileImports()
+    specifiers = {match for pattern in _JS_SPECIFIERS for match in pattern.findall(text)}
+    for specifier in specifiers:
+        specifier = specifier.split("?")[0]  # Vite-style "./icon.svg?react"
+        if specifier.startswith((".", "/")):
+            base = posixpath.normpath(posixpath.join(posixpath.dirname(path), specifier))
+            if base.startswith(".."):
+                continue  # points outside the repository
+            resolved = _resolve_js(base, index)
+        elif specifier.startswith(("@/", "~/")):  # common alias for the project's source folder
+            resolved = _resolve_js_alias(path, specifier[2:], index)
+        else:
+            package = _package_name(specifier)
+            if package:
+                result.packages.append(package)
+            continue
+        if resolved:
+            result.internal.append(resolved)
+    return result
+
+
+def _resolve_js(base: str, index: PathIndex) -> str | None:
+    candidates = [base] + [base + extension for extension in _JS_EXTENSIONS]
+    candidates += [f"{base}/index{extension}" for extension in _JS_EXTENSIONS]
+    # TypeScript lets "./util.js" refer to "./util.ts".
+    stem, extension = posixpath.splitext(base)
+    if extension in (".js", ".jsx", ".mjs", ".cjs"):
+        candidates += [stem + ".ts", stem + ".tsx", stem + ".mts", stem + ".cts"]
+    return _first_existing(index, candidates)
+
+
+def _resolve_js_alias(importer: str, rest: str, index: PathIndex) -> str | None:
+    folder = posixpath.dirname(importer)
+    while True:
+        for base in (posixpath.join(folder, "src", rest), posixpath.join(folder, rest)):
+            resolved = _resolve_js(posixpath.normpath(base), index)
+            if resolved:
+                return resolved
+        if not folder:
+            return None
+        folder = posixpath.dirname(folder)
+
+
+def _package_name(specifier: str) -> str | None:
+    if specifier.startswith("node:") or not specifier:
+        return None
+    parts = specifier.split("/")
+    name = "/".join(parts[:2]) if specifier.startswith("@") else parts[0]
+    if name in _NODE_BUILTINS or not re.match(r"^(@[\w.-]+/)?[\w.-]+$", name):
+        return None
+    return name
+
+
+def _first_existing(index: PathIndex, candidates: list[str]) -> str | None:
+    for candidate in candidates:
+        if candidate in index.paths:
+            return candidate
+    return None
+
+
+# ---------------------------------------------------------------- summaries
+
+
+def graph_summary(imports_by_file: dict[str, list[str]], packages_by_file: dict[str, list[str]]):
+    """Facts for the Architecture view, computed from the stored imports."""
+    imported_by = Counter(target for targets in imports_by_file.values() for target in targets)
+    depth = folder_depth(list(imports_by_file))
+
+    folder_links: Counter[tuple[str, str]] = Counter()
+    for source, targets in imports_by_file.items():
+        for target in targets:
+            pair = (folder_of(source, depth), folder_of(target, depth))
+            if pair[0] != pair[1]:
+                folder_links[pair] += 1
+
+    package_use = Counter(name for names in packages_by_file.values() for name in set(names))
+    return {
+        "most_imported": [
+            {"path": path, "imported_by": count} for path, count in imported_by.most_common(15)
+        ],
+        "folder_links": [
+            {"source": source, "target": target, "imports": count}
+            for (source, target), count in folder_links.most_common(40)
+        ],
+        "packages": [{"name": name, "files": count} for name, count in package_use.most_common(40)],
+        "edges": sum(len(targets) for targets in imports_by_file.values()),
+    }
+
+
+def folder_of(path: str, depth: int) -> str:
+    parts = path.split("/")[:-1]
+    return "/".join(parts[:depth]) if parts else "(root)"
+
+
+def folder_depth(paths: list[str]) -> int:
+    """Group by top-level folders, or one level deeper when one folder holds most files."""
+    if not paths:
+        return 1
+    top = Counter(path.split("/")[0] for path in paths if "/" in path)
+    if top and top.most_common(1)[0][1] > 0.7 * len(paths):
+        return 2
+    return 1

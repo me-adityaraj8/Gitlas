@@ -1,0 +1,230 @@
+"""Repository insights: facts about a repository computed while indexing.
+
+Everything here comes from file paths and file contents we already have
+(languages, folders, likely entry points, manifests, tests/CI/Docker signals).
+No AI is involved, so these facts are exact and free to show.
+"""
+
+import json
+import re
+import tomllib
+from collections import Counter
+from dataclasses import dataclass
+from pathlib import PurePosixPath
+
+from app.code_graph import folder_depth, folder_of
+
+
+@dataclass
+class IndexedFile:
+    path: str
+    language: str
+    line_count: int
+    content: str
+
+
+def compute_insights(
+    tree_paths: list[str], files: list[IndexedFile], skipped: Counter[str]
+) -> dict:
+    by_path = {file.path: file for file in files}
+    return {
+        "totals": {
+            "files_in_repository": len(tree_paths),
+            "files_indexed": len(files),
+            "lines_indexed": sum(file.line_count for file in files),
+        },
+        "languages": _languages(files),
+        "folders": _folders(files),
+        "entry_points": _entry_points(files),
+        "manifests": _manifests(by_path),
+        "signals": _signals(tree_paths),
+        "largest_files": [
+            {"path": file.path, "lines": file.line_count}
+            for file in sorted(files, key=lambda f: f.line_count, reverse=True)[:5]
+        ],
+        "skipped": dict(skipped.most_common()),
+    }
+
+
+def _languages(files: list[IndexedFile]) -> list[dict]:
+    counts: dict[str, dict] = {}
+    for file in files:
+        entry = counts.setdefault(
+            file.language, {"language": file.language, "files": 0, "lines": 0}
+        )
+        entry["files"] += 1
+        entry["lines"] += file.line_count
+    return sorted(counts.values(), key=lambda entry: entry["lines"], reverse=True)
+
+
+def _folders(files: list[IndexedFile]) -> list[dict]:
+    depth = folder_depth([file.path for file in files])
+    counts: dict[str, dict] = {}
+    for file in files:
+        name = folder_of(file.path, depth)
+        entry = counts.setdefault(name, {"path": name, "files": 0, "lines": 0})
+        entry["files"] += 1
+        entry["lines"] += file.line_count
+    return sorted(counts.values(), key=lambda entry: entry["files"], reverse=True)[:12]
+
+
+# (pattern found in the file, what it tells a reader)
+_ENTRY_SIGNALS = [
+    (re.compile(r"^if __name__ == ['\"]__main__['\"]:", re.MULTILINE), "runs as a script"),
+    (re.compile(r"\bFastAPI\("), "creates the FastAPI app"),
+    (re.compile(r"\bFlask\(__name__"), "creates the Flask app"),
+    (re.compile(r"\bexecute_from_command_line\("), "Django management entry point"),
+    (re.compile(r"\bexpress\(\)"), "creates the Express app"),
+    (re.compile(r"\.listen\(\s*[\w.]*(?:port|PORT|\d{2,5})"), "starts an HTTP server"),
+    (re.compile(r"\bcreateRoot\(|ReactDOM\.render\("), "mounts the React app"),
+    (re.compile(r"\bcreateApp\("), "creates the Vue app"),
+    (re.compile(r"^func main\(\)", re.MULTILINE), "Go program entry point"),
+    (re.compile(r"^fn main\(\)", re.MULTILINE), "Rust program entry point"),
+    (re.compile(r"public static void main\("), "Java program entry point"),
+]
+_ENTRY_NAMES = {
+    "main.py", "app.py", "manage.py", "wsgi.py", "asgi.py", "__main__.py", "server.py",
+    "index.js", "index.ts", "server.js", "server.ts", "app.js", "app.ts", "main.js", "main.ts",
+    "main.tsx", "main.jsx", "main.go", "main.rs",
+}  # fmt: skip
+
+
+def _entry_points(files: list[IndexedFile]) -> list[dict]:
+    found = []
+    for file in files:
+        reasons = [reason for pattern, reason in _ENTRY_SIGNALS if pattern.search(file.content)]
+        name = PurePosixPath(file.path).name
+        if not reasons and name in _ENTRY_NAMES and file.path.count("/") <= 2:
+            reasons = ["conventional entry file name"]
+        if reasons:
+            found.append({"path": file.path, "reason": reasons[0]})
+    # Shallow files first: a root-level main file matters more than a test helper.
+    found.sort(key=lambda entry: (_is_test(entry["path"]), entry["path"].count("/"), entry["path"]))
+    return found[:8]
+
+
+def _manifests(by_path: dict[str, IndexedFile]) -> list[dict]:
+    manifests = []
+    for path in sorted(by_path, key=lambda p: (p.count("/"), p)):
+        name = PurePosixPath(path).name
+        content = by_path[path].content
+        if name == "package.json":
+            manifest = _package_json(path, content)
+        elif name == "pyproject.toml":
+            manifest = _pyproject(path, content)
+        elif re.fullmatch(r"requirements[\w.-]*\.txt", name):
+            manifest = _requirements(path, content)
+        else:
+            continue
+        if manifest:
+            manifests.append(manifest)
+    return manifests[:6]
+
+
+def _package_json(path: str, content: str) -> dict | None:
+    try:
+        data = json.loads(content)
+    except ValueError:
+        return None
+    if not isinstance(data, dict):
+        return None
+    scripts = data.get("scripts") if isinstance(data.get("scripts"), dict) else {}
+    return {
+        "path": path,
+        "kind": "npm",
+        "name": data.get("name") if isinstance(data.get("name"), str) else None,
+        "description": data.get("description")
+        if isinstance(data.get("description"), str)
+        else None,
+        "scripts": {key: str(value)[:200] for key, value in list(scripts.items())[:12]},
+        "dependencies": sorted(_names(data.get("dependencies")))[:40],
+        "dev_dependencies": sorted(_names(data.get("devDependencies")))[:40],
+    }
+
+
+def _pyproject(path: str, content: str) -> dict | None:
+    try:
+        data = tomllib.loads(content)
+    except tomllib.TOMLDecodeError:
+        return None
+    project = data.get("project", {}) if isinstance(data.get("project"), dict) else {}
+    poetry = data.get("tool", {}).get("poetry", {}) if isinstance(data.get("tool"), dict) else {}
+    dependencies = [_requirement_name(item) for item in project.get("dependencies", []) or []]
+    dependencies += [name for name in _names(poetry.get("dependencies")) if name != "python"]
+    scripts = project.get("scripts") if isinstance(project.get("scripts"), dict) else {}
+    return {
+        "path": path,
+        "kind": "python",
+        "name": project.get("name") or poetry.get("name"),
+        "description": project.get("description") or poetry.get("description"),
+        "scripts": {key: str(value)[:200] for key, value in list(scripts.items())[:12]},
+        "dependencies": sorted({name for name in dependencies if name})[:40],
+        "dev_dependencies": [],
+    }
+
+
+def _requirements(path: str, content: str) -> dict:
+    names = []
+    for line in content.splitlines():
+        line = line.split("#")[0].strip()
+        if line and not line.startswith(("-", "git+", "http://", "https://")):
+            names.append(_requirement_name(line))
+    return {
+        "path": path,
+        "kind": "pip",
+        "name": None,
+        "description": None,
+        "scripts": {},
+        "dependencies": sorted({name for name in names if name})[:40],
+        "dev_dependencies": [],
+    }
+
+
+def _text(value) -> str | None:
+    return value if isinstance(value, str) else None
+
+
+def _names(value) -> list[str]:
+    return [str(key) for key in value] if isinstance(value, dict) else []
+
+
+def _requirement_name(requirement: str) -> str:
+    return re.split(r"[\s<>=!~;\[(@]", requirement.strip(), maxsplit=1)[0]
+
+
+def _is_test(path: str) -> bool:
+    name = PurePosixPath(path).name
+    parts = path.split("/")[:-1]
+    return (
+        any(part in ("test", "tests", "__tests__", "spec", "specs") for part in parts)
+        or name.startswith("test_")
+        or bool(re.search(r"(_test\.(py|go)|\.(test|spec)\.[jt]sx?)$", name))
+    )
+
+
+def _signals(tree_paths: list[str]) -> dict:
+    names = {PurePosixPath(path).name for path in tree_paths}
+    root_files = [path for path in tree_paths if "/" not in path]
+    readme = next((p for p in root_files if p.lower().startswith("readme")), None)
+    license_file = next(
+        (p for p in root_files if p.upper().startswith(("LICENSE", "LICENCE", "COPYING"))), None
+    )
+    ci = sorted(
+        {
+            "GitHub Actions"
+            if path.startswith(".github/workflows/")
+            else "GitLab CI"
+            if path == ".gitlab-ci.yml"
+            else "CircleCI"
+            for path in tree_paths
+            if path.startswith((".github/workflows/", ".circleci/")) or path == ".gitlab-ci.yml"
+        }
+    )
+    return {
+        "test_files": sum(1 for path in tree_paths if _is_test(path)),
+        "ci": ci,
+        "docker": "Dockerfile" in names
+        or bool(names & {"docker-compose.yml", "docker-compose.yaml", "compose.yaml"}),
+        "readme": readme,
+        "license": license_file,
+    }

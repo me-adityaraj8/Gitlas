@@ -1,0 +1,220 @@
+"""Repositories: add one (which starts indexing), list, inspect, re-index, delete.
+
+Every route works only on the signed-in user's own repositories. Someone else's
+repository id answers 404, exactly like an id that doesn't exist.
+"""
+
+from typing import Annotated
+
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response, status
+from sqlalchemy import func, select
+
+from app.code_graph import graph_summary
+from app.config import settings
+from app.deps import CurrentUser, DbSession
+from app.embeddings import Embedder
+from app.github_client import GitHubClient, GitHubError, InvalidRepoUrl, parse_repo_url
+from app.indexing import index_repository
+from app.models import RepoFile, Repository, User
+from app.providers import get_embedder, get_github_client
+from app.schemas import (
+    ArchitectureOut,
+    FileContentOut,
+    FileOut,
+    NotesIn,
+    RepositoryDetailOut,
+    RepositoryIn,
+    RepositoryOut,
+)
+
+router = APIRouter(prefix="/repositories", tags=["repositories"])
+
+GitHub = Annotated[GitHubClient, Depends(get_github_client)]
+EmbedderDep = Annotated[Embedder | None, Depends(get_embedder)]
+ACTIVE = ("queued", "indexing")
+
+
+def get_owned_repository(db: DbSession, user: User, repository_id: int) -> Repository:
+    repo = db.get(Repository, repository_id)
+    if repo is None or repo.user_id != user.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Repository not found.")
+    return repo
+
+
+def _check_no_active_job(db: DbSession, user: User) -> None:
+    active = db.scalar(
+        select(Repository).where(Repository.user_id == user.id, Repository.status.in_(ACTIVE))
+    )
+    if active is not None:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"{active.full_name} is still being indexed. Wait for it to finish first.",
+        )
+
+
+@router.post("", response_model=RepositoryOut, status_code=status.HTTP_202_ACCEPTED)
+def add_repository(
+    body: RepositoryIn,
+    db: DbSession,
+    user: CurrentUser,
+    github: GitHub,
+    embedder: EmbedderDep,
+    background: BackgroundTasks,
+) -> Repository:
+    try:
+        ref = parse_repo_url(body.url)
+    except InvalidRepoUrl as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from None
+
+    count = db.scalar(select(func.count()).where(Repository.user_id == user.id))
+    if count >= settings.max_repos_per_user:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"You can add up to {settings.max_repos_per_user} repositories. Delete one first.",
+        )
+    _check_no_active_job(db, user)
+
+    # Look the repository up now, so a typo or private repository fails immediately.
+    try:
+        metadata = github.get_repo(ref)
+    except GitHubError as exc:
+        github.close()
+        raise HTTPException(exc.status_code, exc.message) from None
+    owner, name = metadata["full_name"].split("/", 1)  # GitHub's exact capitalization
+
+    duplicate = db.scalar(
+        select(Repository).where(
+            Repository.user_id == user.id, Repository.owner == owner, Repository.name == name
+        )
+    )
+    if duplicate is not None:
+        github.close()
+        raise HTTPException(status.HTTP_409_CONFLICT, f"You've already added {owner}/{name}.")
+
+    repo = Repository(
+        user_id=user.id,
+        owner=owner,
+        name=name,
+        description=metadata.get("description"),
+        html_url=metadata.get("html_url") or f"https://github.com/{owner}/{name}",
+        default_branch=metadata.get("default_branch") or "main",
+        stars=metadata.get("stargazers_count", 0),
+        languages={},
+        status="queued",
+    )
+    db.add(repo)
+    db.commit()
+    background.add_task(index_repository, repo.id, github, embedder)
+    return repo
+
+
+@router.get("", response_model=list[RepositoryOut])
+def list_repositories(db: DbSession, user: CurrentUser) -> list[Repository]:
+    return list(
+        db.scalars(
+            select(Repository)
+            .where(Repository.user_id == user.id)
+            .order_by(Repository.created_at.desc())
+        )
+    )
+
+
+@router.get("/{repository_id}", response_model=RepositoryDetailOut)
+def get_repository(repository_id: int, db: DbSession, user: CurrentUser) -> Repository:
+    return get_owned_repository(db, user, repository_id)
+
+
+@router.post("/{repository_id}/reindex", response_model=RepositoryOut, status_code=202)
+def reindex_repository(
+    repository_id: int,
+    db: DbSession,
+    user: CurrentUser,
+    github: GitHub,
+    embedder: EmbedderDep,
+    background: BackgroundTasks,
+) -> Repository:
+    repo = get_owned_repository(db, user, repository_id)
+    if repo.status in ACTIVE:
+        github.close()
+        raise HTTPException(status.HTTP_409_CONFLICT, "This repository is already being indexed.")
+    _check_no_active_job(db, user)
+    repo.status, repo.stage, repo.error = "queued", None, None
+    db.commit()
+    background.add_task(index_repository, repo.id, github, embedder)
+    return repo
+
+
+@router.delete("/{repository_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_repository(repository_id: int, db: DbSession, user: CurrentUser) -> Response:
+    repo = get_owned_repository(db, user, repository_id)
+    db.delete(repo)  # files, chunks, conversations and the guide go with it (CASCADE)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.put("/{repository_id}/notes", response_model=RepositoryDetailOut)
+def save_notes(repository_id: int, body: NotesIn, db: DbSession, user: CurrentUser):
+    repo = get_owned_repository(db, user, repository_id)
+    repo.notes = body.notes
+    db.commit()
+    return repo
+
+
+# ---------------------------------------------------------------- files
+
+
+@router.get("/{repository_id}/files", response_model=list[FileOut])
+def list_files(repository_id: int, db: DbSession, user: CurrentUser):
+    get_owned_repository(db, user, repository_id)
+    return db.execute(
+        select(RepoFile.path, RepoFile.language, RepoFile.line_count, RepoFile.size_bytes)
+        .where(RepoFile.repository_id == repository_id)
+        .order_by(RepoFile.path)
+    ).all()
+
+
+@router.get("/{repository_id}/files/content", response_model=FileContentOut)
+def get_file(
+    repository_id: int,
+    db: DbSession,
+    user: CurrentUser,
+    path: Annotated[str, Query(min_length=1, max_length=1000)],
+) -> FileContentOut:
+    repo = get_owned_repository(db, user, repository_id)
+    # The path is only compared with stored paths; it never touches the filesystem.
+    file = db.scalar(
+        select(RepoFile).where(RepoFile.repository_id == repository_id, RepoFile.path == path)
+    )
+    if file is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "File not found in this repository.")
+    imported_by = db.scalars(
+        select(RepoFile.path)
+        .where(RepoFile.repository_id == repository_id, RepoFile.imports.contains([path]))
+        .order_by(RepoFile.path)
+    )
+    return FileContentOut(
+        path=file.path,
+        language=file.language,
+        line_count=file.line_count,
+        size_bytes=file.size_bytes,
+        content=file.content,
+        imports=file.imports,
+        imported_by=list(imported_by),
+        packages=file.packages,
+        github_url=f"{repo.html_url}/blob/{repo.commit_sha or repo.default_branch}/{file.path}",
+    )
+
+
+@router.get("/{repository_id}/architecture", response_model=ArchitectureOut)
+def get_architecture(repository_id: int, db: DbSession, user: CurrentUser) -> ArchitectureOut:
+    repo = get_owned_repository(db, user, repository_id)
+    rows = db.execute(
+        select(RepoFile.path, RepoFile.imports, RepoFile.packages).where(
+            RepoFile.repository_id == repository_id
+        )
+    ).all()
+    summary = graph_summary(
+        {row.path: row.imports for row in rows}, {row.path: row.packages for row in rows}
+    )
+    folders = (repo.insights or {}).get("folders", [])
+    return ArchitectureOut(folders=folders, **summary)

@@ -1,0 +1,210 @@
+import pytest
+from sqlalchemy import func, select
+
+from app.main import app
+from app.models import Chunk, Repository
+from app.providers import get_embedder, get_github_client
+from tests.conftest import register
+from tests.fakes import SHA, FakeEmbedder, FakeGitHub
+
+
+@pytest.fixture
+def github():
+    fake = FakeGitHub()
+    app.dependency_overrides[get_github_client] = lambda: fake
+    app.dependency_overrides[get_embedder] = lambda: None
+    return fake
+
+
+@pytest.fixture
+def embedder():
+    fake = FakeEmbedder()
+    app.dependency_overrides[get_embedder] = lambda: fake
+    return fake
+
+
+def add_repo(client, headers, url="https://github.com/octo/shop"):
+    return client.post("/api/repositories", json={"url": url}, headers=headers)
+
+
+def test_adding_a_repository_indexes_it_in_the_background(client, auth_headers, github, db):
+    response = add_repo(client, auth_headers)
+
+    assert response.status_code == 202
+    assert response.json()["status"] == "queued"
+    # TestClient runs background tasks before returning, so indexing is done here.
+    repo = client.get(f"/api/repositories/{response.json()['id']}", headers=auth_headers).json()
+    assert repo["status"] == "ready"
+    assert repo["full_name"] == "octo/shop"
+    assert repo["commit_sha"] == SHA
+    assert repo["stars"] == 42
+    # Skipped: .env, node_modules, the PNG and the empty __init__.py
+    assert repo["files_indexed"] == 7
+    assert repo["files_skipped"] == 4
+    assert repo["chunks_total"] > 0
+    assert "Semantic search is off" in repo["warning"]
+    assert github.closed
+    chunks = db.scalar(select(func.count()).select_from(Chunk))
+    assert chunks == repo["chunks_total"]
+
+
+def test_insights_and_architecture_are_computed(client, auth_headers, github):
+    repo_id = add_repo(client, auth_headers).json()["id"]
+
+    repo = client.get(f"/api/repositories/{repo_id}", headers=auth_headers).json()
+    architecture = client.get(
+        f"/api/repositories/{repo_id}/architecture", headers=auth_headers
+    ).json()
+
+    insights = repo["insights"]
+    assert insights["languages"][0]["language"] == "python"
+    assert insights["entry_points"][0] == {
+        "path": "app/main.py",
+        "reason": "creates the FastAPI app",
+    }
+    assert insights["skipped"]["may contain secrets"] == 1
+    most_imported = {item["path"] for item in architecture["most_imported"]}
+    assert {"app/auth.py", "app/db.py", "web/src/orders.ts"} <= most_imported
+    assert {"name": "fastapi", "files": 1} in architecture["packages"]
+
+
+def test_files_list_and_content_with_imports(client, auth_headers, github):
+    repo_id = add_repo(client, auth_headers).json()["id"]
+
+    files = client.get(f"/api/repositories/{repo_id}/files", headers=auth_headers).json()
+    auth = client.get(
+        f"/api/repositories/{repo_id}/files/content",
+        params={"path": "app/auth.py"},
+        headers=auth_headers,
+    ).json()
+
+    paths = [file["path"] for file in files]
+    assert "app/main.py" in paths
+    assert ".env" not in paths
+    assert auth["imported_by"] == ["app/main.py"]
+    assert auth["packages"] == ["jwt"]
+    assert auth["content"].startswith("import hashlib")
+    assert auth["github_url"] == f"https://github.com/octo/shop/blob/{SHA}/app/auth.py"
+
+
+def test_unknown_file_paths_are_404(client, auth_headers, github):
+    repo_id = add_repo(client, auth_headers).json()["id"]
+
+    for path in ["../../etc/passwd", ".env", "missing.py"]:
+        response = client.get(
+            f"/api/repositories/{repo_id}/files/content",
+            params={"path": path},
+            headers=auth_headers,
+        )
+        assert response.status_code == 404
+
+
+def test_embeddings_are_stored_when_an_embedder_is_configured(
+    client, auth_headers, github, embedder, db
+):
+    repo_id = add_repo(client, auth_headers).json()["id"]
+
+    repo = client.get(f"/api/repositories/{repo_id}", headers=auth_headers).json()
+
+    assert repo["warning"] is None
+    assert repo["chunks_embedded"] == repo["chunks_total"]
+    assert all(input_type == "document" for _, input_type in embedder.calls)
+    missing = db.scalar(select(func.count()).where(Chunk.embedding.is_(None)))
+    assert missing == 0
+
+
+def test_invalid_urls_and_missing_repositories_are_rejected(client, auth_headers, github):
+    invalid = add_repo(client, auth_headers, "https://gitlab.com/octo/shop")
+    missing = add_repo(client, auth_headers, "octo/nope")
+
+    assert invalid.status_code == 422
+    assert "github.com" in invalid.json()["detail"]
+    assert missing.status_code == 404
+    assert "not found" in missing.json()["detail"].lower()
+
+
+def test_duplicates_are_rejected_regardless_of_capitalization(client, auth_headers, github):
+    assert add_repo(client, auth_headers).status_code == 202
+
+    duplicate = add_repo(client, auth_headers, "OCTO/Shop")
+
+    assert duplicate.status_code == 409
+    assert "already added" in duplicate.json()["detail"]
+
+
+def test_indexing_failures_are_recorded_with_a_clear_message(client, auth_headers, github):
+    github.fail_at = "get_tree"
+
+    repo_id = add_repo(client, auth_headers).json()["id"]
+
+    repo = client.get(f"/api/repositories/{repo_id}", headers=auth_headers).json()
+    assert repo["status"] == "failed"
+    assert "rate limit" in repo["error"]
+
+
+def test_reindex_replaces_the_previous_index(client, auth_headers, github, db):
+    repo_id = add_repo(client, auth_headers).json()["id"]
+    first_count = db.scalar(select(func.count()).select_from(Chunk))
+
+    response = client.post(f"/api/repositories/{repo_id}/reindex", headers=auth_headers)
+
+    assert response.status_code == 202
+    assert db.scalar(select(func.count()).select_from(Chunk)) == first_count
+
+
+def test_one_indexing_job_at_a_time(client, auth_headers, github, db):
+    repo_id = add_repo(client, auth_headers).json()["id"]
+    db.query(Repository).filter_by(id=repo_id).update({"status": "indexing"})
+    db.commit()
+
+    again = client.post(f"/api/repositories/{repo_id}/reindex", headers=auth_headers)
+
+    assert again.status_code == 409
+
+
+def test_notes_are_saved(client, auth_headers, github):
+    repo_id = add_repo(client, auth_headers).json()["id"]
+
+    saved = client.put(
+        f"/api/repositories/{repo_id}/notes",
+        json={"notes": "Start with app/main.py"},
+        headers=auth_headers,
+    )
+
+    assert saved.status_code == 200
+    assert saved.json()["notes"] == "Start with app/main.py"
+
+
+def test_users_cannot_see_each_others_repositories(client, auth_headers, github):
+    repo_id = add_repo(client, auth_headers).json()["id"]
+    other = register(client, "grace@example.com")
+
+    assert client.get("/api/repositories", headers=other).json() == []
+    for url in [
+        f"/api/repositories/{repo_id}",
+        f"/api/repositories/{repo_id}/files",
+        f"/api/repositories/{repo_id}/architecture",
+    ]:
+        assert client.get(url, headers=other).status_code == 404
+    assert client.delete(f"/api/repositories/{repo_id}", headers=other).status_code == 404
+
+
+def test_delete_removes_everything(client, auth_headers, github, db):
+    repo_id = add_repo(client, auth_headers).json()["id"]
+
+    assert client.delete(f"/api/repositories/{repo_id}", headers=auth_headers).status_code == 204
+
+    assert client.get(f"/api/repositories/{repo_id}", headers=auth_headers).status_code == 404
+    assert db.scalar(select(func.count()).select_from(Chunk)) == 0
+
+
+def test_interrupted_jobs_are_marked_failed_at_startup(client, auth_headers, github, db):
+    from app.indexing import recover_interrupted_jobs
+
+    repo_id = add_repo(client, auth_headers).json()["id"]
+    db.query(Repository).filter_by(id=repo_id).update({"status": "indexing"})
+    db.commit()
+
+    assert recover_interrupted_jobs(db) == 1
+    db.expire_all()
+    assert db.get(Repository, repo_id).status == "failed"

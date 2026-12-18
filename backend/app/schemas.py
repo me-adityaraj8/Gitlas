@@ -6,7 +6,7 @@ code, and the client gets a 422 response that says which field is wrong.
 
 import re
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -57,3 +57,70 @@ class UserOut(BaseModel):
 class AuthOut(BaseModel):
     token: str
     user: UserOut
+
+
+# ---------------------------------------------------------------- repositories
+
+
+class RepositoryIn(BaseModel):
+    url: str = Field(min_length=1, max_length=300)
+
+
+class RepositoryOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    owner: str
+    name: str
+    full_name: str
+    description: str | None
+    html_url: str
+    default_branch: str
+    stars: int
+    languages: dict[str, int]
+    commit_sha: str | None
+    status: Literal["queued", "indexing", "ready", "failed"]
+    stage: str | None
+    error: str | None
+    warning: str | None
+    files_total: int
+    files_indexed: int
+    files_skipped: int
+    chunks_total: int
+    chunks_embedded: int
+    created_at: datetime
+    indexed_at: datetime | None
+
+
+class RepositoryDetailOut(RepositoryOut):
+    insights: dict[str, Any] | None
+    notes: str
+
+
+class FileOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    path: str
+    language: str
+    line_count: int
+    size_bytes: int
+
+
+class FileContentOut(FileOut):
+    content: str
+    imports: list[str]  # files in this repository that this file imports
+    imported_by: list[str]  # files in this repository that import this file
+    packages: list[str]  # external packages this file uses
+    github_url: str  # this file on GitHub, at the indexed commit
+
+
+class ArchitectureOut(BaseModel):
+    folders: list[dict[str, Any]]
+    most_imported: list[dict[str, Any]]
+    folder_links: list[dict[str, Any]]
+    packages: list[dict[str, Any]]
+    edges: int
+
+
+class NotesIn(BaseModel):
+    notes: str = Field(max_length=20_000)

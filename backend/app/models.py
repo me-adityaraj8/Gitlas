@@ -9,7 +9,7 @@ from datetime import datetime
 from typing import Any
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -69,7 +69,9 @@ class Repository(Base):
     # Indexing job: status is queued | indexing | ready | failed
     status: Mapped[str] = mapped_column(String(20), default="queued")
     stage: Mapped[str | None] = mapped_column(String(30))
-    error: Mapped[str | None] = mapped_column(Text)
+    error: Mapped[str | None] = mapped_column(Text)  # why indexing failed
+    # Set when the repository is usable but limited, e.g. semantic search is off.
+    warning: Mapped[str | None] = mapped_column(Text)
     files_total: Mapped[int] = mapped_column(Integer, default=0)
     files_indexed: Mapped[int] = mapped_column(Integer, default=0)
     files_skipped: Mapped[int] = mapped_column(Integer, default=0)
@@ -81,6 +83,10 @@ class Repository(Base):
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
     indexed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    # Facts computed while indexing (see app/insights.py) and the user's own notes.
+    insights: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    notes: Mapped[str] = mapped_column(Text, default="", server_default="")
 
     @property
     def full_name(self) -> str:
@@ -100,6 +106,14 @@ class RepoFile(Base):
     size_bytes: Mapped[int] = mapped_column(Integer)
     line_count: Mapped[int] = mapped_column(Integer)
     content: Mapped[str] = mapped_column(Text)
+    # The import graph (see app/code_graph.py): files in this repository that this
+    # file imports, and the external packages it uses.
+    imports: Mapped[list[str]] = mapped_column(
+        JSONB, default=list, server_default=text("'[]'::jsonb")
+    )
+    packages: Mapped[list[str]] = mapped_column(
+        JSONB, default=list, server_default=text("'[]'::jsonb")
+    )
 
 
 class Chunk(Base):
@@ -155,6 +169,30 @@ class Message(Base):
     citations: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
     evidence: Mapped[str | None] = mapped_column(String(20))  # sufficient | partial | insufficient
     retrieval: Mapped[dict[str, Any] | None] = mapped_column(JSONB)  # strategy, sources, timings
+    model: Mapped[str | None] = mapped_column(String(100))
+    input_tokens: Mapped[int | None] = mapped_column(Integer)
+    output_tokens: Mapped[int | None] = mapped_column(Integer)
+    latency_ms: Mapped[int | None] = mapped_column(Integer)
+    created_at: Mapped[datetime] = _created_at()
+
+
+class RepoGuide(Base):
+    """The generated onboarding guide for a repository (one per repository).
+
+    `commit_sha` records which indexed commit it describes, so the app can tell
+    when a re-index has made it out of date.
+    """
+
+    __tablename__ = "repo_guides"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    repository_id: Mapped[int] = mapped_column(
+        ForeignKey("repositories.id", ondelete="CASCADE"), unique=True
+    )
+    commit_sha: Mapped[str] = mapped_column(String(40))
+    content: Mapped[str] = mapped_column(Text)
+    citations: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
+    evidence: Mapped[str | None] = mapped_column(String(20))
     model: Mapped[str | None] = mapped_column(String(100))
     input_tokens: Mapped[int | None] = mapped_column(Integer)
     output_tokens: Mapped[int | None] = mapped_column(Integer)

@@ -30,9 +30,14 @@ class PathIndex:
         # ["backend/app/config.py"]. Every suffix is indexed because we don't know
         # which folder a project treats as its import root.
         self.python_modules: dict[str, list[str]] = {}
+        # Folder names that hold Python files. An import of one of these that we
+        # can't pin to a file (e.g. its __init__.py is empty and wasn't indexed) is
+        # still the project's own code, not an external package.
+        self.python_folders: set[str] = set()
         for path in paths:
             if not path.endswith(".py"):
                 continue
+            self.python_folders.update(path.split("/")[:-1])
             parts = path[:-3].split("/")
             if parts[-1] == "__init__":
                 parts = parts[:-1]
@@ -108,7 +113,8 @@ def _add_python_module(result: FileImports, module: str, path: str, index: PathI
         if resolved:
             result.internal.append(resolved)
             return
-    result.packages.append(top)
+    if top not in index.python_folders:
+        result.packages.append(top)
 
 
 def _resolve_python(module: str, importer: str, index: PathIndex) -> str | None:
@@ -217,7 +223,13 @@ def _first_existing(index: PathIndex, candidates: list[str]) -> str | None:
 
 def graph_summary(imports_by_file: dict[str, list[str]], packages_by_file: dict[str, list[str]]):
     """Facts for the Architecture view, computed from the stored imports."""
-    imported_by = Counter(target for targets in imports_by_file.values() for target in targets)
+    # Test helpers are imported by every test; leave them out of "most imported".
+    imported_by = Counter(
+        target
+        for targets in imports_by_file.values()
+        for target in targets
+        if not is_test_path(target)
+    )
     depth = folder_depth(list(imports_by_file))
 
     folder_links: Counter[tuple[str, str]] = Counter()
@@ -239,6 +251,24 @@ def graph_summary(imports_by_file: dict[str, list[str]], packages_by_file: dict[
         "packages": [{"name": name, "files": count} for name, count in package_use.most_common(40)],
         "edges": sum(len(targets) for targets in imports_by_file.values()),
     }
+
+
+def is_test_path(path: str) -> bool:
+    name = path.rsplit("/", 1)[-1]
+    folders = path.split("/")[:-1]
+    return (
+        any(part in ("test", "tests", "__tests__", "spec", "specs") for part in folders)
+        or name.startswith("test_")
+        or bool(re.search(r"(_test\.(py|go)|\.(test|spec)\.[jt]sx?)$", name))
+    )
+
+
+def is_example_path(path: str) -> bool:
+    folders = path.split("/")[:-1]
+    return any(
+        part in ("example", "examples", "demo", "demos", "sample", "samples", "docs")
+        for part in folders
+    )
 
 
 def folder_of(path: str, depth: int) -> str:

@@ -10,8 +10,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import settings
+from app.db import SessionLocal
+from app.indexing import recover_interrupted_jobs
 from app.rate_limit import RateLimiter, client_ip
-from app.routes import auth, health
+from app.routes import auth, health, repositories
 
 logging.basicConfig(
     level=settings.log_level,
@@ -22,6 +24,14 @@ logger = logging.getLogger("repolens")
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    """Runs once at startup: jobs that a previous process left half-done are marked failed."""
+    try:
+        with SessionLocal() as db:
+            count = recover_interrupted_jobs(db)
+        if count:
+            logger.warning("Marked %s interrupted indexing job(s) as failed", count)
+    except Exception:
+        logger.exception("Couldn't check for interrupted indexing jobs (is the database up?)")
     yield
 
 
@@ -72,9 +82,10 @@ async def log_requests(request: Request, call_next):
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
-    allow_methods=["GET", "POST", "DELETE"],
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
     allow_headers=["Authorization", "Content-Type"],
 )
 
 app.include_router(health.router, prefix="/api")
 app.include_router(auth.router, prefix="/api")
+app.include_router(repositories.router, prefix="/api")

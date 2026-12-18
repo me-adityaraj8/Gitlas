@@ -12,7 +12,7 @@ from collections import Counter
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 
-from app.code_graph import folder_depth, folder_of
+from app.code_graph import folder_depth, folder_of, is_example_path, is_test_path
 
 
 @dataclass
@@ -42,7 +42,7 @@ def compute_insights(
             {"path": file.path, "lines": file.line_count}
             for file in sorted(files, key=lambda f: f.line_count, reverse=True)[:5]
         ],
-        "skipped": dict(skipped.most_common()),
+        "skipped": {reason: count for reason, count in skipped.most_common() if count},
     }
 
 
@@ -82,6 +82,7 @@ _ENTRY_SIGNALS = [
     (re.compile(r"^fn main\(\)", re.MULTILINE), "Rust program entry point"),
     (re.compile(r"public static void main\("), "Java program entry point"),
 ]
+_CODE_LANGUAGES = {"python", "javascript", "typescript", "go", "rust", "java", "kotlin", "csharp"}
 _ENTRY_NAMES = {
     "main.py", "app.py", "manage.py", "wsgi.py", "asgi.py", "__main__.py", "server.py",
     "index.js", "index.ts", "server.js", "server.ts", "app.js", "app.ts", "main.js", "main.ts",
@@ -92,6 +93,8 @@ _ENTRY_NAMES = {
 def _entry_points(files: list[IndexedFile]) -> list[dict]:
     found = []
     for file in files:
+        if file.language not in _CODE_LANGUAGES:
+            continue  # a README that mentions express() isn't an entry point
         reasons = [reason for pattern, reason in _ENTRY_SIGNALS if pattern.search(file.content)]
         name = PurePosixPath(file.path).name
         if not reasons and name in _ENTRY_NAMES and file.path.count("/") <= 2:
@@ -99,7 +102,16 @@ def _entry_points(files: list[IndexedFile]) -> list[dict]:
         if reasons:
             found.append({"path": file.path, "reason": reasons[0]})
     # Shallow files first: a root-level main file matters more than a test helper.
-    found.sort(key=lambda entry: (_is_test(entry["path"]), entry["path"].count("/"), entry["path"]))
+    # Application code first, then examples, then tests; shallow files before deep ones.
+    found.sort(
+        key=lambda entry: (
+            is_test_path(entry["path"]),
+            is_example_path(entry["path"]),
+            entry["path"].count("/"),
+            entry["path"],
+        )
+    )
+
     return found[:8]
 
 
@@ -192,16 +204,6 @@ def _requirement_name(requirement: str) -> str:
     return re.split(r"[\s<>=!~;\[(@]", requirement.strip(), maxsplit=1)[0]
 
 
-def _is_test(path: str) -> bool:
-    name = PurePosixPath(path).name
-    parts = path.split("/")[:-1]
-    return (
-        any(part in ("test", "tests", "__tests__", "spec", "specs") for part in parts)
-        or name.startswith("test_")
-        or bool(re.search(r"(_test\.(py|go)|\.(test|spec)\.[jt]sx?)$", name))
-    )
-
-
 def _signals(tree_paths: list[str]) -> dict:
     names = {PurePosixPath(path).name for path in tree_paths}
     root_files = [path for path in tree_paths if "/" not in path]
@@ -221,7 +223,7 @@ def _signals(tree_paths: list[str]) -> dict:
         }
     )
     return {
-        "test_files": sum(1 for path in tree_paths if _is_test(path)),
+        "test_files": sum(1 for path in tree_paths if is_test_path(path)),
         "ci": ci,
         "docker": "Dockerfile" in names
         or bool(names & {"docker-compose.yml", "docker-compose.yaml", "compose.yaml"}),

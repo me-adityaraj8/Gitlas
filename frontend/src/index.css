@@ -1,0 +1,92 @@
+@import '@fontsource-variable/recursive/full.css';
+@import 'tailwindcss';
+
+/*
+  Design tokens. One accent only: the highlighter amber, reserved for code that
+  is cited, matched or focused. Everything else stays in graphite and mist.
+*/
+@theme {
+  --font-sans: 'Recursive Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Recursive Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-graphite: #16181d;
+  --color-slate: #1d2027;
+  --color-slate-raised: #232731;
+  --color-hairline: #2c303a;
+  --color-hairline-strong: #3a3f4b;
+  --color-mist: #e6e8ee;
+  --color-mist-muted: #a3a9b6;
+  --color-mist-faint: #6f7685;
+
+  --color-highlight: #f2b544;
+  --color-highlight-ink: #1a1405;
+  --color-ready: #6cc99e;
+  --color-working: #86b4f5;
+  --color-failed: #f08a7e;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-graphite);
+  }
+
+  body {
+    @apply min-h-dvh bg-graphite font-sans text-[15px] leading-[1.55] text-mist antialiased;
+    font-variation-settings: 'MONO' 0, 'CASL' 0;
+  }
+
+  /* The same family switches to its monospace voice for code, paths and line numbers. */
+  code,
+  pre,
+  kbd,
+  .font-mono {
+    font-variation-settings: 'MONO' 1, 'CASL' 0;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-semibold tracking-tight text-mist;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-highlight);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--color-highlight) 30%, transparent);
+  }
+}
+
+@layer components {
+  /* A faint cool glow at the top of the page: the only decorative gradient. */
+  .lens-glow {
+    background:
+      radial-gradient(60rem 22rem at 50% -8rem, rgb(134 180 245 / 0.09), transparent 70%),
+      var(--color-graphite);
+  }
+
+  /* Highlighted line range in the code viewer. */
+  .line-highlight {
+    background: color-mix(in srgb, var(--color-highlight) 11%, transparent);
+    box-shadow: inset 3px 0 0 var(--color-highlight);
+  }
+
+  /* Matched search terms inside code previews. */
+  .term-highlight {
+    background: color-mix(in srgb, var(--color-highlight) 26%, transparent);
+    border-radius: 2px;
+    color: var(--color-mist);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

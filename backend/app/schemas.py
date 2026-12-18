@@ -156,3 +156,92 @@ class SearchOut(BaseModel):
     took_ms: int
     results: list[SearchResultOut]
     files: list[FileMatchOut]
+
+
+# ---------------------------------------------------------------- assistant
+
+
+def _clean_question(value: str) -> str:
+    value = value.strip()
+    if not value:
+        raise ValueError("Ask a question")
+    return value
+
+
+class QuestionIn(BaseModel):
+    question: str = Field(min_length=1, max_length=2_000)
+
+    _clean = field_validator("question")(_clean_question)
+
+
+class ConversationIn(BaseModel):
+    repository_id: int
+    question: str | None = Field(default=None, min_length=1, max_length=2_000)
+
+
+class CitationOut(BaseModel):
+    id: str  # the [S#] marker used in the answer text
+    path: str
+    start_line: int
+    end_line: int
+    symbol: str | None = None
+
+
+class MessageOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    role: Literal["user", "assistant"]
+    content: str
+    citations: list[CitationOut]
+    evidence: Literal["sufficient", "partial", "insufficient"] | None
+    retrieval: dict[str, Any] | None
+    model: str | None
+    input_tokens: int | None
+    output_tokens: int | None
+    latency_ms: int | None
+    created_at: datetime
+
+
+class ConversationSummaryOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    repository_id: int
+    title: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class ConversationOut(ConversationSummaryOut):
+    messages: list[MessageOut]
+
+
+class ExchangeOut(BaseModel):
+    conversation: ConversationSummaryOut
+    question: MessageOut
+    answer: MessageOut
+
+
+class GuideOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    repository_id: int
+    commit_sha: str
+    content: str
+    citations: list[CitationOut]
+    evidence: Literal["sufficient", "partial", "insufficient"] | None
+    model: str | None
+    input_tokens: int | None
+    output_tokens: int | None
+    latency_ms: int | None
+    created_at: datetime
+    outdated: bool = False  # the repository was re-indexed at a newer commit since
+
+
+class UsageOut(BaseModel):
+    questions_today: int
+    questions_per_day: int
+    questions_left: int
+    repositories: int
+    repositories_max: int

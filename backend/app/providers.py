@@ -9,6 +9,7 @@ needs it is then turned off with a clear message instead of crashing.
 from app.config import settings
 from app.embeddings import Embedder, VoyageEmbedder
 from app.github_client import GitHubClient
+from app.llm import LLM, ClaudeLLM, credentials_available
 
 
 def get_github_client() -> GitHubClient:
@@ -19,3 +20,11 @@ def get_embedder() -> Embedder | None:
     if not settings.voyage_api_key:
         return None
     return VoyageEmbedder(api_key=settings.voyage_api_key, model=settings.embedding_model)
+
+
+def get_llm() -> LLM | None:
+    if not credentials_available(settings.anthropic_api_key):
+        return None
+    return ClaudeLLM(
+        api_key=settings.anthropic_api_key, model=settings.llm_model, effort=settings.llm_effort
+    )

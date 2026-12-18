@@ -1,0 +1,116 @@
+"""Calls to Claude through the official Anthropic SDK.
+
+One method, `complete`, sends a system prompt and messages and returns the
+text with token usage and latency. Details worth knowing:
+
+- Model claude-opus-5-5. Thinking is always on for this model; we set the
+  effort level (how hard it thinks) instead.
+- We stream the response and wait for the final message. Long answers then
+  can't hit an HTTP timeout halfway.
+- Refusal fallback is on (beta "server-side-fallback-2026-07-01" with
+  fallbacks="default"): if a safety check declines a request, the API retries
+  it on a fallback model in the same call. If it is still declined,
+  stop_reason is "refusal".
+- Only "text" blocks are read from the response; thinking blocks are skipped.
+- The SDK already retries temporary failures (twice by default), so there is
+  no retry loop here.
+"""
+
+import logging
+import os
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Protocol
+
+import anthropic
+
+logger = logging.getLogger("repolens.llm")
+
+FALLBACK_BETA = "server-side-fallback-2026-07-01"
+
+
+class LLMError(Exception):
+    """The model call failed. The message is safe to show to users."""
+
+
+@dataclass
+class LLMResult:
+    text: str
+    model: str  # the model that actually answered (a fallback model, if one was used)
+    input_tokens: int
+    output_tokens: int
+    latency_ms: int
+    truncated: bool = False
+
+
+class LLM(Protocol):
+    def complete(
+        self, system: str, messages: list[dict], max_tokens: int = 16_000
+    ) -> LLMResult: ...
+
+
+def credentials_available(api_key: str | None) -> bool:
+    """True when the SDK has something to authenticate with: an API key, a token,
+    or a profile saved by `ant auth login`."""
+    return bool(
+        api_key
+        or os.environ.get("ANTHROPIC_AUTH_TOKEN")
+        or os.environ.get("ANTHROPIC_PROFILE")
+        or (Path.home() / ".config" / "anthropic").is_dir()
+    )
+
+
+class ClaudeLLM:
+    def __init__(self, api_key: str | None, model: str, effort: str, http_client=None) -> None:
+        # With no key, the SDK looks for ANTHROPIC_AUTH_TOKEN or an `ant auth login` profile.
+        # `http_client` lets tests replace the network with canned responses.
+        options = {"http_client": http_client} if http_client else {}
+        if api_key:
+            options["api_key"] = api_key
+        self._client = anthropic.Anthropic(**options)
+        self.model = model
+        self.effort = effort
+
+    def complete(self, system: str, messages: list[dict], max_tokens: int = 16_000) -> LLMResult:
+        started = time.perf_counter()
+        try:
+            with self._client.beta.messages.stream(
+                model=self.model,
+                max_tokens=max_tokens,
+                system=system,
+                messages=messages,
+                output_config={"effort": self.effort},
+                betas=[FALLBACK_BETA],
+                fallbacks="default",
+            ) as stream:
+                message = stream.get_final_message()
+        except anthropic.AuthenticationError as exc:
+            raise LLMError(
+                "Claude rejected the server's credentials. Check ANTHROPIC_API_KEY."
+            ) from exc
+        except anthropic.PermissionDeniedError as exc:
+            raise LLMError("The server's Claude credentials can't use this model.") from exc
+        except anthropic.NotFoundError as exc:
+            raise LLMError("The configured Claude model wasn't found. Check LLM_MODEL.") from exc
+        except anthropic.RateLimitError as exc:
+            raise LLMError("Claude is limiting requests right now. Try again in a minute.") from exc
+        except anthropic.BadRequestError as exc:
+            logger.warning("Claude rejected a request: %s", exc)
+            raise LLMError("Claude couldn't process this request.") from exc
+        except anthropic.APIStatusError as exc:
+            raise LLMError("Claude is having problems right now. Try again shortly.") from exc
+        except anthropic.APIConnectionError as exc:  # includes timeouts
+            raise LLMError("Couldn't reach Claude. Try again.") from exc
+
+        if message.stop_reason == "refusal":
+            raise LLMError("Claude declined to answer this. Try rephrasing the question.")
+        text = "".join(block.text for block in message.content if block.type == "text")
+        return LLMResult(
+            text=text,
+            model=message.model,
+            input_tokens=message.usage.input_tokens,
+            output_tokens=message.usage.output_tokens,
+            latency_ms=round((time.perf_counter() - started) * 1000),
+            truncated=message.stop_reason == "max_tokens",
+        )

@@ -13,7 +13,7 @@ from app.config import settings
 from app.db import SessionLocal
 from app.indexing import recover_interrupted_jobs
 from app.rate_limit import RateLimiter, client_ip
-from app.routes import auth, health, repositories, search
+from app.routes import auth, conversations, guide, health, repositories, search
 
 logging.basicConfig(
     level=settings.log_level,
@@ -90,3 +90,5 @@ app.include_router(health.router, prefix="/api")
 app.include_router(auth.router, prefix="/api")
 app.include_router(repositories.router, prefix="/api")
 app.include_router(search.router, prefix="/api")
+app.include_router(conversations.router, prefix="/api")
+app.include_router(guide.router, prefix="/api")

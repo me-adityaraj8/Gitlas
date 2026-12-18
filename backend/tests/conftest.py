@@ -74,7 +74,14 @@ def db():
 @pytest.fixture
 def client():
     from app.main import app
+    from app.providers import get_embedder, get_github_client, get_llm
+    from tests.fakes import FakeGitHub
 
+    # Safe defaults: no test reaches GitHub, Voyage AI or Claude. Tests that need a
+    # service working replace these with fakes (see tests/fakes.py).
+    app.dependency_overrides[get_github_client] = lambda: FakeGitHub()
+    app.dependency_overrides[get_embedder] = lambda: None
+    app.dependency_overrides[get_llm] = lambda: None
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()

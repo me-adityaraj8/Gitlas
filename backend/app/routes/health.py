@@ -1,18 +1,27 @@
 """GET /api/health: is the API up, can it reach the database, which AI features are on?"""
 
-from fastapi import APIRouter, Response
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.config import settings
 from app.deps import DbSession
+from app.embeddings import Embedder
+from app.llm import LLM
+from app.providers import get_embedder, get_llm
 from app.schemas import HealthOut
 
 router = APIRouter(tags=["health"])
 
 
 @router.get("/health", response_model=HealthOut)
-def health(response: Response, db: DbSession) -> HealthOut:
+def health(
+    response: Response,
+    db: DbSession,
+    embedder: Annotated[Embedder | None, Depends(get_embedder)],
+    llm: Annotated[LLM | None, Depends(get_llm)],
+) -> HealthOut:
     try:
         db.execute(text("SELECT 1"))
         database = "up"
@@ -24,6 +33,6 @@ def health(response: Response, db: DbSession) -> HealthOut:
     return HealthOut(
         status="ok" if database == "up" else "degraded",
         database=database,
-        semantic_search=settings.voyage_api_key is not None,
-        assistant=settings.anthropic_api_key is not None,
+        semantic_search=embedder is not None,
+        assistant=llm is not None,
     )

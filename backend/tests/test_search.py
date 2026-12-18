@@ -85,12 +85,9 @@ def test_search_validates_input_and_ownership(client, auth_headers, indexed):
 
 
 def test_query_terms_and_rrf():
-    assert query_terms("How does verify_token work? verify_token!") == [
-        "how",
-        "does",
-        "verify_token",
-        "work",
-    ]
+    assert query_terms("How does verify_token work? verify_token!") == ["verify_token", "work"]
+    assert query_terms("How are tokens verified?") == ["token", "verif"]
+    assert query_terms("how does it") == ["how", "does", "it"]  # nothing but common words
 
     def hit(chunk_id):
         return Hit(chunk_id, "p", "python", None, "code", 1, 2, "", 0.0)

@@ -9,7 +9,7 @@ from tests.fakes import SHA, FakeEmbedder, FakeGitHub
 
 
 @pytest.fixture
-def github():
+def github(client):
     fake = FakeGitHub()
     app.dependency_overrides[get_github_client] = lambda: fake
     app.dependency_overrides[get_embedder] = lambda: None
@@ -17,7 +17,7 @@ def github():
 
 
 @pytest.fixture
-def embedder():
+def embedder(client):
     fake = FakeEmbedder()
     app.dependency_overrides[get_embedder] = lambda: fake
     return fake

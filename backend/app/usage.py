@@ -1,0 +1,49 @@
+"""Per-user daily question limit.
+
+Every answer and every generated guide counts as one question. The count
+resets at midnight UTC. It is computed from stored rows, so it survives
+restarts and needs no extra table.
+"""
+
+from datetime import UTC, datetime, time
+
+from fastapi import HTTPException, status
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.config import settings
+from app.models import Conversation, Message, RepoGuide, Repository, User
+
+
+def start_of_today() -> datetime:
+    return datetime.combine(datetime.now(UTC).date(), time.min, tzinfo=UTC)
+
+
+def questions_today(db: Session, user: User) -> int:
+    since = start_of_today()
+    answers = db.scalar(
+        select(func.count())
+        .select_from(Message)
+        .join(Conversation, Conversation.id == Message.conversation_id)
+        .where(
+            Conversation.user_id == user.id,
+            Message.role == "assistant",
+            Message.created_at >= since,
+        )
+    )
+    guides = db.scalar(
+        select(func.count())
+        .select_from(RepoGuide)
+        .join(Repository, Repository.id == RepoGuide.repository_id)
+        .where(Repository.user_id == user.id, RepoGuide.created_at >= since)
+    )
+    return answers + guides
+
+
+def check_question_quota(db: Session, user: User) -> None:
+    if questions_today(db, user) >= settings.max_questions_per_day:
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            f"You've used today's {settings.max_questions_per_day} questions. "
+            "The limit resets at midnight UTC.",
+        )

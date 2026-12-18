@@ -130,11 +130,9 @@ class FakeGitHub:
 
 
 class FakeEmbedder:
-    """Deterministic "embeddings": a normalized bag of hashed words.
-
-    Texts that share words get similar vectors, which is enough to test
-    semantic search end to end without calling Voyage AI.
-    """
+    """Deterministic stand-in for real embeddings: a normalized bag of character
+    trigrams. Texts that share word parts ("token", "tokens", "verify_token") get
+    similar vectors, which is enough to test semantic search without Voyage AI."""
 
     model = "fake-embedder"
 
@@ -147,9 +145,37 @@ class FakeEmbedder:
 
 
 def embed_words(text: str) -> list[float]:
+    from app.search import STOP_WORDS
+
     vector = [0.0] * EMBEDDING_DIMENSIONS
     for word in re.findall(r"[a-z]+", text.lower()):
-        bucket = int(hashlib.md5(word.encode()).hexdigest(), 16) % EMBEDDING_DIMENSIONS
-        vector[bucket] += 1.0
+        if word in STOP_WORDS or len(word) < 3:
+            continue
+        for i in range(len(word) - 2):
+            bucket = int(hashlib.md5(word[i : i + 3].encode()).hexdigest(), 16)
+            vector[bucket % EMBEDDING_DIMENSIONS] += 1.0
     norm = math.sqrt(sum(value * value for value in vector)) or 1.0
     return [value / norm for value in vector]
+
+
+class FakeLLM:
+    """Answers with fixed text and records every prompt it was sent."""
+
+    def __init__(self, text: str | None = None, error: Exception | None = None) -> None:
+        self.text = text or (
+            "Tokens are checked by `verify_token` [S1], which decodes the JWT [S1][S9].\n\n"
+            "Assumption: the secret should come from configuration.\n\n"
+            "Evidence: sufficient"
+        )
+        self.error = error
+        self.calls: list[dict] = []
+
+    def complete(self, system: str, messages: list[dict], max_tokens: int = 16_000):
+        from app.llm import LLMResult
+
+        self.calls.append({"system": system, "messages": messages})
+        if self.error:
+            raise self.error
+        return LLMResult(
+            text=self.text, model="fake-model", input_tokens=1200, output_tokens=80, latency_ms=5
+        )

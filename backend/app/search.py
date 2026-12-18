@@ -44,13 +44,40 @@ class SearchOutcome:
     notice: str | None = None  # e.g. why semantic search fell back to keyword
 
 
+# Words too common to help find code ("how does the router work" -> "router", "work").
+STOP_WORDS = set(
+    "a an and are as at be by can could do does for from has have how i if in into is it its "
+    "me my of on or should so that the their them then there these this to use used uses using "
+    "was we what when where which who why will with would you your".split()
+)
+MIN_SIMILARITY = 0.05  # semantic hits below this are unrelated noise
+
+
+def stem(word: str) -> str:
+    """Strip a common English ending so "tokens" finds "token" and "verified" finds "verify".
+
+    Matching is by substring, so a shortened stem still finds the longer forms.
+    """
+    if len(word) <= 4:
+        return word
+    for ending, replacement in (("ies", "y"), ("ied", ""), ("ing", ""), ("ed", ""), ("es", "")):
+        if word.endswith(ending) and len(word) - len(ending) >= 3:
+            return word[: -len(ending)] + replacement
+    if word.endswith("s") and not word.endswith("ss"):
+        return word[:-1]
+    return word
+
+
 def query_terms(query: str) -> list[str]:
-    """Identifier-like words from the query, lowercased, without duplicates."""
-    seen: list[str] = []
-    for word in re.findall(r"[A-Za-z0-9_$]+", query.lower()):
-        if len(word) >= 2 and word not in seen:
-            seen.append(word)
-    return seen[:8]
+    """The query's useful words, lowercased and stemmed, without duplicates."""
+    words = re.findall(r"[A-Za-z0-9_$]+", query.lower())
+    useful = [word for word in words if len(word) >= 2 and word not in STOP_WORDS]
+    terms: list[str] = []
+    for word in useful or words:  # a query of only common words still searches for them
+        term = stem(word)
+        if len(term) >= 2 and term not in terms:
+            terms.append(term)
+    return terms[:8]
 
 
 def _like(term: str) -> str:
@@ -122,7 +149,9 @@ def semantic_search(
         .order_by(distance)
         .limit(limit)
     ).all()
-    return [_hit(row.Chunk, 1 - row.distance, []) for row in rows]
+    return [
+        _hit(row.Chunk, 1 - row.distance, []) for row in rows if 1 - row.distance >= MIN_SIMILARITY
+    ]
 
 
 def reciprocal_rank_fusion(rankings: list[list[Hit]], limit: int = 20) -> list[Hit]:

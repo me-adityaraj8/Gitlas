@@ -56,6 +56,13 @@ def clean_database(migrated_database: None) -> None:
         conn.execute(text(f"TRUNCATE {TABLES} RESTART IDENTITY CASCADE"))
 
 
+@pytest.fixture(autouse=True)
+def reset_rate_limits() -> None:
+    from app.rate_limit import reset_all_limiters
+
+    reset_all_limiters()
+
+
 @pytest.fixture
 def db():
     from app.db import SessionLocal
@@ -71,3 +78,17 @@ def client():
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()
+
+
+def register(
+    client, email: str = "ada@example.com", password: str = "correct horse battery"
+) -> dict:
+    """Create an account and return headers that authenticate as it."""
+    response = client.post("/api/auth/register", json={"email": email, "password": password})
+    assert response.status_code == 201, response.text
+    return {"Authorization": f"Bearer {response.json()['token']}"}
+
+
+@pytest.fixture
+def auth_headers(client) -> dict:
+    return register(client)

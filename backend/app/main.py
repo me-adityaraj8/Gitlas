@@ -10,7 +10,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import settings
-from app.routes import health
+from app.rate_limit import RateLimiter, client_ip
+from app.routes import auth, health
 
 logging.basicConfig(
     level=settings.log_level,
@@ -25,6 +26,23 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="RepoLens API", version="0.1.0", lifespan=lifespan)
+
+# A general per-IP ceiling for all API calls (the health check is exempt).
+_requests = RateLimiter(limit=300, window_seconds=60)
+
+
+@app.middleware("http")
+async def limit_requests(request: Request, call_next):
+    path = request.url.path
+    if (
+        path.startswith("/api/")
+        and path != "/api/health"
+        and not _requests.allow(client_ip(request))
+    ):
+        return JSONResponse(
+            status_code=429, content={"detail": "Too many requests. Try again in a minute."}
+        )
+    return await call_next(request)
 
 
 @app.middleware("http")
@@ -59,3 +77,4 @@ app.add_middleware(
 )
 
 app.include_router(health.router, prefix="/api")
+app.include_router(auth.router, prefix="/api")

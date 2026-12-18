@@ -28,7 +28,8 @@ markers = ["network: calls real external services (run with RUN_NETWORK_TESTS=1)
 
 [tool.ruff]
 line-length = 100
-target-version = "py314"
+# Keep syntax that also reads naturally on Python 3.13 (e.g. `except (A, B):`).
+target-version = "py313"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]

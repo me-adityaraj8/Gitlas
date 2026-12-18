@@ -1,0 +1,71 @@
+"""Application settings, read from environment variables (and a local .env file).
+
+Every value has a safe default for local development except the API keys,
+which stay empty until you add them. See backend/.env.example.
+"""
+
+from functools import lru_cache
+
+from pydantic import field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    # Infrastructure
+    database_url: str = "postgresql+psycopg://repolens:repolens@localhost:5433/repolens"
+    # Comma-separated list of browser origins allowed to call the API.
+    frontend_origins: str = "http://localhost:5173"
+    log_level: str = "INFO"
+
+    # External services (all optional; features that need a missing key are disabled)
+    github_token: str | None = None
+    voyage_api_key: str | None = None
+    anthropic_api_key: str | None = None
+
+    # AI models
+    embedding_model: str = "voyage-code-4"
+    # Roughly how many tokens to send per embedding request. Keep it under your
+    # Voyage tokens-per-minute limit (about 10,000 without a payment method).
+    embedding_batch_tokens: int = 8_000
+    llm_model: str = "claude-opus-5-5"
+    llm_effort: str = "medium"
+
+    # Repository limits
+    max_repo_files: int = 1_500
+    max_file_bytes: int = 200_000
+    max_total_bytes: int = 12_000_000
+    max_tarball_bytes: int = 80_000_000
+
+    # Per-user limits
+    max_repos_per_user: int = 10
+    max_questions_per_day: int = 50
+    session_days: int = 14
+
+    @field_validator("github_token", "voyage_api_key", "anthropic_api_key", mode="before")
+    @classmethod
+    def empty_means_unset(cls, value: str | None) -> str | None:
+        """Treat KEY= (an empty value) the same as a missing key."""
+        return value or None
+
+    @field_validator("database_url")
+    @classmethod
+    def use_psycopg_driver(cls, url: str) -> str:
+        """Hosted providers give URLs like postgres://...; SQLAlchemy needs the driver name."""
+        for prefix in ("postgres://", "postgresql://"):
+            if url.startswith(prefix):
+                return "postgresql+psycopg://" + url[len(prefix) :]
+        return url
+
+    @property
+    def cors_origins(self) -> list[str]:
+        return [o.strip() for o in self.frontend_origins.split(",") if o.strip()]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
+
+
+settings = get_settings()

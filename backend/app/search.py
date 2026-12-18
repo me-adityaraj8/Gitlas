@@ -1,0 +1,237 @@
+"""Search over a repository's chunks: keyword, semantic, and hybrid.
+
+- Keyword: finds chunks containing the query's words (in code, symbol names
+  and paths), then ranks them with a few simple, explainable rules.
+- Semantic: embeds the query and finds the chunks whose vectors are closest
+  (cosine distance, computed by pgvector inside Postgres).
+- Hybrid: runs both and merges the two rankings with reciprocal rank fusion
+  (RRF): score = sum of 1 / (60 + rank) over the lists a chunk appears in.
+  Chunks that rank well in both lists rise to the top.
+"""
+
+import re
+from dataclasses import dataclass, field
+
+from sqlalchemy import or_, select
+from sqlalchemy.orm import Session
+
+from app.code_graph import is_example_path, is_test_path
+from app.embeddings import Embedder, EmbeddingError
+from app.models import Chunk, RepoFile
+
+RRF_K = 60  # the standard constant from the original RRF paper
+CANDIDATES = 400  # keyword candidates fetched before ranking
+
+
+@dataclass
+class Hit:
+    chunk_id: int
+    path: str
+    language: str
+    symbol: str | None
+    kind: str
+    start_line: int
+    end_line: int
+    content: str
+    score: float
+    match_lines: list[int] = field(default_factory=list)  # lines containing query words
+
+
+@dataclass
+class SearchOutcome:
+    mode: str  # the strategy actually used: keyword | semantic | hybrid
+    hits: list[Hit]
+    notice: str | None = None  # e.g. why semantic search fell back to keyword
+
+
+def query_terms(query: str) -> list[str]:
+    """Identifier-like words from the query, lowercased, without duplicates."""
+    seen: list[str] = []
+    for word in re.findall(r"[A-Za-z0-9_$]+", query.lower()):
+        if len(word) >= 2 and word not in seen:
+            seen.append(word)
+    return seen[:8]
+
+
+def _like(term: str) -> str:
+    # "_" and "%" are wildcards in LIKE patterns; escape them to match literally.
+    escaped = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
+
+
+def keyword_search(db: Session, repository_id: int, query: str, limit: int = 20) -> list[Hit]:
+    terms = query_terms(query)
+    if not terms:
+        return []
+    conditions = []
+    for term in terms:
+        pattern = _like(term)
+        conditions += [
+            Chunk.content.ilike(pattern, escape="\\"),
+            Chunk.symbol.ilike(pattern, escape="\\"),
+            Chunk.path.ilike(pattern, escape="\\"),
+        ]
+    chunks = db.scalars(
+        select(Chunk)
+        .where(Chunk.repository_id == repository_id, or_(*conditions))
+        .limit(CANDIDATES)
+    ).all()
+
+    phrase = query.strip().lower()
+    hits = []
+    for chunk in chunks:
+        score = _keyword_score(chunk, terms, phrase)
+        if score > 0:
+            hits.append(_hit(chunk, score, terms))
+    hits.sort(key=lambda hit: hit.score, reverse=True)
+    return hits[:limit]
+
+
+def _keyword_score(chunk: Chunk, terms: list[str], phrase: str) -> float:
+    text = chunk.content.lower()
+    symbol = (chunk.symbol or "").lower()
+    path = chunk.path.lower()
+    name = path.rsplit("/", 1)[-1]
+
+    score = 0.0
+    matched = 0
+    for term in terms:
+        count = text.count(term)
+        in_symbol = term in symbol
+        in_path = term in path
+        if count or in_symbol or in_path:
+            matched += 1
+        score += min(count, 5)  # more mentions help, up to a point
+        score += 6 if in_symbol else 0  # the function or class is named after it
+        score += 3 if term in name else (1 if in_path else 0)
+    if len(phrase) >= 3 and len(terms) > 1 and phrase in text:
+        score += 8  # the exact phrase appears
+    score *= matched / len(terms)  # chunks with all the words beat chunks with some
+    if is_test_path(chunk.path) or is_example_path(chunk.path):
+        score *= 0.8  # prefer application code over tests and examples
+    return score
+
+
+def semantic_search(
+    db: Session, repository_id: int, query_vector: list[float], limit: int = 20
+) -> list[Hit]:
+    distance = Chunk.embedding.cosine_distance(query_vector)
+    rows = db.execute(
+        select(Chunk, distance.label("distance"))
+        .where(Chunk.repository_id == repository_id, Chunk.embedding.is_not(None))
+        .order_by(distance)
+        .limit(limit)
+    ).all()
+    return [_hit(row.Chunk, 1 - row.distance, []) for row in rows]
+
+
+def reciprocal_rank_fusion(rankings: list[list[Hit]], limit: int = 20) -> list[Hit]:
+    merged: dict[int, Hit] = {}
+    scores: dict[int, float] = {}
+    for ranking in rankings:
+        for rank, hit in enumerate(ranking, start=1):
+            scores[hit.chunk_id] = scores.get(hit.chunk_id, 0.0) + 1 / (RRF_K + rank)
+            if hit.chunk_id not in merged or hit.match_lines:
+                merged[hit.chunk_id] = hit  # keep the keyword version: it knows match lines
+    ordered = sorted(scores, key=lambda chunk_id: scores[chunk_id], reverse=True)[:limit]
+    results = []
+    for chunk_id in ordered:
+        hit = merged[chunk_id]
+        hit.score = round(scores[chunk_id], 6)
+        results.append(hit)
+    return results
+
+
+def has_embeddings(db: Session, repository_id: int) -> bool:
+    return (
+        db.scalar(
+            select(Chunk.id)
+            .where(Chunk.repository_id == repository_id, Chunk.embedding.is_not(None))
+            .limit(1)
+        )
+        is not None
+    )
+
+
+def search(
+    db: Session,
+    repository_id: int,
+    query: str,
+    mode: str,
+    embedder: Embedder | None,
+    limit: int = 20,
+) -> SearchOutcome:
+    """Run the requested strategy, falling back to keyword search when semantic can't run."""
+    if mode == "keyword":
+        return SearchOutcome("keyword", keyword_search(db, repository_id, query, limit))
+
+    notice = None
+    if embedder is None:
+        notice = "Semantic search is off on this server, so these are keyword results."
+    elif not has_embeddings(db, repository_id):
+        notice = "This repository has no embeddings yet, so these are keyword results."
+    else:
+        try:
+            vector = embedder.embed([query], input_type="query")[0]
+        except EmbeddingError as exc:
+            notice = f"Semantic search failed ({exc}), so these are keyword results."
+        else:
+            semantic = semantic_search(db, repository_id, vector, limit * 2)
+            if mode == "semantic":
+                return SearchOutcome("semantic", semantic[:limit])
+            keyword = keyword_search(db, repository_id, query, limit * 2)
+            return SearchOutcome("hybrid", reciprocal_rank_fusion([keyword, semantic], limit))
+    return SearchOutcome("keyword", keyword_search(db, repository_id, query, limit), notice)
+
+
+def search_files(db: Session, repository_id: int, query: str, limit: int = 10) -> list[dict]:
+    """Files whose path contains the query (for "jump to file")."""
+    needle = query.strip().lower()
+    if not needle:
+        return []
+    rows = db.execute(
+        select(RepoFile.path, RepoFile.language, RepoFile.line_count)
+        .where(
+            RepoFile.repository_id == repository_id,
+            RepoFile.path.ilike(_like(needle), escape="\\"),
+        )
+        .limit(200)
+    ).all()
+
+    def rank(row) -> tuple:
+        name = row.path.rsplit("/", 1)[-1].lower()
+        return (needle not in name, not name.startswith(needle), len(row.path))
+
+    return [
+        {"path": row.path, "language": row.language, "line_count": row.line_count}
+        for row in sorted(rows, key=rank)[:limit]
+    ]
+
+
+def _hit(chunk: Chunk, score: float, terms: list[str]) -> Hit:
+    match_lines = []
+    if terms:
+        for offset, line in enumerate(chunk.content.split("\n")):
+            lowered = line.lower()
+            if any(term in lowered for term in terms):
+                match_lines.append(chunk.start_line + offset)
+    return Hit(
+        chunk_id=chunk.id,
+        path=chunk.path,
+        language=chunk.language,
+        symbol=chunk.symbol,
+        kind=chunk.kind,
+        start_line=chunk.start_line,
+        end_line=chunk.end_line,
+        content=chunk.content,
+        score=round(score, 4),
+        match_lines=match_lines[:20],
+    )
+
+
+def snippet(hit: Hit, max_lines: int = 12) -> tuple[int, str]:
+    """A short excerpt of the chunk around its first matching line."""
+    lines = hit.content.split("\n")
+    first = (hit.match_lines[0] - hit.start_line) if hit.match_lines else 0
+    start = max(0, min(first - 2, len(lines) - max_lines))
+    return hit.start_line + start, "\n".join(lines[start : start + max_lines])

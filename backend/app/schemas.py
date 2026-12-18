@@ -124,3 +124,35 @@ class ArchitectureOut(BaseModel):
 
 class NotesIn(BaseModel):
     notes: str = Field(max_length=20_000)
+
+
+# ---------------------------------------------------------------- search
+
+
+class SearchResultOut(BaseModel):
+    chunk_id: int
+    path: str
+    language: str
+    symbol: str | None
+    kind: str
+    start_line: int
+    end_line: int
+    score: float
+    match_lines: list[int]
+    snippet_start_line: int
+    snippet: str
+
+
+class FileMatchOut(BaseModel):
+    path: str
+    language: str
+    line_count: int
+
+
+class SearchOut(BaseModel):
+    query: str
+    mode: Literal["keyword", "semantic", "hybrid"]  # the strategy that actually ran
+    notice: str | None
+    took_ms: int
+    results: list[SearchResultOut]
+    files: list[FileMatchOut]

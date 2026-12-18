@@ -1,0 +1,56 @@
+# Decision log
+
+Short records of the important technical decisions: what was chosen, what else was considered, and why.
+
+## 1. One backend: FastAPI only
+**Decision:** a single FastAPI service handles the API, indexing and the AI pipeline.
+**Considered:** Express as the main API in front of a separate FastAPI "AI service".
+**Why:** both services would only call hosted APIs (GitHub, Voyage, Anthropic) and the same database, so a second service adds a deploy, a network hop, service-to-service auth and shared-schema ownership without adding a capability. Split later only if one part needs to scale or deploy independently.
+
+## 2. PostgreSQL + pgvector instead of a dedicated vector database
+**Decision:** store chunks and their embeddings in the same Postgres database.
+**Why:** one system to run; vectors live next to the metadata they describe, so filtering by repository and joining to files is plain SQL. A dedicated vector database pays off at far larger scale than one repository per query.
+
+## 3. Exact vector search, no approximate index
+**Decision:** semantic search scans the embeddings of one repository and sorts by cosine distance.
+**Why:** every query is limited to a single repository (at most a few thousand chunks), so an exact scan is fast and always returns the true nearest neighbours. An HNSW index becomes worth it with hundreds of thousands of vectors per query.
+
+## 4. Download the repository as one tarball, read it in memory
+**Decision:** list the files with one tree request, then download the snapshot with one tarball request and read eligible files from it in memory.
+**Considered:** fetching each file through the contents API.
+**Why:** unauthenticated GitHub API calls are limited to 60 per hour, so per-file fetching runs out after a few dozen files. Files are never extracted to disk and nothing from the repository is executed.
+
+## 5. Simple, structure-aware chunking
+**Decision:** Python is split with the standard-library `ast` module (exact function/class boundaries); JavaScript/TypeScript by top-level declarations; Markdown by headings; small JSON files whole; anything else, or anything too long, in overlapping line windows.
+**Considered:** tree-sitter parsers for every language.
+**Why:** no extra dependencies and easy to read. The JavaScript/TypeScript heuristic relies on normal formatting (top-level code starts at column 0), which holds for almost all real projects; tree-sitter is the upgrade path if it proves insufficient.
+
+## 6. Hybrid retrieval with reciprocal rank fusion
+**Decision:** the assistant retrieves with both keyword and semantic search and merges the two rankings with reciprocal rank fusion (RRF).
+**Why:** semantic search understands "where is authentication handled?" but is weak on exact identifiers like `parseConfig`; keyword search is the opposite. RRF combines rankings without having to calibrate their different score scales.
+
+## 7. Citations are mapped by the server
+**Decision:** each retrieved chunk is shown to the model as a numbered source (`S1`, `S2`, …). The model cites ids; the server maps ids to file paths and line ranges.
+**Why:** the model never writes paths or line numbers itself, so it cannot invent a location. Citations to ids that were not provided are discarded and counted.
+
+## 8. Accounts with opaque session tokens
+**Decision:** email + password (hashed with Argon2). Sign-in returns a random token; only its SHA-256 hash is stored. The frontend sends it as `Authorization: Bearer …`.
+**Considered:** JWTs; cookie sessions.
+**Why:** opaque tokens can be revoked by deleting a row, and need no signing keys. Cookies would be third-party between the Vercel frontend and the Render API and are blocked by some browsers.
+
+## 9. In-process background indexing
+**Decision:** indexing runs as a FastAPI background task; its stage and progress are stored on the repository row and polled by the frontend. On startup, jobs left running by a previous process are marked failed so they can be retried.
+**Considered:** Celery + Redis.
+**Why:** one process and no extra infrastructure. The trade-off is that a restart interrupts running jobs, which the recovery step makes visible.
+
+## 10. Synchronous SQLAlchemy and endpoints
+**Decision:** plain `def` endpoints and a synchronous database session.
+**Why:** easier to read and debug; FastAPI runs sync endpoints in a thread pool, which is plenty for this workload.
+
+## 11. No LangChain or LangGraph
+**Decision:** retrieval, prompt building and the model call are written directly.
+**Why:** the pipeline is a few small functions; writing it directly keeps every step visible and testable.
+
+## 12. Claude requests opt into server-side refusal fallback
+**Decision:** answers use `claude-opus-5-5` with the `server-side-fallback-2026-07-01` beta and `fallbacks: "default"`.
+**Why:** if a safety classifier declines a request (for example, a question about security-related code), the API retries it on a fallback model in the same call instead of returning nothing.

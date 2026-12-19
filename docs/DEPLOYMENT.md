@@ -1,6 +1,6 @@
 # Deployment
 
-RepoLens runs on three free tiers:
+ReadTheRepo runs on three free tiers:
 
 | Part | Host | Config in this repository |
 |---|---|---|
@@ -23,7 +23,7 @@ tell it the frontend's address.
      is IPv6-only, and Render connects over IPv4.
    - Don't use the transaction pooler (port 6543): it breaks the prepared
      statements that psycopg uses.
-3. Put your password into the URL. RepoLens switches `postgresql://` to the
+3. Put your password into the URL. ReadTheRepo switches `postgresql://` to the
    psycopg driver by itself, so the URL can be pasted as it is.
 
 You don't need to create tables or enable pgvector by hand. The first
@@ -34,7 +34,7 @@ migrations every time it starts.
 
 1. At [render.com](https://render.com): **New > Blueprint**, connect your
    GitHub account and choose this repository. Render reads `render.yaml` and
-   proposes one web service, `repolens-api`.
+   proposes one web service, `readtherepo-api`.
 2. Fill in the environment variables it asks for:
 
    | Variable | Value |
@@ -66,7 +66,7 @@ with a message, and **Re-index** starts it again.
 2. Set **Root Directory** to `frontend`. Vercel detects Vite: build command
    `npm run build`, output directory `dist`.
 3. Add the environment variable `VITE_API_URL` with the Render URL, for
-   example `https://repolens-api.onrender.com`. It is built into the bundle,
+   example `https://readtherepo-api.onrender.com`. It is built into the bundle,
    so changing it later needs a redeploy.
 4. Deploy. `vercel.json` sends every path to `index.html`, so links like
    `/repos/3/files` work on reload.
@@ -74,7 +74,7 @@ with a message, and **Re-index** starts it again.
 ## 4. Connect the two
 
 In Render, set `FRONTEND_ORIGINS` to the Vercel URL, exactly as the browser
-shows it, without a trailing slash (`https://repolens.vercel.app`). To allow
+shows it, without a trailing slash (`https://readtherepo.vercel.app`). To allow
 more than one origin, separate them with commas. Save; Render restarts the
 service.
 

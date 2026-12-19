@@ -1,4 +1,4 @@
-# RepoLens frontend
+# ReadTheRepo frontend
 
 React + TypeScript + Vite + Tailwind CSS.
 

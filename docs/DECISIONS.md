@@ -58,3 +58,7 @@ Short records of the important technical decisions: what was chosen, what else w
 ## 13. Architecture views come from parsing, not from the model
 **Decision:** the import graph and repository insights are computed while indexing, by parsing imports (Python `ast`, a regular expression for JavaScript/TypeScript) and reading manifests (`package.json`, `pyproject.toml`, `requirements.txt`). The model is used only for the written repository guide and answers.
 **Why:** a graph built from real imports is exact, costs nothing per view and can't hallucinate an edge. The guide then cites these facts instead of guessing them.
+
+## 14. Renamed from RepoLens to ReadTheRepo
+**Decision:** the project, its code, docs and repository are called ReadTheRepo (identifiers: `readtherepo`).
+**Why:** repolens.live is a live product with the name RepoLens that does something similar. A name that says what the tool does (you read a repository with it) also explains the project at first glance. Several other candidate names were already in use by similar tools.

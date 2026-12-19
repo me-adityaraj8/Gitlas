@@ -67,9 +67,10 @@ Each phase leaves the application runnable. A phase is done when its checklist i
 - [x] CI on every push (`.github/workflows/ci.yml`)
 
 ## Phase 9 — Deployment and documentation
-- [ ] Render (API), Vercel (frontend), Supabase (database) configuration
-- [ ] Deployment guide and environment variables
-- [ ] Final README with architecture diagram, screenshots and evaluation results
-- [ ] Learning guide for studying the codebase
+- [x] Render (API), Vercel (frontend), Supabase (database) configuration
+- [x] Deployment guide and environment variables
+- [x] Final README with architecture diagram, screenshots and evaluation results
+- [x] Learning guide for studying the codebase
+- [ ] Deployed (needs Supabase, Render and Vercel accounts)
 
 Ideas taken from studying a similar product are listed, with reasons, in [PRODUCT_RESEARCH.md](PRODUCT_RESEARCH.md).

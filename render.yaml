@@ -1,0 +1,26 @@
+# Render Blueprint for the API. In Render: New > Blueprint, pick this repository.
+# Values marked `sync: false` are secrets: Render asks for them when the
+# Blueprint is created, and they are never stored in this file.
+services:
+  - type: web
+    name: repolens-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health
+    # Only redeploy when the backend changes.
+    buildFilter:
+      paths:
+        - backend/**
+    envVars:
+      - key: DATABASE_URL # Supabase session pooler URL (see docs/DEPLOYMENT.md)
+        sync: false
+      - key: FRONTEND_ORIGINS # the Vercel URL, e.g. https://repolens.vercel.app
+        sync: false
+      - key: ANTHROPIC_API_KEY # answers and guides; leave empty to turn them off
+        sync: false
+      - key: VOYAGE_API_KEY # semantic search; leave empty for keyword search only
+        sync: false
+      - key: GITHUB_TOKEN # optional; raises GitHub's rate limit
+        sync: false

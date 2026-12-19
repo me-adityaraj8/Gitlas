@@ -1,6 +1,6 @@
 # Product research: a similar tool
 
-On 19 December 2026 we looked at [repolens.live](https://www.repolens.live/), a public product that does something close to ReadTheRepo. This project was first called RepoLens too, and was renamed ReadTheRepo the same day so the two can't be confused. We only looked at its public pages: the landing page, its static demo workspace, the sign-up form and the empty dashboard shell. We didn't create an account, use its API, or read its source code. Nothing here is copied. The list below records which ideas we took into our own design and which we left out, with reasons.
+On 19 December 2026 we looked at [repolens.live](https://www.repolens.live/), a public product that does something close to GittyLens. This project was first called RepoLens too, and was renamed GittyLens the same day so the two can't be confused. We only looked at its public pages: the landing page, its static demo workspace, the sign-up form and the empty dashboard shell. We didn't create an account, use its API, or read its source code. Nothing here is copied. The list below records which ideas we took into our own design and which we left out, with reasons.
 
 ## What it offers
 
@@ -13,7 +13,7 @@ On 19 December 2026 we looked at [repolens.live](https://www.repolens.live/), a 
 
 ## What we adopt, in our own design
 
-| Idea | How ReadTheRepo does it |
+| Idea | How GittyLens does it |
 |---|---|
 | Generated repository overview | **Repository guide**: an onboarding overview written by Claude, generated on request and saved for the indexed commit. Like answers, every claim cites `[S#]` sources that link to exact lines. |
 | Architecture view | **Import graph**, built while indexing from Python, JavaScript and TypeScript imports. It's deterministic and needs no AI. The Architecture tab shows the most depended-on files, which folders depend on which, and external packages. The file viewer shows "imports" and "imported by". |

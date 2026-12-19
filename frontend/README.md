@@ -1,4 +1,4 @@
-# ReadTheRepo frontend
+# GittyLens frontend
 
 React + TypeScript + Vite + Tailwind CSS.
 

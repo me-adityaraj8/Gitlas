@@ -1,6 +1,6 @@
 # Learning guide
 
-A six-week plan for understanding ReadTheRepo well enough to explain any part of
+A six-week plan for understanding GittyLens well enough to explain any part of
 it in an interview. Each week has files to read in order, the ideas they
 teach, questions to answer out loud, and small changes to try.
 
@@ -18,7 +18,7 @@ How to study each file:
 
 You already know most of these ideas under other names.
 
-| You know (JS) | In ReadTheRepo (Python) | Where |
+| You know (JS) | In GittyLens (Python) | Where |
 |---|---|---|
 | `npm`, `package.json`, `package-lock.json` | `uv`, `pyproject.toml`, `uv.lock` | `backend/` |
 | Express app, `app.use(...)` | FastAPI app, `@app.middleware("http")` | `main.py` |
@@ -157,7 +157,7 @@ Answer out loud:
 
 1. Draw the pipeline for one question, from the HTTP request to the saved
    answer.
-2. Why does ReadTheRepo skip the model when search finds nothing?
+2. Why does GittyLens skip the model when search finds nothing?
 3. How are follow-up questions handled, and why are old `[S#]` markers
    rewritten?
 4. What could still go wrong with citations, even with server-side mapping?

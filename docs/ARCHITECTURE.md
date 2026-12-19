@@ -1,6 +1,6 @@
 # Architecture
 
-ReadTheRepo has three parts: a React app in the browser, one FastAPI server, and
+GittyLens has three parts: a React app in the browser, one FastAPI server, and
 one Postgres database with the pgvector extension. Only the server talks to
 GitHub, Voyage AI and Claude, so API keys never reach the browser.
 
@@ -151,7 +151,7 @@ just because embeddings are unavailable.
    (`sufficient`, `partial`, `insufficient`), the retrieval details, the
    model, input and output tokens, and the time taken.
 
-If search finds nothing, ReadTheRepo says so **without calling Claude**. If a
+If search finds nothing, GittyLens says so **without calling Claude**. If a
 safety check declines a request, the API retries it on a fallback model in
 the same call; if it's still declined, the user gets a clear error and
 nothing is saved.

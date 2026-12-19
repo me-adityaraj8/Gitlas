@@ -3,24 +3,24 @@
 # never clashes with a Postgres you may already run on the default port 5432.
 # A fixed project name keeps container and volume names the same whatever the
 # folder is called.
-name: gittylens
+name: gitlas
 
 services:
   db:
     image: pgvector/pgvector:pg17
     environment:
-      POSTGRES_USER: gittylens
-      POSTGRES_PASSWORD: gittylens
-      POSTGRES_DB: gittylens
+      POSTGRES_USER: gitlas
+      POSTGRES_PASSWORD: gitlas
+      POSTGRES_DB: gitlas
     ports:
       - "5433:5432"
     volumes:
-      - gittylens-db:/var/lib/postgresql/data
+      - gitlas-db:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U gittylens -d gittylens"]
+      test: ["CMD-SHELL", "pg_isready -U gitlas -d gitlas"]
       interval: 5s
       timeout: 3s
       retries: 10
 
 volumes:
-  gittylens-db:
+  gitlas-db:

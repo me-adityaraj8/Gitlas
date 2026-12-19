@@ -1,4 +1,4 @@
-"""Everything GittyLens asks GitHub for.
+"""Everything Gitlas asks GitHub for.
 
 Security rule: we never fetch the URL a user typed. We pull the owner and
 repository name out of it, validate them, and build GitHub API URLs ourselves.
@@ -97,7 +97,7 @@ class GitHubClient:
         # `transport` lets tests swap the network for canned responses.
         self._http = httpx.Client(
             base_url=API_URL,
-            headers={"User-Agent": "GittyLens"},
+            headers={"User-Agent": "Gitlas"},
             timeout=httpx.Timeout(30.0, connect=10.0),
             transport=transport,
         )
@@ -123,7 +123,7 @@ class GitHubClient:
 
     def get_repo(self, ref: RepoRef) -> dict:
         data = self._request(f"/repos/{ref.owner}/{ref.name}").json()
-        # A server token might be able to see private repositories. GittyLens only
+        # A server token might be able to see private repositories. Gitlas only
         # indexes public ones, and answers exactly as if the repository didn't exist.
         if data.get("private") or data.get("visibility", "public") != "public":
             raise _not_found()
@@ -164,7 +164,7 @@ class GitHubClient:
 
         too_large = GitHubError(
             f"The repository download is larger than {max_bytes // 1_000_000} MB, "
-            "which is over GittyLens's limit.",
+            "which is over Gitlas's limit.",
             status_code=413,
         )
         try:

@@ -90,7 +90,7 @@ def test_redacts_private_keys_without_shifting_line_numbers():
 def test_redacts_secret_looking_assignments_but_keeps_ordinary_code():
     text = (
         'API_KEY = "x8Fj2kQ9vLm3Np7Rt5Wz"\n'
-        "TOKEN_KEY = 'gittylens.token'\n"
+        "TOKEN_KEY = 'gitlas.token'\n"
         'password = "correct horse battery"\n'
     )
 
@@ -98,5 +98,5 @@ def test_redacts_secret_looking_assignments_but_keeps_ordinary_code():
 
     assert count == 1
     assert 'API_KEY = "[REDACTED]"' in redacted
-    assert "gittylens.token" in redacted
+    assert "gitlas.token" in redacted
     assert "correct horse battery" in redacted

@@ -3,7 +3,7 @@ import { ButtonLink } from '../components/ui'
 
 export function NotFound() {
   return (
-    <div className="lens-glow grid min-h-dvh place-items-center px-6">
+    <div className="page-glow grid min-h-dvh place-items-center px-6">
       <div className="max-w-sm">
         <Wordmark />
         <h1 className="mt-8 text-2xl">This page doesn&apos;t exist</h1>

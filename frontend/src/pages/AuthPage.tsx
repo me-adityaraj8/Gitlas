@@ -37,9 +37,9 @@ export function AuthPage({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   const keepNext = params.get('next') ? `?next=${encodeURIComponent(next)}` : ''
 
   return (
-    <div className="lens-glow grid min-h-dvh place-items-center px-6 py-12">
+    <div className="page-glow grid min-h-dvh place-items-center px-6 py-12">
       <div className="w-full max-w-sm">
-        <Link to="/" aria-label="GittyLens home">
+        <Link to="/" aria-label="Gitlas home">
           <Wordmark />
         </Link>
         <h1 className="mt-8 text-2xl">{isSignIn ? 'Sign in' : 'Create your account'}</h1>
@@ -94,7 +94,7 @@ export function AuthPage({ mode }: { mode: 'sign-in' | 'sign-up' }) {
         </form>
 
         <p className="mt-6 text-sm text-mist-muted">
-          {isSignIn ? 'New to GittyLens? ' : 'Already have an account? '}
+          {isSignIn ? 'New to Gitlas? ' : 'Already have an account? '}
           <Link to={`${otherMode}${keepNext}`} className="text-mist underline underline-offset-2">
             {isSignIn ? 'Create an account' : 'Sign in'}
           </Link>

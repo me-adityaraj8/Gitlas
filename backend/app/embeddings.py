@@ -16,7 +16,7 @@ import httpx
 
 from app.models import EMBEDDING_DIMENSIONS
 
-logger = logging.getLogger("gittylens.embeddings")
+logger = logging.getLogger("gitlas.embeddings")
 
 VOYAGE_URL = "https://api.voyageai.com/v1/embeddings"
 MAX_TEXTS_PER_REQUEST = 1_000  # Voyage's limit

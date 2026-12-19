@@ -62,7 +62,7 @@
 
 @layer components {
   /* A faint cool glow at the top of the page: the only decorative gradient. */
-  .lens-glow {
+  .page-glow {
     background:
       radial-gradient(60rem 22rem at 50% -8rem, rgb(134 180 245 / 0.09), transparent 70%),
       var(--color-graphite);

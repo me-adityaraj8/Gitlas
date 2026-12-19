@@ -1,6 +1,6 @@
 """Shared test setup.
 
-Tests run against a separate database (gittylens_test by default) that is
+Tests run against a separate database (gitlas_test by default) that is
 migrated with Alembic once per test session and emptied before every test.
 External services are never called: API keys are blanked here, and tests that
 need GitHub, embeddings or an LLM use the fakes in tests/fakes.py.
@@ -12,7 +12,7 @@ from pathlib import Path
 # These must be set before anything imports app.config.
 TEST_DATABASE_URL = os.environ.get(
     "TEST_DATABASE_URL",
-    "postgresql+psycopg://gittylens:gittylens@localhost:5433/gittylens_test",
+    "postgresql+psycopg://gitlas:gitlas@localhost:5433/gitlas_test",
 )
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 for key in ("GITHUB_TOKEN", "VOYAGE_API_KEY", "ANTHROPIC_API_KEY"):

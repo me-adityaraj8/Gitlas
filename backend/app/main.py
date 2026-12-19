@@ -19,7 +19,7 @@ logging.basicConfig(
     level=settings.log_level,
     format="%(asctime)s %(levelname)s %(name)s: %(message)s",
 )
-logger = logging.getLogger("gittylens")
+logger = logging.getLogger("gitlas")
 
 
 @asynccontextmanager
@@ -35,7 +35,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-app = FastAPI(title="GittyLens API", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="Gitlas API", version="0.1.0", lifespan=lifespan)
 
 # A general per-IP ceiling for all API calls (the health check is exempt).
 _requests = RateLimiter(limit=300, window_seconds=60)

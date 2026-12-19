@@ -99,7 +99,7 @@ export function Dashboard() {
           <div className="max-w-2xl rounded-lg border border-dashed border-hairline-strong px-6 py-7">
             <h2 className="text-lg">Add your first repository</h2>
             <p className="mt-1.5 mb-6 text-[15px] text-mist-muted">
-              GittyLens downloads it, splits the code into searchable pieces and builds its
+              Gitlas downloads it, splits the code into searchable pieces and builds its
               insights. Small and medium repositories take under a minute.
             </p>
             <AddRepositoryForm autoFocus />

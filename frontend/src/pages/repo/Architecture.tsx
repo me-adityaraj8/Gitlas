@@ -34,7 +34,7 @@ function ArchitectureReady({ repo }: { repo: RepositoryDetail }) {
       {data.edges === 0 && (
         <Notice className="mt-6">
           No imports between files were found. That is normal for single-file projects and for
-          languages GittyLens doesn&apos;t parse imports for yet; folders and packages still show.
+          languages Gitlas doesn&apos;t parse imports for yet; folders and packages still show.
         </Notice>
       )}
 

@@ -9,7 +9,7 @@
 
 // Without a trailing slash, so `${API_URL}/api/...` never has a double slash.
 const API_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '')
-const TOKEN_KEY = 'gittylens.token'
+const TOKEN_KEY = 'gitlas.token'
 
 export class ApiError extends Error {
   readonly status: number
@@ -70,7 +70,7 @@ export async function api<T>(
     })
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error
-    throw new ApiError(0, 'Could not reach the GittyLens API. Check that the backend is running.')
+    throw new ApiError(0, 'Could not reach the Gitlas API. Check that the backend is running.')
   }
 
   if (response.status === 204) return undefined as T

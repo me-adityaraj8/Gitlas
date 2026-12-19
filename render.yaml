@@ -3,7 +3,7 @@
 # Blueprint is created, and they are never stored in this file.
 services:
   - type: web
-    name: gittylens-api
+    name: gitlas-api
     runtime: docker
     plan: free
     dockerfilePath: ./backend/Dockerfile
@@ -16,7 +16,7 @@ services:
     envVars:
       - key: DATABASE_URL # Supabase session pooler URL (see docs/DEPLOYMENT.md)
         sync: false
-      - key: FRONTEND_ORIGINS # the Vercel URL, e.g. https://gittylens.vercel.app
+      - key: FRONTEND_ORIGINS # the Vercel URL, e.g. https://gitlas.vercel.app
         sync: false
       - key: ANTHROPIC_API_KEY # answers and guides; leave empty to turn them off
         sync: false

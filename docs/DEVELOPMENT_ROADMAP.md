@@ -73,4 +73,13 @@ Each phase leaves the application runnable. A phase is done when its checklist i
 - [x] Learning guide for studying the codebase
 - [ ] Deployed (needs Supabase, Render and Vercel accounts)
 
-Ideas taken from studying a similar product are listed, with reasons, in [PRODUCT_RESEARCH.md](PRODUCT_RESEARCH.md).
+## Phase 10 — Repository wiki
+- [x] Gemini and Groq as model providers with free tiers, beside Claude
+- [x] A wiki written in the background after indexing: a planned outline, then cited pages
+- [x] A Wiki tab in each repository, and a public page at `/owner/name`
+- [x] One compressed request per wiki, with an ETag; none when changing pages
+- [x] Mermaid diagrams, loaded only when a wiki has one
+- [x] Landing page: open a wiki from a GitHub link, and recently written wikis
+- [ ] A wiki written by a real model (needs a model key)
+
+Ideas taken from studying similar products are listed, with reasons, in [PRODUCT_RESEARCH.md](PRODUCT_RESEARCH.md).

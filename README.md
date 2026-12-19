@@ -22,8 +22,9 @@ relied on, and says plainly when the code doesn't settle the question.
   assumptions, and end with how well the code supports them.
 - **Read its wiki.** Once a repository is indexed, Gitlas writes a wiki: up
   to 12 linked pages that explain it, each citing `file:lines`, with diagrams
-  where they help. Anyone can read it at `/owner/name`, the same path
-  as on GitHub, and moving between pages needs no request to the server.
+  where they help. Anyone can read it at `/owner/name`, the same path as on
+  GitHub, or paste a GitHub link on the landing page. Moving between pages
+  needs no request to the server.
 - **Start fast** with a generated guide to the repository, starter questions,
   an architecture view built from the import graph, and private notes.
 - **Jump anywhere** with the command palette (`⌘K` or `Ctrl K`).

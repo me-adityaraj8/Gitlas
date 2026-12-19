@@ -136,7 +136,8 @@ rule and see whether Hit@1 and MRR go up or down.
 ## Week 4: the assistant (RAG)
 
 Read: `llm.py`, `rag.py`, `usage.py`, `routes/conversations.py`,
-`routes/guide.py`, `tests/test_assistant.py`, `tests/test_llm.py`.
+`routes/guide.py`, `wiki.py`, `routes/wiki.py`, `tests/test_assistant.py`,
+`tests/test_llm.py`, `tests/test_wiki.py`.
 
 Ideas:
 
@@ -152,6 +153,10 @@ Ideas:
   from what the model infers.
 - Tokens are the unit of cost and of context size. Every answer records its
   tokens and time, so cost is measured, not guessed.
+- **The wiki** is the same pipeline used many times: one call plans the
+  pages as JSON, then each page is written from its own numbered sources.
+  The plan is checked before use: pydantic validates its shape, and files
+  the model names must exist in the repository.
 
 Answer out loud:
 
@@ -162,6 +167,9 @@ Answer out loud:
    rewritten?
 4. What could still go wrong with citations, even with server-side mapping?
 
+5. How does the wiki planner cope with a model that invents file paths or
+   returns broken JSON? (`read_outline`, `fallback_outline`)
+
 Try: read `test_answers_cite_real_sources_and_drop_invented_ones`, then
 break `parse_answer` on purpose so invented ids survive, and watch the test
 catch it.
@@ -170,8 +178,9 @@ catch it.
 
 Read: `App.tsx`, `lib/api.ts`, `lib/queries.ts`, `components/AuthProvider.tsx`,
 `lib/auth.ts`, `pages/repo/RepoLayout.tsx`, `pages/repo/Assistant.tsx`,
-`components/CodeView.tsx`, `components/Markdown.tsx`, `lib/citations.ts`, then
-the `*.test.ts(x)` files next to them.
+`components/CodeView.tsx`, `components/Markdown.tsx`, `lib/citations.ts`,
+`components/WikiView.tsx`, `lib/wiki.ts`, `lib/mermaid.ts`, `pages/PublicWiki.tsx`,
+then the `*.test.ts(x)` files next to them.
 
 Ideas:
 
@@ -185,12 +194,18 @@ Ideas:
   Markdown renderer turns into a button that opens the cited lines.
 - State in the URL (`?path=`, `?lines=`, `?c=`) makes views shareable and
   survives reloads.
+- **Code splitting**: `import('mermaid')` makes the build put Mermaid in
+  separate files that download only when a diagram is shown.
+- **ETag and 304**: the browser sends the version it has, and the API answers
+  with an empty `304 Not Modified` when nothing changed.
 
 Answer out loud:
 
 1. Why is the token sent in a header rather than kept in a cookie here?
 2. How does the overview page know when to stop polling?
 3. How do the tests replace the backend? (`src/test/mockApi.ts`)
+4. Why does changing wiki pages make no request? What would you change for
+   a wiki of 500 pages?
 
 Try: add a "Copy link to these lines" button in the file viewer.
 

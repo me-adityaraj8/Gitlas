@@ -1,8 +1,12 @@
-# Product research: a similar tool
+# Product research
 
-On 19 December 2026 we looked at [repolens.live](https://www.repolens.live/), a public product that does something close to Gitlas. This project was first called RepoLens too, and was renamed Gitlas the same day so the two can't be confused. We only looked at its public pages: the landing page, its static demo workspace, the sign-up form and the empty dashboard shell. We didn't create an account, use its API, or read its source code. Nothing here is copied. The list below records which ideas we took into our own design and which we left out, with reasons.
+Two public products shaped Gitlas: [repolens.live](https://www.repolens.live/) (repository workspace and chat) and [DeepWiki](https://deepwiki.com/) (generated wikis). Both were studied on 19 December 2026 from their public pages only. Nothing here is copied: each section records which ideas we took into our own design, which we left out, and why.
 
-## What it offers
+## 1. repolens.live
+
+On 19 December 2026 we looked at [repolens.live](https://www.repolens.live/), a public product that does something close to Gitlas. This project was first called RepoLens too, and was renamed Gitlas the same day so the two can't be confused. We only looked at its public pages: the landing page, its static demo workspace, the sign-up form and the empty dashboard shell. We didn't create an account, use its API, or read its source code.
+
+### What it offers
 
 - **Repository workspace.** A header shows the repository name, main language, file count and stars, with a link to GitHub. Below it are a chat panel and a tabbed panel with *Docs* (a generated overview with key directories and an architecture summary), *Files*, *Architecture*, *Notes* and *Insights*.
 - **Chat answers that list the files involved.** These are file names only, with no line numbers.
@@ -11,7 +15,7 @@ On 19 December 2026 we looked at [repolens.live](https://www.repolens.live/), a 
 - **Email and password sign-up.**
 - **Stated stack:** Next.js, Node.js, TypeScript, Prisma, BullMQ (a Redis job queue), pgvector, embeddings, RAG.
 
-## What we adopt, in our own design
+### What we adopt, in our own design
 
 | Idea | How Gitlas does it |
 |---|---|
@@ -25,16 +29,79 @@ On 19 December 2026 we looked at [repolens.live](https://www.repolens.live/), a 
 | Open on GitHub | Links point at the indexed commit and line range, not just the repository. |
 | Notes | Private Markdown notes for each repository. |
 
-## What we leave out
+### What we leave out
 
 - **Billing and pricing.** There are no payments in a portfolio project.
-- **Share links.** Publishing conversations would open a path for exposing data. Per-user isolation matters more here.
+- **Share links.** Publishing conversations would open a path for exposing data. Per-user isolation matters more here. (Wikis are the exception, added later: they only describe public code, see section 2.)
 - **Multiple workspaces and notifications.** One user has one workspace. Indexing progress shows in the app.
 - **A job queue (BullMQ or similar).** FastAPI background tasks are enough for one server. If indexing moves to separate workers, the upgrade path is a Redis-backed queue such as RQ, arq or Celery (see `DECISIONS.md`).
-- **A live demo without signing in.** It would need a shared account, which can be abused. The landing page shows a preview of the interface instead.
+- **A live demo without signing in.** It would need a shared account, which can be abused. The landing page shows a preview of the interface instead, and since section 2, anyone can read the public wikis.
 
-## Where we differ on purpose
+### Where we differ on purpose
 
 - **Citations go to line ranges, not only file names.** The server checks each one, and invalid citation ids are dropped.
 - **The assistant can say the evidence is insufficient.** It labels assumptions and treats repository content as untrusted data.
 - **Retrieval is measured.** We report Hit Rate@K and MRR for keyword, semantic and hybrid search on a pinned repository, with results recorded from real runs.
+
+## 2. DeepWiki
+
+[DeepWiki](https://deepwiki.com/) writes a wiki for a public GitHub repository and serves it at the repository's own path. We looked at its landing page and one public wiki (expressjs/express) in a browser, and read the browser's own timing and network records for them. We didn't sign in, submit any form or ask its assistant anything.
+
+### What it offers
+
+- **A wiki per repository** at `/owner/repo`, so changing `github.com` to its domain in a repository's address opens the wiki.
+- **Numbered pages in a tree** (sections and pages inside them), with the page number and a short name in each URL.
+- **"Relevant source files"** listed at the top of each page.
+- **Source citations**: file and line ranges that link to GitHub at a fixed commit. The page we measured had 79.
+- **Mermaid diagrams**: the same page had seven.
+- **"On this page"** with the page's headings, and an assistant box for follow-up questions.
+
+### How it is fast
+
+It is built with Next.js and served from Vercel's cache: the response headers said `x-nextjs-prerender: 1` and `x-vercel-cache: HIT`, with `cache-control: public, max-age=0, must-revalidate`. Pages are rendered to HTML ahead of time and served from that cache, so a first view doesn't wait for any rendering. Measured once on 19 December 2026, over the internet:
+
+| Measure | Result |
+|---|---|
+| Time to first byte of the HTML | 70 ms |
+| First contentful paint and DOMContentLoaded | 552 ms |
+| Load event | 570 ms |
+| HTML size | 596 KB decoded, 128 KB transferred (brotli) |
+| Scripts | 111 |
+| Prefetches of other pages (React Server Components) | 19 requests, 92 to 7,647 ms each |
+| Changing page in the app, click to the new title | 1,103 ms |
+
+The first view is fast because it is pre-rendered and cached. Moving between pages took longer in our test: each page's data is a separate request, and the new page appeared 1.1 seconds after the click.
+
+### What we adopt, in our own design
+
+| Idea | How Gitlas does it |
+|---|---|
+| A wiki per repository | Written in the background after indexing: one model call plans up to 12 pages and their key files, then each page is written from its own sources ([ARCHITECTURE.md](ARCHITECTURE.md#the-wiki)). |
+| The GitHub path | Public wikis live at `/owner/name`. The landing page also opens one from any pasted GitHub link, including links to a branch or a file. |
+| Numbered page tree | Sections "1", "2" and pages inside them "2.1", in a list beside the page that folds away on phones. |
+| Relevant source files | A folded list at the top of each page, linking to the file explorer in the app or to GitHub on the public page. |
+| Citations with line ranges | `file:lines` chips inside the text. The server only keeps citations that point at sources it handed to the model. |
+| Diagrams | Mermaid, drawn with `securityLevel: "stricter"` because the model writes the diagram text. |
+| On this page | Built from the headings of the page as drawn. |
+
+### Where we differ on purpose
+
+- **One request per wiki, none per page.** The API sends the whole wiki at once (gzip, with an ETag for `304`s), so changing pages is only a route change. This suits wikis of at most 12 pages; DeepWiki's per-page loading suits much larger ones.
+- **Diagrams on demand.** Mermaid is split into its own files and downloaded only when a wiki has a diagram, so other pages don't pay for it.
+- **No pre-rendered HTML.** Gitlas is a single-page app, so the first view needs its JavaScript and search engines see less. Pre-rendering would need a server-side framework, which isn't worth it for this project.
+- **Indexing needs an account.** Anyone can read a wiki, but writing one costs model calls, so only signed-in users can start it.
+
+### Measured in Gitlas
+
+Measured on 19 December 2026 on the development machine, with the production build (`vite preview`) and the API running locally. No AI model key is set on that machine, so a test wiki for expressjs/express (5 pages: 4 written and 1 marked as failed) was added to the local database by a script to test the interface, and deleted afterwards. Its text was written for the test, not by a model.
+
+| Measure | Result |
+|---|---|
+| Wiki response size | 6,958 bytes, or 2,370 bytes with gzip (34%) |
+| API time to first byte, 20 runs | median 5.8 ms (`200`), 4.5 ms (`304` with `If-None-Match`, empty body) |
+| Requests made while changing page | 0 in 15 page changes |
+| Click to the new page in the DOM | median 10 ms over those 15 changes (3.7 to 65.8 ms); an earlier run of 10 had a median of about 13 ms |
+| Main JavaScript bundle | 728 KB, 224 KB with gzip (695 KB and 213 KB before the wiki) |
+| Mermaid, first flowchart | 35 files, 193,897 bytes transferred (471,308 decoded) |
+
+The page-change times were taken in the desktop app's built-in browser, which slowed its own frame rate while it wasn't in front, so the time to the next painted frame isn't reported. The click-to-DOM time doesn't depend on frames. These numbers are local, so they aren't comparable with DeepWiki's first-view numbers over the internet; those can be measured once Gitlas is deployed.

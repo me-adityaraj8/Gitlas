@@ -16,10 +16,12 @@ erDiagram
     repositories ||--o{ conversations : "is asked about in"
     conversations ||--o{ messages : contains
     repositories ||--o| repo_guides : "has a guide"
+    repositories ||--o| wikis : "has a wiki"
+    wikis ||--o{ wiki_pages : contains
 ```
 
 Every foreign key uses `ON DELETE CASCADE`. Deleting a user deletes their
-repositories; deleting a repository deletes its files, chunks, guide and
+repositories; deleting a repository deletes its files, chunks, guide, wiki and
 conversations.
 
 ## Tables
@@ -122,6 +124,24 @@ The unit of search and of citation.
 The generated guide for a repository, one per repository: same answer columns
 as `messages`, plus the `commit_sha` it was written for. A newer
 `repositories.commit_sha` means the guide is outdated.
+
+### wikis and wiki_pages
+
+A repository's wiki, one per repository, written in the background.
+
+| Column | Meaning |
+|---|---|
+| `wikis.commit_sha` | The indexed commit the wiki describes |
+| `wikis.status` | `queued`, `planning`, `writing`, `ready` or `failed` (with `error`) |
+| `wikis.model`, `input_tokens`, `output_tokens` | Which model wrote it and the tokens it used in total |
+| `wikis.created_at`, `finished_at` | When writing started and ended |
+| `wiki_pages.position`, `number`, `depth` | Order in the outline; `number` is "1", "2", "2.1"... and `depth` 1 pages belong to the depth 0 page above them |
+| `wiki_pages.slug`, `title`, `summary` | The page's URL name, title and what it should explain |
+| `wiki_pages.files` | The files that matter most for the page (JSONB list of paths) |
+| `wiki_pages.status` | `pending`, `ready` or `failed` |
+| `wiki_pages.content`, `citations` | Markdown with `[S#]` markers, and what each marker points at |
+
+`(wiki_id, slug)` is unique, so a slug names one page of a wiki.
 
 ## Queries worth knowing
 

@@ -18,7 +18,9 @@ Vite forwards the request.
 Authorization: Bearer <token>
 ```
 
-Tokens last 14 days. A missing or expired token gives `401`.
+Tokens last 14 days. A missing or expired token gives `401`. A few endpoints
+are public and need no token: the health check, sign-up and sign-in, and
+reading wikis (`GET /api/wikis/...`).
 
 **Errors.** Every error has the same shape, with a message that is safe to
 show to users:
@@ -146,11 +148,13 @@ user's `notes`.
 ### `POST /api/repositories/{id}/reindex`
 
 Index the default branch again, at its latest commit. `202`. `409` if it is
-already indexing.
+already indexing or its wiki is being written. When the server has a model key
+and `WIKI_AUTO` is on, the wiki is rewritten once indexing finishes (only if
+the commit changed).
 
 ### `DELETE /api/repositories/{id}`
 
-Deletes the repository with its files, chunks, conversations and guide. `204`.
+Deletes the repository with its files, chunks, conversations, guide and wiki. `204`.
 
 ### `PUT /api/repositories/{id}/notes`
 
@@ -324,3 +328,68 @@ Up to four starter questions built from the repository's own structure
 ```
 
 The count resets at midnight UTC.
+
+## Wiki
+
+A wiki is a set of linked pages that explain a repository, written by the AI
+model from the indexed code. Every page cites `file:lines` like an answer.
+When the server has a model key and `WIKI_AUTO` is on (the default), it is
+written right after indexing; otherwise ask for it with `POST`.
+
+### `GET /api/repositories/{id}/wiki`
+
+The repository's wiki in any state, for its owner. `404` if none was started.
+
+```json
+{
+  "repository": { "owner": "expressjs", "name": "express", "full_name": "expressjs/express",
+                  "description": "Fast, unopinionated, minimalist web framework for node.",
+                  "html_url": "https://github.com/expressjs/express", "default_branch": "master", "stars": 1234 },
+  "commit_sha": "43fca52...", "status": "ready", "error": null, "model": "gemini-3.8-flash",
+  "input_tokens": 12345, "output_tokens": 6789,
+  "created_at": "...", "updated_at": "...", "finished_at": "...", "outdated": false,
+  "pages": [
+    { "slug": "overview", "number": "1", "depth": 0, "title": "Overview",
+      "summary": "What Express is and how a request flows through it.",
+      "files": ["Readme.md", "lib/express.js"], "status": "ready",
+      "content": "Express wraps Node's HTTP server... [S1]",
+      "citations": [{ "id": "S1", "path": "lib/express.js", "start_line": 1, "end_line": 40, "symbol": null }] }
+  ]
+}
+```
+
+The values above show the shape only. `status` is `queued`, `planning`,
+`writing`, `ready` or `failed` (see `error`). While it is being written, pages
+appear with `status: "pending"` and fill in one by one; poll this endpoint to
+follow along. A page the model couldn't write after a retry has
+`status: "failed"`. `outdated` is true when the repository was re-indexed at a
+newer commit.
+
+### `POST /api/repositories/{id}/wiki`
+
+Start writing the wiki in the background. `202` with the wiki in `queued`
+state. `503` without a model key, `409` if the repository isn't ready, the wiki
+is already being written, or it already describes the indexed commit.
+
+### `GET /api/wikis/{owner}/{name}`
+
+**Public.** The newest ready wiki for a GitHub repository, or the one being
+written if none is ready yet, in the same shape as above. Names match in any
+case. `404` if there is none, `422` if the names aren't valid GitHub names.
+
+Wikis only exist for public repositories, so they are readable by anyone. The
+response carries an `ETag`: send it back in `If-None-Match` to get an empty
+`304` when nothing changed. A ready wiki has
+`Cache-Control: public, max-age=60, stale-while-revalidate=600`; one being
+written has `no-cache`. Like every response over 1 KB, it is gzip-compressed
+when the client accepts it.
+
+### `GET /api/wikis?limit=12`
+
+**Public.** Recently written wikis, newest first, one per GitHub repository:
+
+```json
+[{ "owner": "expressjs", "name": "express", "full_name": "expressjs/express",
+   "description": "...", "stars": 1234, "pages": 11, "finished_at": "..." }]
+```
+

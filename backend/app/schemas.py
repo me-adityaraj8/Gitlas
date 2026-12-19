@@ -245,3 +245,61 @@ class UsageOut(BaseModel):
     questions_left: int
     repositories: int
     repositories_max: int
+
+
+# ---------------------------------------------------------------- wiki
+
+
+class WikiRepositoryOut(BaseModel):
+    """The public facts about the repository a wiki describes (nothing about its user)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    owner: str
+    name: str
+    full_name: str
+    description: str | None
+    html_url: str
+    default_branch: str
+    stars: int
+
+
+class WikiPageOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    slug: str
+    number: str
+    depth: int
+    title: str
+    summary: str
+    files: list[str]
+    status: Literal["pending", "ready", "failed"]
+    content: str
+    citations: list[CitationOut]
+
+
+class WikiOut(BaseModel):
+    repository: WikiRepositoryOut
+    commit_sha: str
+    status: Literal["queued", "planning", "writing", "ready", "failed"]
+    error: str | None
+    model: str | None
+    input_tokens: int
+    output_tokens: int
+    created_at: datetime
+    updated_at: datetime
+    finished_at: datetime | None
+    outdated: bool  # the repository was re-indexed at a newer commit since
+    pages: list[WikiPageOut]
+
+
+class WikiSummaryOut(BaseModel):
+    """A ready wiki in the public list."""
+
+    owner: str
+    name: str
+    full_name: str
+    description: str | None
+    stars: int
+    pages: int
+    finished_at: datetime | None

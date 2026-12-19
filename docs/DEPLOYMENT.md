@@ -41,7 +41,7 @@ migrations every time it starts.
    |---|---|
    | `DATABASE_URL` | The Supabase session pooler URL |
    | `FRONTEND_ORIGINS` | Your Vercel URL. Put `http://localhost:5173` for now and change it in step 4 |
-   | `GEMINI_API_KEY`, `GROQ_API_KEY` or `ANTHROPIC_API_KEY` | One AI model key, for answers and guides: [Gemini](https://aistudio.google.com/apikey) and [Groq](https://console.groq.com/keys) have free tiers; Claude keys come from the [Claude Console](https://platform.claude.com). Leave all three empty to turn these features off |
+   | `GEMINI_API_KEY`, `GROQ_API_KEY` or `ANTHROPIC_API_KEY` | One AI model key, for answers, guides and wikis: [Gemini](https://aistudio.google.com/apikey) and [Groq](https://console.groq.com/keys) have free tiers; Claude keys come from the [Claude Console](https://platform.claude.com). Leave all three empty to turn these features off |
    | `VOYAGE_API_KEY` | A key from [Voyage AI](https://dash.voyageai.com). Leave empty for keyword search only |
    | `GITHUB_TOKEN` | Optional. A fine-grained token with read-only access to public repositories raises GitHub's limit from 60 to 5,000 requests an hour |
 
@@ -99,12 +99,13 @@ Backend (Render, or `backend/.env` locally):
 | `VOYAGE_API_KEY` | empty | Embeddings for semantic and hybrid search |
 | `EMBEDDING_MODEL` | `voyage-code-4` | |
 | `EMBEDDING_BATCH_TOKENS` | `8000` | Tokens per embeddings request. Raise it once Voyage AI has a payment method on file (higher rate limits) |
-| `GEMINI_API_KEY` | empty | Gemini, for answers and guides (free tier available) |
+| `GEMINI_API_KEY` | empty | Gemini, for answers, guides and wikis (free tier available) |
 | `GROQ_API_KEY` | empty | Groq, the same features (free tier available) |
 | `ANTHROPIC_API_KEY` | empty | Claude, the same features |
 | `LLM_PROVIDER` | empty | `gemini`, `groq` or `claude`. Empty uses the first of those with a key |
 | `LLM_MODEL` | provider default | `gemini-3.8-flash`, `openai/gpt-oss-120b` or `claude-opus-5-5` |
 | `LLM_EFFORT` | provider default | How hard the model thinks: `low` for Gemini and Groq, `medium` for Claude |
+| `WIKI_AUTO` | `true` | Write each repository's wiki as soon as it is indexed |
 | `MAX_REPO_FILES` | `1500` | Files indexed per repository |
 | `MAX_FILE_BYTES` | `200000` | Largest file indexed |
 | `MAX_TOTAL_BYTES` | `12000000` | Total size indexed per repository |

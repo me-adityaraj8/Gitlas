@@ -41,6 +41,7 @@ that explains it; this table is the map.
 | `llm.py` | The `LLM` interface every AI feature uses, and its Claude implementation |
 | `openai_compatible.py` | Gemini and Groq through their OpenAI-compatible HTTP APIs, with retries for rate limits |
 | `rag.py` | Answers and guides written from retrieved code, with citations |
+| `wiki.py` | The repository wiki: plan an outline, write each page from its sources, a few at a time |
 | `usage.py` | The daily question limit |
 | `evaluation.py` | The retrieval and answer evaluation ([EVALUATION.md](EVALUATION.md)) |
 
@@ -166,6 +167,32 @@ project does, how it is organized, where to start reading). It is saved per
 commit and marked outdated after a re-index. Answers and guides count toward a
 daily limit per user (50 by default), computed from stored rows.
 
+## The wiki
+
+The wiki is a set of linked pages, numbered like a book ("1", "2", "2.1"), that
+explain a repository. `wiki.py` writes it in the background in two steps:
+
+1. **Plan.** One model call gets the repository facts, the README and the file
+   list (the most imported files first if it has to be cut), and returns an
+   outline as JSON: sections, the pages in each, and each page's key files.
+   Files that don't exist are dropped. If the reply isn't usable JSON, an
+   outline is built from the main folders instead.
+2. **Write.** One call per page, a few at a time (`max_parallel` of the
+   provider: 3 for Gemini, 1 for Groq). A page's sources are its key files'
+   chunks, taken in turns, plus search hits for its topic, numbered `[S1]`...
+   like an answer. Each page is saved as soon as it is written. Pages that
+   fail get one more try, one at a time, since free tiers often turn away
+   requests sent together.
+
+Only the model calls run in threads; the database is used from one thread.
+When the server has a model key, the wiki is queued right after indexing:
+FastAPI runs background tasks in order, so it starts when indexing ends.
+
+A ready wiki is **public** at `GET /api/wikis/{owner}/{name}`: wikis only
+describe public repositories, and nothing else about the user who indexed it
+is shown. The response holds the whole wiki, so the app switches pages without
+another request, and it is compressed and carries an ETag.
+
 ## Frontend
 
 The frontend is in `frontend/src/`.
@@ -191,7 +218,9 @@ are buttons: clicking one opens the cited lines beside the answer.
 - **Secrets stay out.** Credential files are never downloaded, and likely
   secrets in the remaining files are replaced with `[REDACTED]` before storage.
 - **Isolation.** Every query for repositories, files, conversations and guides
-  filters by the signed-in user's id.
+  filters by the signed-in user's id. Wikis are the one shared thing: a ready
+  wiki of a public repository can be read by anyone, without the user's notes,
+  conversations or account.
 - **No path traversal.** File paths in requests are looked up in the database
   for that repository. No request path ever touches the filesystem.
 - **No generated SQL or shell.** The model only writes text. Queries are built

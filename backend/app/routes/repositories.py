@@ -15,8 +15,9 @@ from app.deps import CurrentUser, DbSession
 from app.embeddings import Embedder
 from app.github_client import GitHubClient, GitHubError, InvalidRepoUrl, parse_repo_url
 from app.indexing import index_repository
-from app.models import RepoFile, Repository, User
-from app.providers import get_embedder, get_github_client
+from app.llm import LLM
+from app.models import RepoFile, Repository, User, Wiki
+from app.providers import get_embedder, get_github_client, get_llm
 from app.schemas import (
     ArchitectureOut,
     FileContentOut,
@@ -26,11 +27,13 @@ from app.schemas import (
     RepositoryIn,
     RepositoryOut,
 )
+from app.wiki import WRITING, write_wiki_after_indexing
 
 router = APIRouter(prefix="/repositories", tags=["repositories"])
 
 GitHub = Annotated[GitHubClient, Depends(get_github_client)]
 EmbedderDep = Annotated[Embedder | None, Depends(get_embedder)]
+LLMDep = Annotated[LLM | None, Depends(get_llm)]
 ACTIVE = ("queued", "indexing")
 
 
@@ -39,6 +42,14 @@ def get_owned_repository(db: DbSession, user: User, repository_id: int) -> Repos
     if repo is None or repo.user_id != user.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Repository not found.")
     return repo
+
+
+def _index(background: BackgroundTasks, repo_id: int, github, embedder, llm) -> None:
+    """Queue the indexing job, then (when there is a model key and WIKI_AUTO is on) the
+    wiki. Background tasks run one after another, so the wiki starts once indexing ends."""
+    background.add_task(index_repository, repo_id, github, embedder)
+    if llm is not None and settings.wiki_auto:
+        background.add_task(write_wiki_after_indexing, repo_id, llm, embedder)
 
 
 def _check_no_active_job(db: DbSession, user: User) -> None:
@@ -59,6 +70,7 @@ def add_repository(
     user: CurrentUser,
     github: GitHub,
     embedder: EmbedderDep,
+    llm: LLMDep,
     background: BackgroundTasks,
 ) -> Repository:
     try:
@@ -104,7 +116,7 @@ def add_repository(
     )
     db.add(repo)
     db.commit()
-    background.add_task(index_repository, repo.id, github, embedder)
+    _index(background, repo.id, github, embedder, llm)
     return repo
 
 
@@ -131,23 +143,30 @@ def reindex_repository(
     user: CurrentUser,
     github: GitHub,
     embedder: EmbedderDep,
+    llm: LLMDep,
     background: BackgroundTasks,
 ) -> Repository:
     repo = get_owned_repository(db, user, repository_id)
     if repo.status in ACTIVE:
         github.close()
         raise HTTPException(status.HTTP_409_CONFLICT, "This repository is already being indexed.")
+    wiki_status = db.scalar(select(Wiki.status).where(Wiki.repository_id == repo.id))
+    if wiki_status in WRITING:
+        github.close()
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Its wiki is being written. Re-index when it's done."
+        )
     _check_no_active_job(db, user)
     repo.status, repo.stage, repo.error = "queued", None, None
     db.commit()
-    background.add_task(index_repository, repo.id, github, embedder)
+    _index(background, repo.id, github, embedder, llm)
     return repo
 
 
 @router.delete("/{repository_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_repository(repository_id: int, db: DbSession, user: CurrentUser) -> Response:
     repo = get_owned_repository(db, user, repository_id)
-    db.delete(repo)  # files, chunks, conversations and the guide go with it (CASCADE)
+    db.delete(repo)  # files, chunks, conversations, guide and wiki go with it (CASCADE)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 

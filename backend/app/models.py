@@ -199,3 +199,51 @@ class RepoGuide(Base):
     output_tokens: Mapped[int | None] = mapped_column(Integer)
     latency_ms: Mapped[int | None] = mapped_column(Integer)
     created_at: Mapped[datetime] = _created_at()
+
+
+class Wiki(Base):
+    """A repository's wiki: several linked pages written by the AI model (one per repository).
+
+    It is written in the background. `status` goes queued -> planning -> writing ->
+    ready, or failed with `error`. Pages appear one by one while it is being written.
+    A ready wiki is public: anyone can read it at /<owner>/<name> without signing in.
+    """
+
+    __tablename__ = "wikis"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    repository_id: Mapped[int] = mapped_column(
+        ForeignKey("repositories.id", ondelete="CASCADE"), unique=True
+    )
+    commit_sha: Mapped[str] = mapped_column(String(40))  # the indexed commit it describes
+    status: Mapped[str] = mapped_column(String(20), default="queued")
+    error: Mapped[str | None] = mapped_column(Text)
+    model: Mapped[str | None] = mapped_column(String(100))
+    input_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    output_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = _created_at()
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class WikiPage(Base):
+    """One page of a wiki. Pages are listed by `position`; `depth` 1 pages belong to the
+    nearest depth 0 page above them, so "2", "2.1", "2.2" form one section."""
+
+    __tablename__ = "wiki_pages"
+    __table_args__ = (UniqueConstraint("wiki_id", "slug", name="uq_wiki_pages_wiki_slug"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    wiki_id: Mapped[int] = mapped_column(ForeignKey("wikis.id", ondelete="CASCADE"), index=True)
+    position: Mapped[int] = mapped_column(Integer)
+    number: Mapped[str] = mapped_column(String(10))  # "1", "2", "2.1", ...
+    depth: Mapped[int] = mapped_column(Integer)  # 0 = a section, 1 = a page inside it
+    slug: Mapped[str] = mapped_column(String(120))  # used in the page's URL
+    title: Mapped[str] = mapped_column(String(200))
+    summary: Mapped[str] = mapped_column(Text, default="")  # what the page should explain
+    files: Mapped[list[str]] = mapped_column(JSONB, default=list)  # its most relevant files
+    status: Mapped[str] = mapped_column(String(20), default="pending")  # pending|ready|failed
+    content: Mapped[str] = mapped_column(Text, default="")  # Markdown with [S#] citations
+    citations: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)

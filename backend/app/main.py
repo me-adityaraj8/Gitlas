@@ -7,13 +7,15 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import settings
 from app.db import SessionLocal
 from app.indexing import recover_interrupted_jobs
 from app.rate_limit import RateLimiter, client_ip
-from app.routes import auth, conversations, guide, health, repositories, search
+from app.routes import auth, conversations, guide, health, repositories, search, wiki
+from app.wiki import recover_interrupted_wikis
 
 logging.basicConfig(
     level=settings.log_level,
@@ -28,8 +30,11 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     try:
         with SessionLocal() as db:
             count = recover_interrupted_jobs(db)
+            wikis = recover_interrupted_wikis(db)
         if count:
             logger.warning("Marked %s interrupted indexing job(s) as failed", count)
+        if wikis:
+            logger.warning("Marked %s interrupted wiki(s) as failed", wikis)
     except Exception:
         logger.exception("Couldn't check for interrupted indexing jobs (is the database up?)")
     yield
@@ -78,6 +83,9 @@ async def log_requests(request: Request, call_next):
     return response
 
 
+# Compress responses over 1 KB (wikis, file contents, search results) for browsers that accept it.
+app.add_middleware(GZipMiddleware, minimum_size=1_000)
+
 # Added last so it wraps everything above: even error responses get CORS headers.
 app.add_middleware(
     CORSMiddleware,
@@ -92,3 +100,4 @@ app.include_router(repositories.router, prefix="/api")
 app.include_router(search.router, prefix="/api")
 app.include_router(conversations.router, prefix="/api")
 app.include_router(guide.router, prefix="/api")
+app.include_router(wiki.router, prefix="/api")

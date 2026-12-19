@@ -35,7 +35,10 @@ from sqlalchemy import create_engine, text  # noqa: E402
 from sqlalchemy.engine import make_url  # noqa: E402
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
-TABLES = "users, auth_sessions, repositories, files, chunks, conversations, messages"
+TABLES = (
+    "users, auth_sessions, repositories, files, chunks, conversations, messages, "
+    "repo_guides, wikis, wiki_pages"
+)
 
 
 def _ensure_test_database() -> None:

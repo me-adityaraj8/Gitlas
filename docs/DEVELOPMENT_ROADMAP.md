@@ -42,20 +42,21 @@ Each phase leaves the application runnable. A phase is done when its checklist i
 - [x] Starter questions and a "questions left today" counter
 
 ## Phase 6 — Frontend
-- [ ] Landing, sign-in/sign-up, dashboard, add repository
-- [ ] Repository overview with indexing progress
-- [ ] File explorer with syntax-highlighted code viewer
-- [ ] Code search (keyword / semantic / hybrid)
-- [ ] Assistant with Markdown answers and clickable citations
-- [ ] Conversation history; loading, empty and error states
-- [ ] Repository workspace: Overview (guide + insights), Files, Architecture, Search, Assistant, Notes
-- [ ] ⌘K command palette; "Open on GitHub" links to the indexed commit and lines; files-involved row under answers
+- [x] Landing, sign-in/sign-up, dashboard, add repository
+- [x] Repository overview with indexing progress
+- [x] File explorer with syntax-highlighted code viewer
+- [x] Code search (keyword / semantic / hybrid)
+- [x] Assistant with Markdown answers and clickable citations
+- [x] Conversation history; loading, empty and error states
+- [x] Repository workspace: Overview (guide + insights), Files, Architecture, Search, Assistant, Notes
+- [x] ⌘K command palette; "Open on GitHub" links to the indexed commit and lines; files-involved row under answers
 
 ## Phase 7 — Evaluation
-- [ ] Question set with known relevant files for a pinned public repository
-- [ ] Hit Rate@K and MRR for keyword, semantic and hybrid retrieval
-- [ ] Citation accuracy, unsupported-answer rate, latency and token usage for answers
-- [ ] Results recorded from real runs in `docs/EVALUATION.md`
+- [x] Question set with known relevant files for a pinned public repository
+- [x] Hit Rate@K and MRR for keyword, semantic and hybrid retrieval (`app/evaluation.py`)
+- [x] Citation accuracy, unsupported-answer rate, latency and token usage for answers (`--answers`)
+- [x] Keyword results recorded from a real run in `docs/EVALUATION.md`
+- [ ] Semantic, hybrid and answer results (need an embeddings key and Claude credentials)
 
 ## Phase 8 — Security and reliability
 - [x] Accounts (Argon2 passwords, hashed session tokens)
@@ -63,7 +64,7 @@ Each phase leaves the application runnable. A phase is done when its checklist i
 - [x] Rate limits on sign-in attempts and on requests per IP
 - [x] Limits on questions per day and repositories per user
 - [x] Safe error responses and request logging
-- [ ] CI on every push
+- [x] CI on every push (`.github/workflows/ci.yml`)
 
 ## Phase 9 — Deployment and documentation
 - [ ] Render (API), Vercel (frontend), Supabase (database) configuration

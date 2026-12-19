@@ -25,7 +25,7 @@ from typing import Protocol
 
 import anthropic
 
-logger = logging.getLogger("readtherepo.llm")
+logger = logging.getLogger("gittylens.llm")
 
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 

@@ -48,7 +48,7 @@ describe('AuthPage', () => {
     await fillAndSubmit()
 
     expect(await screen.findByText('Dashboard')).toBeInTheDocument()
-    expect(localStorage.getItem('readtherepo.token')).toBe('session-token')
+    expect(localStorage.getItem('gittylens.token')).toBe('session-token')
     expect(calls[0].body).toEqual({ email: 'ada@example.com', password: 'correct horse battery' })
   })
 
@@ -76,6 +76,6 @@ describe('AuthPage', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Email or password is incorrect.')
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled()
-    expect(localStorage.getItem('readtherepo.token')).toBeNull()
+    expect(localStorage.getItem('gittylens.token')).toBeNull()
   })
 })

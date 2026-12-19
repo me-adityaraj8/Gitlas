@@ -2,7 +2,7 @@ import { AddRepositoryForm } from '../components/AddRepositoryForm'
 import { PageHeader } from '../components/ui'
 
 const WHAT_HAPPENS = [
-  'ReadTheRepo downloads one snapshot of the default branch at its latest commit. It never runs the repository’s code.',
+  'GittyLens downloads one snapshot of the default branch at its latest commit. It never runs the repository’s code.',
   'Dependencies, build output, lockfiles, binaries, very large files and anything that looks like a secrets file are skipped. Secret-looking values inside other files are redacted.',
   'The rest is split along functions, classes and headings and indexed for keyword search, plus semantic search when the server has an embeddings key.',
   'Very large repositories are indexed in part. The overview lists what was skipped and why.',

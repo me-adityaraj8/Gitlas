@@ -30,7 +30,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-30 flex h-12 items-center gap-4 border-b border-hairline bg-graphite/95 px-4 backdrop-blur">
-        <Link to="/repos" className="shrink-0 rounded-md" aria-label="ReadTheRepo, all repositories">
+        <Link to="/repos" className="shrink-0 rounded-md" aria-label="GittyLens, all repositories">
           <Wordmark />
         </Link>
         <button

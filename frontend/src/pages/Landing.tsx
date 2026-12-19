@@ -82,10 +82,10 @@ function AnswerExample() {
 const STEPS = [
   {
     title: 'Paste a GitHub link',
-    text: 'Any public repository. ReadTheRepo downloads one snapshot of the default branch and never runs its code.',
+    text: 'Any public repository. GittyLens downloads one snapshot of the default branch and never runs its code.',
   },
   {
-    title: 'ReadTheRepo reads it',
+    title: 'GittyLens reads it',
     text: 'Dependencies, build output and secrets files are skipped. The rest is split along functions, classes and headings, then indexed.',
   },
   {
@@ -132,7 +132,7 @@ export function Landing() {
   return (
     <div className="lens-glow min-h-dvh">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
-        <Link to="/" aria-label="ReadTheRepo home">
+        <Link to="/" aria-label="GittyLens home">
           <Wordmark />
         </Link>
         <nav className="flex items-center gap-2">
@@ -163,7 +163,7 @@ export function Landing() {
               Ask a codebase. Get answers that point to the lines.
             </h1>
             <p className="mt-6 max-w-xl text-lg text-mist-muted">
-              ReadTheRepo indexes a public GitHub repository so you can search it by name or by
+              GittyLens indexes a public GitHub repository so you can search it by name or by
               meaning and ask questions about it. Every answer cites the files and lines it relied
               on, and says plainly when the code doesn&apos;t settle the question.
             </p>
@@ -215,7 +215,7 @@ export function Landing() {
 
       <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 border-t border-hairline px-6 py-8">
         <p className="text-[13px] text-mist-faint">
-          Public repositories only. ReadTheRepo reads code; it never runs it.
+          Public repositories only. GittyLens reads code; it never runs it.
         </p>
         <SystemStatus />
       </footer>

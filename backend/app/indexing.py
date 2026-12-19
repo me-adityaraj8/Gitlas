@@ -29,7 +29,7 @@ from app.github_client import GitHubClient, GitHubError, RepoRef, read_tarball
 from app.insights import IndexedFile, compute_insights
 from app.models import Chunk, RepoFile, Repository
 
-logger = logging.getLogger("readtherepo.indexing")
+logger = logging.getLogger("gittylens.indexing")
 
 PROGRESS_EVERY = 25  # files between progress updates
 
@@ -122,13 +122,13 @@ def _run(db: Session, repository_id: int, github: GitHubClient, embedder: Embedd
             len(selected) >= settings.max_repo_files
             or total_bytes + entry.size > settings.max_total_bytes
         ):
-            skipped["over ReadTheRepo's size limits"] += 1
+            skipped["over GittyLens's size limits"] += 1
             continue
         selected[entry.path] = language
         total_bytes += entry.size
     if not selected:
         raise IndexingError("No supported source files were found in this repository.")
-    if skipped["over ReadTheRepo's size limits"]:
+    if skipped["over GittyLens's size limits"]:
         warnings.append(
             f"Only the first {len(selected)} files were indexed; the rest are over the limits."
         )

@@ -25,7 +25,7 @@ from app.schemas import (
 )
 from app.usage import check_question_quota
 
-logger = logging.getLogger("readtherepo.assistant")
+logger = logging.getLogger("gittylens.assistant")
 router = APIRouter(prefix="/conversations", tags=["conversations"])
 
 LLMDep = Annotated[LLM | None, Depends(get_llm)]

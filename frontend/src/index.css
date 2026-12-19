@@ -216,6 +216,78 @@
     border-radius: 8px;
     background: var(--color-graphite);
   }
+
+  /* Wiki pages: the answer styles, with more room between sections for long reading. */
+  .prose-wiki {
+    line-height: 1.75;
+  }
+
+  .prose-wiki h2 {
+    margin-top: 2.2em;
+    padding-bottom: 0.4em;
+    border-bottom: 1px solid var(--color-hairline);
+    font-size: 1.3rem;
+  }
+
+  .prose-wiki h3 {
+    margin-top: 1.8em;
+    font-size: 1.06rem;
+  }
+
+  /* Headings reached from "On this page" stop below the sticky top bar. */
+  .prose-wiki h2,
+  .prose-wiki h3 {
+    scroll-margin-top: 4.5rem;
+  }
+
+  /* A wiki citation: the file and lines it points at, as a quiet link. */
+  .prose-answer .source-chip {
+    display: inline-flex;
+    align-items: center;
+    height: 1.3rem;
+    margin: 0 0.12rem;
+    padding: 0 0.4rem;
+    border: 1px solid var(--color-hairline-strong);
+    border-radius: 4px;
+    color: var(--color-mist-muted);
+    font-size: 11.5px;
+    font-variation-settings: 'MONO' 1, 'CASL' 0;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+    vertical-align: 0.08em;
+    transition:
+      border-color 120ms ease,
+      color 120ms ease;
+  }
+
+  .prose-answer .source-chip:hover {
+    border-color: var(--color-highlight);
+    color: var(--color-highlight);
+  }
+
+  /* A drawn Mermaid diagram, centered and scrollable when wider than the page. */
+  .diagram {
+    display: flex;
+    justify-content: center;
+    overflow-x: auto;
+    padding: 1.25rem;
+    border: 1px solid var(--color-hairline);
+    border-radius: 8px;
+    background: var(--color-slate);
+  }
+
+  .diagram svg {
+    max-width: 100%;
+    height: auto;
+  }
+
+  .diagram-loading {
+    align-items: center;
+    min-height: 9rem;
+    color: var(--color-mist-faint);
+    font-size: 13px;
+  }
 }
 
 /* The landing page example: the cited lines light up once the answer is on screen. */

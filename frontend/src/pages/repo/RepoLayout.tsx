@@ -9,11 +9,15 @@ import { NavLink, Outlet, useParams } from 'react-router'
 import { ButtonLink, ErrorNotice, PageLoader, StatusLabel } from '../../components/ui'
 import { ApiError } from '../../lib/api'
 import { shortSha } from '../../lib/format'
-import { useRepository } from '../../lib/queries'
+import { usePrefetchRepoWiki, useRepository } from '../../lib/queries'
 import { REPO_PAGES, repoPath } from '../../lib/repoPages'
 import type { RepositoryDetail } from '../../lib/types'
 
 function RepoRail({ repo }: { repo: RepositoryDetail }) {
+  // The wiki is the biggest page to load: start when the pointer heads for its link.
+  const prefetchWiki = usePrefetchRepoWiki()
+  const warmUp = () => prefetchWiki(repo.id)
+
   return (
     <aside className="border-b border-hairline md:sticky md:top-12 md:flex md:h-[calc(100dvh-3rem)] md:flex-col md:border-r md:border-b-0">
       <div className="px-4 pt-5 pb-3">
@@ -34,6 +38,8 @@ function RepoRail({ repo }: { repo: RepositoryDetail }) {
             key={page.path}
             to={repoPath(repo.id, page.path)}
             end={page.path === ''}
+            onMouseEnter={page.path === 'wiki' ? warmUp : undefined}
+            onFocus={page.path === 'wiki' ? warmUp : undefined}
             className={({ isActive }) =>
               `flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm whitespace-nowrap transition-colors ${
                 isActive

@@ -1,0 +1,198 @@
+/**
+ * A repository's wiki tab: write the wiki, watch its pages arrive, read it, and
+ * share its public link. The reading itself is done by WikiView.
+ */
+import { BookOpenText, Check, Copy, ExternalLink, RefreshCw, Sparkles } from 'lucide-react'
+import { useState } from 'react'
+import { Link, useParams } from 'react-router'
+
+import { NotReady } from '../../components/NotReady'
+import {
+  Button,
+  EmptyState,
+  ErrorNotice,
+  Notice,
+  PageLoader,
+  ProgressBar,
+  Spinner,
+} from '../../components/ui'
+import { WikiView } from '../../components/WikiView'
+import { buttonClass } from '../../lib/styles'
+import { relativeTime, shortSha } from '../../lib/format'
+import { useHealth, useRepoWiki, useWriteWiki } from '../../lib/queries'
+import { useRepo } from '../../lib/repo'
+import { repoPath } from '../../lib/repoPages'
+import type { RepositoryDetail, Wiki as WikiData } from '../../lib/types'
+import { isWriting, publicWikiPath, writtenPages } from '../../lib/wiki'
+
+function CopyLinkButton({ path }: { path: string }) {
+  const [copied, setCopied] = useState(false)
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(new URL(path, window.location.origin).href)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 2_000)
+    } catch {
+      // The browser refused clipboard access; the link next to this button still works.
+    }
+  }
+
+  return (
+    <Button onClick={() => void copy()} className="h-8">
+      {copied ? (
+        <Check className="size-3.5 text-ready" aria-hidden="true" />
+      ) : (
+        <Copy className="size-3.5" aria-hidden="true" />
+      )}
+      {copied ? 'Copied' : 'Copy public link'}
+    </Button>
+  )
+}
+
+function WritingProgress({ wiki }: { wiki: WikiData }) {
+  const total = wiki.pages.length
+  const written = writtenPages(wiki)
+  const planning = wiki.status !== 'writing'
+  const value = planning ? 0.04 : 0.08 + 0.92 * (written / Math.max(total, 1))
+  return (
+    <Notice>
+      <span className="inline-flex items-center gap-2 text-mist">
+        <Spinner />
+        {wiki.status === 'queued' && 'Waiting to start writing the wiki.'}
+        {wiki.status === 'planning' && 'Reading the repository and planning the pages.'}
+        {wiki.status === 'writing' && `Writing the pages: ${written} of ${total} done.`}
+      </span>
+      <div className="mt-2.5 max-w-md">
+        <ProgressBar value={value} label="Writing the wiki" />
+      </div>
+      <p className="mt-2">Pages appear as soon as they&apos;re written. You can leave this page.</p>
+    </Notice>
+  )
+}
+
+function WikiReady({ repo }: { repo: RepositoryDetail }) {
+  const { slug } = useParams()
+  const wiki = useRepoWiki(repo.id)
+  const write = useWriteWiki(repo.id)
+  const health = useHealth()
+  const modelOff = health.data?.assistant === false
+
+  if (wiki.isPending) return <PageLoader label="Loading the wiki" />
+  if (wiki.isError) {
+    return <ErrorNotice error={wiki.error} onRetry={() => void wiki.refetch()} />
+  }
+
+  if (!wiki.data) {
+    return (
+      <EmptyState
+        icon={<BookOpenText className="size-5" aria-hidden="true" />}
+        title="No wiki yet"
+        action={
+          <Button
+            variant="primary"
+            disabled={modelOff || write.isPending}
+            onClick={() => write.mutate()}
+          >
+            {write.isPending ? <Spinner /> : <Sparkles className="size-4" aria-hidden="true" />}
+            Write the wiki
+          </Button>
+        }
+      >
+        <p>
+          A set of linked pages that explain {repo.full_name}: what it does and how its parts
+          fit together, each page citing the files and lines it describes. Pages appear as
+          they&apos;re written, and anyone with the link can read the wiki.
+        </p>
+        {modelOff && (
+          <p className="mt-2 text-failed">
+            Writing is off because the server has no AI model key.
+          </p>
+        )}
+        {write.isError && <ErrorNotice error={write.error} className="mt-3" />}
+      </EmptyState>
+    )
+  }
+
+  const current = wiki.data
+  const failedPages = current.pages.filter((page) => page.status === 'failed').length
+  const canRewrite = current.status === 'failed' || current.outdated || failedPages > 0
+  const publicPath = publicWikiPath(current.repository.owner, current.repository.name)
+  const rewrite = (
+    <Button
+      onClick={() => write.mutate()}
+      disabled={modelOff || write.isPending}
+      className="h-8"
+    >
+      <RefreshCw className="size-3.5" aria-hidden="true" />
+      {current.outdated ? 'Rewrite for the new commit' : 'Write it again'}
+    </Button>
+  )
+
+  return (
+    <>
+      <div className="mb-6 space-y-3">
+        {isWriting(current) && <WritingProgress wiki={current} />}
+
+        {current.status === 'failed' && (
+          <Notice tone="error" action={rewrite}>
+            {current.error ?? 'The wiki couldn’t be written.'}
+          </Notice>
+        )}
+
+        {current.status === 'ready' && (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-[13px] text-mist-faint">
+              Written for commit <span className="font-mono">{shortSha(current.commit_sha)}</span>
+              {current.finished_at && <> {relativeTime(current.finished_at)}</>}
+              {current.model && <> by {current.model}</>}
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              {canRewrite && rewrite}
+              <CopyLinkButton path={publicPath} />
+              <Link
+                to={publicPath}
+                target="_blank"
+                rel="noreferrer"
+                className={buttonClass('ghost', 'h-8 px-2.5')}
+              >
+                <ExternalLink className="size-3.5" aria-hidden="true" />
+                Public page
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {current.status === 'ready' && current.outdated && (
+          <Notice tone="warning">
+            The repository was re-indexed at a newer commit, so some references may have moved.
+          </Notice>
+        )}
+        {current.status === 'ready' && failedPages > 0 && (
+          <Notice tone="warning">
+            {failedPages === 1 ? 'One page' : `${failedPages} pages`} couldn&apos;t be written.
+            Write the wiki again to fill {failedPages === 1 ? 'it' : 'them'} in.
+          </Notice>
+        )}
+        {canRewrite && modelOff && (
+          <p className="text-[13px] text-failed">
+            Writing is off because the server has no AI model key.
+          </p>
+        )}
+        {write.isError && <ErrorNotice error={write.error} />}
+      </div>
+
+      <WikiView wiki={current} slug={slug} base={repoPath(repo.id, 'wiki')} repoId={repo.id} />
+    </>
+  )
+}
+
+export function Wiki() {
+  const repo = useRepo()
+  if (repo.status !== 'ready') return <NotReady repo={repo} />
+  return (
+    <div className="px-6 py-8 lg:px-10">
+      <WikiReady repo={repo} />
+    </div>
+  )
+}

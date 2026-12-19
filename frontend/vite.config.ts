@@ -8,7 +8,8 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   build: {
-    // The app ships as one bundle; react-markdown and the Prism grammars make up most of it.
+    // The app ships as one bundle (react-markdown and the Prism grammars are most of it), plus
+    // Mermaid's chunks, which load only when a diagram is shown.
     chunkSizeWarningLimit: 1000,
   },
   server: {

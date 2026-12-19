@@ -200,16 +200,30 @@ The frontend is in `frontend/src/`.
 | Folder | What's there |
 |---|---|
 | `App.tsx` | The routes. Pages under `/repos` require sign-in; `/repos/:repoId/*` is the repository workspace |
-| `pages/` | One component per screen: landing, sign-in, dashboard, add repository, and `pages/repo/` for the workspace (overview, files, search, ask, architecture, notes, history) |
-| `components/` | Shared pieces: the app shell, command palette, code viewer, Markdown with citation chips, file tree, source panel |
+| `pages/` | One component per screen: landing, sign-in, dashboard, add repository, the public wiki (`PublicWiki.tsx`), and `pages/repo/` for the workspace (overview, wiki, files, search, ask, architecture, notes, history) |
+| `components/` | Shared pieces: the app shell, command palette, code viewer, Markdown with citation chips, Mermaid diagrams, the wiki reader (`WikiView.tsx`), file tree, source panel |
 | `lib/api.ts` | The only place that calls the backend. Adds the token, turns error responses into `ApiError` |
 | `lib/queries.ts` | TanStack Query hooks: caching, loading and error states, and polling while a repository is indexing |
-| `lib/` (other) | Small pure helpers (formatting, citations, file tree, matching), each with its own tests |
+| `lib/` (other) | Small pure helpers (formatting, citations, file tree, matching, wikis), each with its own tests, and `mermaid.ts`, which loads the diagram library on demand |
 
 Server data lives in TanStack Query's cache, not in component state. The
 session token is kept in `localStorage` and sent as a Bearer header, which
 works across domains (Vercel to Render) without cookies. Citations in answers
 are buttons: clicking one opens the cited lines beside the answer.
+
+The wiki reader is built to feel instant:
+
+- **One request per wiki.** The whole wiki arrives at once, so a page change
+  is only a route change: no request, no loading state. Pages that didn't
+  change aren't drawn again while a wiki is being written and polled.
+- **Hover to load.** In the workspace, pointing at the Wiki link starts the
+  request before the click.
+- **Diagrams on demand.** Mermaid is large, so it is split into its own chunks
+  and downloaded only when a page has a diagram, a second after the wiki opens.
+  A drawn diagram is kept in memory, so returning to its page draws nothing.
+- **The layout follows its box.** Container queries pick one, two or three
+  columns from the space the reader gets, the same in the workspace (beside
+  the repository rail) and on the public page.
 
 ## Security model
 

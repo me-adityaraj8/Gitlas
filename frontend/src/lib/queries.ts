@@ -18,7 +18,10 @@ import type {
   SearchMode,
   SearchResponse,
   Usage,
+  Wiki,
+  WikiSummary,
 } from './types'
+import { isWriting } from './wiki'
 
 const isWorking = (repo?: Repository) => repo?.status === 'queued' || repo?.status === 'indexing'
 
@@ -227,3 +230,64 @@ export function useDeleteConversation(repoId: number) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['conversations', repoId] }),
   })
 }
+
+/** A wiki, or null when there is none (the API answers 404). */
+async function wikiOrNull(path: string): Promise<Wiki | null> {
+  try {
+    return await api<Wiki>(path)
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null
+    throw error
+  }
+}
+
+const repoWikiQuery = (repoId: number) => ({
+  queryKey: ['wiki', repoId],
+  queryFn: () => wikiOrNull(`/api/repositories/${repoId}/wiki`),
+  staleTime: 30_000,
+})
+
+/** The repository's own wiki. Polled while it is being written, so pages appear live. */
+export function useRepoWiki(repoId: number) {
+  return useQuery({
+    ...repoWikiQuery(repoId),
+    refetchInterval: (query) => (isWriting(query.state.data) ? 2_000 : false),
+  })
+}
+
+/** Load the wiki before its tab is opened (on hover or focus), so it shows at once. */
+export function usePrefetchRepoWiki() {
+  const queryClient = useQueryClient()
+  return (repoId: number) => void queryClient.prefetchQuery(repoWikiQuery(repoId))
+}
+
+export function useWriteWiki(repoId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => api<Wiki>(`/api/repositories/${repoId}/wiki`, { method: 'POST' }),
+    onSuccess: (wiki) => queryClient.setQueryData(['wiki', repoId], wiki),
+  })
+}
+
+/**
+ * Anyone's wiki, by GitHub name. The whole wiki comes in one response, so moving
+ * between its pages needs no request at all.
+ */
+export function usePublicWiki(owner: string, name: string) {
+  return useQuery({
+    queryKey: ['public-wiki', owner.toLowerCase(), name.toLowerCase()],
+    queryFn: () =>
+      wikiOrNull(`/api/wikis/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`),
+    staleTime: 60_000,
+    refetchInterval: (query) => (isWriting(query.state.data) ? 3_000 : false),
+  })
+}
+
+export function usePublicWikis() {
+  return useQuery({
+    queryKey: ['wikis'],
+    queryFn: () => api<WikiSummary[]>('/api/wikis'),
+    staleTime: 60_000,
+  })
+}
+

@@ -1,5 +1,5 @@
 /** Sample API data shared by tests. */
-import type { RepositoryDetail } from '../lib/types'
+import type { RepositoryDetail, Wiki } from '../lib/types'
 
 export const REPO: RepositoryDetail = {
   id: 1,
@@ -38,3 +38,63 @@ export const AUTH_FILE = {
   packages: ['jwt'],
   github_url: 'https://github.com/octo/shop/blob/c0ffee0/app/auth.py',
 }
+
+/** A written wiki of octo/shop: two sections, one page inside the first, one page missing. */
+export const WIKI: Wiki = {
+  repository: {
+    owner: 'octo',
+    name: 'shop',
+    full_name: 'octo/shop',
+    description: 'A demo shop',
+    html_url: 'https://github.com/octo/shop',
+    default_branch: 'main',
+    stars: 42,
+  },
+  commit_sha: 'c0ffee0000000000000000000000000000000000',
+  status: 'ready',
+  error: null,
+  model: 'test-model',
+  input_tokens: 4000,
+  output_tokens: 800,
+  created_at: '2026-12-19T10:02:00Z',
+  updated_at: '2026-12-19T10:04:00Z',
+  finished_at: '2026-12-19T10:04:00Z',
+  outdated: false,
+  pages: [
+    {
+      slug: 'overview',
+      number: '1',
+      depth: 0,
+      title: 'Overview',
+      summary: 'What the shop does and where it starts.',
+      files: ['README.md', 'app/main.py'],
+      status: 'ready',
+      content:
+        '## How it starts\n\nThe app is created in `main` [S1].\n\n## Where to read next\n\nThe routes come next.',
+      citations: [{ id: 'S1', path: 'app/main.py', start_line: 3, end_line: 9, symbol: null }],
+    },
+    {
+      slug: 'authentication',
+      number: '1.1',
+      depth: 1,
+      title: 'Authentication',
+      summary: 'How tokens are checked.',
+      files: ['app/auth.py'],
+      status: 'ready',
+      content: 'Tokens are checked by `verify_token` [S1].',
+      citations: [{ id: 'S1', path: 'app/auth.py', start_line: 3, end_line: 4, symbol: null }],
+    },
+    {
+      slug: 'web-client',
+      number: '2',
+      depth: 0,
+      title: 'Web client',
+      summary: '',
+      files: [],
+      status: 'failed',
+      content: '',
+      citations: [],
+    },
+  ],
+}
+

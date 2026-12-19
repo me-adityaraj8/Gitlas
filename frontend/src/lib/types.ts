@@ -190,3 +190,52 @@ export type Usage = {
   repositories: number
   repositories_max: number
 }
+
+export type WikiStatus = 'queued' | 'planning' | 'writing' | 'ready' | 'failed'
+
+export type WikiPage = {
+  slug: string
+  number: string // "1", "2", "2.1", ...
+  depth: number // 0 = a section, 1 = a page inside it
+  title: string
+  summary: string
+  files: string[]
+  status: 'pending' | 'ready' | 'failed'
+  content: string
+  citations: Citation[]
+}
+
+export type WikiRepository = {
+  owner: string
+  name: string
+  full_name: string
+  description: string | null
+  html_url: string
+  default_branch: string
+  stars: number
+}
+
+export type Wiki = {
+  repository: WikiRepository
+  commit_sha: string
+  status: WikiStatus
+  error: string | null
+  model: string | null
+  input_tokens: number
+  output_tokens: number
+  created_at: string
+  updated_at: string
+  finished_at: string | null
+  outdated: boolean
+  pages: WikiPage[]
+}
+
+export type WikiSummary = {
+  owner: string
+  name: string
+  full_name: string
+  description: string | null
+  stars: number
+  pages: number
+  finished_at: string | null
+}

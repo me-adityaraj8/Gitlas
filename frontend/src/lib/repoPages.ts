@@ -1,5 +1,6 @@
 /** The pages inside a repository, shown in its side rail and in the command palette. */
 import {
+  BookOpenText,
   FolderTree,
   History,
   LayoutDashboard,
@@ -11,6 +12,7 @@ import {
 
 export const REPO_PAGES = [
   { path: '', label: 'Overview', icon: LayoutDashboard },
+  { path: 'wiki', label: 'Wiki', icon: BookOpenText },
   { path: 'files', label: 'Files', icon: FolderTree },
   { path: 'search', label: 'Search', icon: Search },
   { path: 'ask', label: 'Ask', icon: MessageSquareText },

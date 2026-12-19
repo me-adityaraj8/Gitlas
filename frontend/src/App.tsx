@@ -1,6 +1,7 @@
 /**
  * Every page of the app and the URL it lives at.
- * Pages under <RequireAuth> need a signed-in user; the rest are public.
+ * Pages under <RequireAuth> need a signed-in user; the rest are public,
+ * including every wiki at /owner/name.
  */
 import {
   createBrowserRouter,
@@ -20,6 +21,7 @@ import { AuthPage } from './pages/AuthPage'
 import { Dashboard } from './pages/Dashboard'
 import { Landing } from './pages/Landing'
 import { NotFound } from './pages/NotFound'
+import { PublicWiki } from './pages/PublicWiki'
 import { Architecture } from './pages/repo/Architecture'
 import { Assistant } from './pages/repo/Assistant'
 import { Files } from './pages/repo/Files'
@@ -28,6 +30,7 @@ import { Notes } from './pages/repo/Notes'
 import { Overview } from './pages/repo/Overview'
 import { RepoLayout } from './pages/repo/RepoLayout'
 import { Search } from './pages/repo/Search'
+import { Wiki } from './pages/repo/Wiki'
 
 function Root() {
   return (
@@ -84,6 +87,7 @@ const router = createBrowserRouter([
             element: <RepoLayout />,
             children: [
               { index: true, element: <Overview /> },
+              { path: 'wiki/:slug?', element: <Wiki /> },
               { path: 'files', element: <Files /> },
               { path: 'search', element: <Search /> },
               { path: 'ask', element: <Assistant /> },
@@ -94,6 +98,8 @@ const router = createBrowserRouter([
           },
         ],
       },
+      // Public wikis, at GitHub's own path: /expressjs/express. Static routes above win.
+      { path: '/:owner/:repo/:slug?', element: <PublicWiki /> },
       { path: '*', element: <NotFound /> },
     ],
   },

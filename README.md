@@ -20,6 +20,10 @@ relied on, and says plainly when the code doesn't settle the question.
 - **Ask questions.** Answers are written from retrieved code, cite
   `file:lines` you can open with one click, keep inferences labelled as
   assumptions, and end with how well the code supports them.
+- **Read its wiki.** Once a repository is indexed, Gitlas writes a wiki: up
+  to 12 linked pages that explain it, each citing `file:lines`, with diagrams
+  where they help. Anyone can read it at `/owner/name`, the same path
+  as on GitHub, and moving between pages needs no request to the server.
 - **Start fast** with a generated guide to the repository, starter questions,
   an architecture view built from the import graph, and private notes.
 - **Jump anywhere** with the command palette (`⌘K` or `Ctrl K`).
@@ -98,7 +102,7 @@ Open http://localhost:5173, create an account and add a repository.
 Without any keys, indexing, browsing and keyword search work. To turn on the
 rest, edit `backend/.env`:
 
-- **Answers and guides.** Set one AI model key. `GEMINI_API_KEY`
+- **Answers, guides and wikis.** Set one AI model key. `GEMINI_API_KEY`
   ([Google AI Studio](https://aistudio.google.com/apikey)) and `GROQ_API_KEY`
   ([GroqCloud](https://console.groq.com/keys)) have free tiers; on a free tier
   the provider may use what Gitlas sends (public code and your questions) to

@@ -1,0 +1,133 @@
+# Deployment
+
+RepoLens runs on three free tiers:
+
+| Part | Host | Config in this repository |
+|---|---|---|
+| Database | Supabase (Postgres with pgvector) | none: migrations run when the API starts |
+| API | Render (Docker web service) | `render.yaml`, `backend/Dockerfile` |
+| Frontend | Vercel (static site) | `frontend/vercel.json` |
+
+Deploy in this order: database, API, frontend. Then go back to the API once to
+tell it the frontend's address.
+
+## 1. Database on Supabase
+
+1. Create a project at [supabase.com](https://supabase.com). Choose a region
+   near where you'll run the API, and save the database password in your
+   password manager.
+2. Open **Connect** and copy the **Session pooler** connection string. It
+   looks like
+   `postgresql://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres`.
+   - Use the session pooler, not the direct connection: the direct address
+     is IPv6-only, and Render connects over IPv4.
+   - Don't use the transaction pooler (port 6543): it breaks the prepared
+     statements that psycopg uses.
+3. Put your password into the URL. RepoLens switches `postgresql://` to the
+   psycopg driver by itself, so the URL can be pasted as it is.
+
+You don't need to create tables or enable pgvector by hand. The first
+migration runs `CREATE EXTENSION IF NOT EXISTS vector`, and the API applies
+migrations every time it starts.
+
+## 2. API on Render
+
+1. At [render.com](https://render.com): **New > Blueprint**, connect your
+   GitHub account and choose this repository. Render reads `render.yaml` and
+   proposes one web service, `repolens-api`.
+2. Fill in the environment variables it asks for:
+
+   | Variable | Value |
+   |---|---|
+   | `DATABASE_URL` | The Supabase session pooler URL |
+   | `FRONTEND_ORIGINS` | Your Vercel URL. Put `http://localhost:5173` for now and change it in step 4 |
+   | `ANTHROPIC_API_KEY` | A key from the [Claude Console](https://platform.claude.com). Leave empty to turn the assistant off |
+   | `VOYAGE_API_KEY` | A key from [Voyage AI](https://dash.voyageai.com). Leave empty for keyword search only |
+   | `GITHUB_TOKEN` | Optional. A fine-grained token with read-only access to public repositories raises GitHub's limit from 60 to 5,000 requests an hour |
+
+3. Create the service. Render builds `backend/Dockerfile`; on start the
+   container runs `alembic upgrade head`, then the server.
+4. Open `https://<your-service>.onrender.com/api/health`. You should see
+   `"database": "up"`.
+
+Other settings have working defaults (see `backend/.env.example`). Add them in
+the Render dashboard to change them, for example `LLM_EFFORT=low` for faster,
+cheaper answers.
+
+**The free instance sleeps** after 15 minutes without traffic. The next
+request wakes it, which takes about a minute. An indexing job that is running
+when the instance stops can't finish: on the next start it is marked failed
+with a message, and **Re-index** starts it again.
+
+## 3. Frontend on Vercel
+
+1. At [vercel.com](https://vercel.com): **Add New > Project**, import this
+   repository.
+2. Set **Root Directory** to `frontend`. Vercel detects Vite: build command
+   `npm run build`, output directory `dist`.
+3. Add the environment variable `VITE_API_URL` with the Render URL, for
+   example `https://repolens-api.onrender.com`. It is built into the bundle,
+   so changing it later needs a redeploy.
+4. Deploy. `vercel.json` sends every path to `index.html`, so links like
+   `/repos/3/files` work on reload.
+
+## 4. Connect the two
+
+In Render, set `FRONTEND_ORIGINS` to the Vercel URL, exactly as the browser
+shows it, without a trailing slash (`https://repolens.vercel.app`). To allow
+more than one origin, separate them with commas. Save; Render restarts the
+service.
+
+## 5. Check it works
+
+1. Open the Vercel URL and create an account.
+2. Add a small repository, such as `https://github.com/sindresorhus/ky`, and
+   watch it index.
+3. Search for a function name. With a Voyage AI key, try **Semantic** too.
+4. Ask a question and click a citation: the cited lines should open beside
+   the answer.
+
+## Environment variables
+
+Backend (Render, or `backend/.env` locally):
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `DATABASE_URL` | local Docker database | Postgres connection |
+| `FRONTEND_ORIGINS` | `http://localhost:5173` | Browser origins allowed by CORS, comma-separated |
+| `GITHUB_TOKEN` | empty | Higher GitHub rate limit |
+| `VOYAGE_API_KEY` | empty | Embeddings for semantic and hybrid search |
+| `EMBEDDING_MODEL` | `voyage-code-4` | |
+| `EMBEDDING_BATCH_TOKENS` | `8000` | Tokens per embeddings request. Raise it once Voyage AI has a payment method on file (higher rate limits) |
+| `ANTHROPIC_API_KEY` | empty | Claude, for answers and guides |
+| `LLM_MODEL` | `claude-opus-5-5` | |
+| `LLM_EFFORT` | `medium` | `low`, `medium` or `high`: how hard the model thinks |
+| `MAX_REPO_FILES` | `1500` | Files indexed per repository |
+| `MAX_FILE_BYTES` | `200000` | Largest file indexed |
+| `MAX_TOTAL_BYTES` | `12000000` | Total size indexed per repository |
+| `MAX_REPOS_PER_USER` | `10` | |
+| `MAX_QUESTIONS_PER_DAY` | `50` | Answers and guides per user per day |
+| `SESSION_DAYS` | `14` | How long a sign-in lasts |
+| `LOG_LEVEL` | `INFO` | |
+
+Frontend (Vercel, or `frontend/.env.local` locally):
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `VITE_API_URL` | empty | The API's public URL. Leave empty locally: Vite forwards `/api` to `localhost:8000` |
+
+## When something is wrong
+
+| Symptom | Likely cause |
+|---|---|
+| The browser console shows a CORS error | `FRONTEND_ORIGINS` doesn't exactly match the Vercel URL (check `https://` and trailing slashes) |
+| `/api/health` says `"database": "down"` | `DATABASE_URL` is wrong. Check the password, and that it's the session pooler URL |
+| Render log: `Network is unreachable` | The direct Supabase URL was used. Switch to the session pooler |
+| Render log: `password authentication failed` | The pooler user name is `postgres.<project-ref>`, not just `postgres` |
+| Every page after a reload is a 404 | Vercel's root directory isn't `frontend`, so `vercel.json` isn't used |
+| Requests go to the Vercel domain and fail | `VITE_API_URL` wasn't set before the build. Set it and redeploy |
+| A repository shows "interrupted by a server restart" | The free instance slept or restarted mid-job. Re-index it |
+| Indexing warns that embeddings hit a rate limit | Voyage AI's free tier is small. Add a payment method, then raise `EMBEDDING_BATCH_TOKENS` |
+
+Secrets live only in the Render and Vercel dashboards and in your local
+`backend/.env`, which git ignores. Never commit them.

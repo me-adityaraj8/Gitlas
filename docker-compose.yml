@@ -1,22 +1,26 @@
 # Local development database: PostgreSQL 17 with the pgvector extension.
 # Start it with `docker compose up -d db`. It listens on localhost:5433 so it
 # never clashes with a Postgres you may already run on the default port 5432.
+# A fixed project name keeps container and volume names the same whatever the
+# folder is called.
+name: readtherepo
+
 services:
   db:
     image: pgvector/pgvector:pg17
     environment:
-      POSTGRES_USER: repolens
-      POSTGRES_PASSWORD: repolens
-      POSTGRES_DB: repolens
+      POSTGRES_USER: readtherepo
+      POSTGRES_PASSWORD: readtherepo
+      POSTGRES_DB: readtherepo
     ports:
       - "5433:5432"
     volumes:
-      - repolens-db:/var/lib/postgresql/data
+      - readtherepo-db:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U repolens -d repolens"]
+      test: ["CMD-SHELL", "pg_isready -U readtherepo -d readtherepo"]
       interval: 5s
       timeout: 3s
       retries: 10
 
 volumes:
-  repolens-db:
+  readtherepo-db:

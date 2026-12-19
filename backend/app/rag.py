@@ -29,7 +29,7 @@ MAX_CONTEXT_CHARS = 40_000  # about 13K tokens of code
 HISTORY_MESSAGES = 6  # earlier messages included for follow-up questions
 
 SYSTEM_PROMPT = """\
-You are RepoLens, an assistant that explains a GitHub repository to a developer. \
+You are ReadTheRepo, an assistant that explains a GitHub repository to a developer. \
 You answer using excerpts retrieved from that repository, given to you as numbered sources.
 
 Rules:

@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     # Infrastructure
-    database_url: str = "postgresql+psycopg://repolens:repolens@localhost:5433/repolens"
+    database_url: str = "postgresql+psycopg://readtherepo:readtherepo@localhost:5433/readtherepo"
     # Comma-separated list of browser origins allowed to call the API.
     frontend_origins: str = "http://localhost:5173"
     log_level: str = "INFO"

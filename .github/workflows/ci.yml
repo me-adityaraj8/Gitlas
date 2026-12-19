@@ -17,18 +17,18 @@ jobs:
         image: pgvector/pgvector:pg17
         env:
           # A throwaway database that exists only for this job.
-          POSTGRES_USER: repolens
-          POSTGRES_PASSWORD: repolens
-          POSTGRES_DB: repolens
+          POSTGRES_USER: readtherepo
+          POSTGRES_PASSWORD: readtherepo
+          POSTGRES_DB: readtherepo
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U repolens"
+          --health-cmd "pg_isready -U readtherepo"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
     env:
-      TEST_DATABASE_URL: postgresql+psycopg://repolens:repolens@localhost:5432/repolens_test
+      TEST_DATABASE_URL: postgresql+psycopg://readtherepo:readtherepo@localhost:5432/readtherepo_test
     defaults:
       run:
         working-directory: backend

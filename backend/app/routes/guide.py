@@ -17,7 +17,7 @@ from app.routes.repositories import get_owned_repository
 from app.schemas import GuideOut, UsageOut
 from app.usage import check_question_quota, questions_today, start_of_today
 
-logger = logging.getLogger("repolens.assistant")
+logger = logging.getLogger("readtherepo.assistant")
 router = APIRouter(tags=["guide"])
 
 

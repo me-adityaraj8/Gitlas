@@ -1,4 +1,4 @@
-"""Measure how well RepoLens finds the right code, on a fixed question set.
+"""Measure how well ReadTheRepo finds the right code, on a fixed question set.
 
 Usage, from backend/ (the repository must already be indexed in the local database,
 for example by adding it in the app):

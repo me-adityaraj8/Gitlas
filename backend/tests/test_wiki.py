@@ -164,6 +164,14 @@ def test_a_page_that_keeps_failing_is_marked_failed(client, auth_headers, add_re
     assert wiki["status"] == "ready"
     assert [page["status"] for page in wiki["pages"]] == ["ready", "ready", "failed"]
 
+    # A wiki with a missing page can be written again at the same commit.
+    app.dependency_overrides[get_llm] = lambda: FakeWikiLLM()
+    again = client.post(f"/api/repositories/{repo_id}/wiki", headers=auth_headers)
+    wiki = client.get(f"/api/repositories/{repo_id}/wiki", headers=auth_headers).json()
+
+    assert again.status_code == 202
+    assert [page["status"] for page in wiki["pages"]] == ["ready", "ready", "ready"]
+
 
 def test_the_wiki_fails_when_no_page_can_be_written(client, auth_headers, add_repo):
     repo_id = add_repo(FakeWikiLLM(fail_titles=("Overview", "Authentication", "Web client")))

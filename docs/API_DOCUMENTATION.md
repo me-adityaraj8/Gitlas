@@ -369,7 +369,8 @@ newer commit.
 
 Start writing the wiki in the background. `202` with the wiki in `queued`
 state. `503` without a model key, `409` if the repository isn't ready, the wiki
-is already being written, or it already describes the indexed commit.
+is already being written, or it already describes the indexed commit with
+every page written. (A wiki with a failed page can always be written again.)
 
 ### `GET /api/wikis/{owner}/{name}`
 

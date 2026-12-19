@@ -94,10 +94,17 @@ def create_wiki(
     if wiki is not None and wiki.status in WRITING:
         raise HTTPException(status.HTTP_409_CONFLICT, "The wiki is already being written.")
     if wiki is not None and wiki.status == "ready" and wiki.commit_sha == repo.commit_sha:
-        raise HTTPException(
-            status.HTTP_409_CONFLICT,
-            "The wiki already describes the indexed commit. Re-index to write it again.",
+        # Writing it again only helps if some page is missing (a free tier may have refused it).
+        failed = db.scalar(
+            select(func.count())
+            .select_from(WikiPage)
+            .where(WikiPage.wiki_id == wiki.id, WikiPage.status == "failed")
         )
+        if not failed:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                "The wiki already describes the indexed commit. Re-index to write it again.",
+            )
     wiki = start_wiki(db, repo)
     background.add_task(write_wiki, repo.id, llm, embedder)
     return wiki_out(db, wiki, repo)

@@ -257,7 +257,7 @@ function AssistantReady({ repo }: { repo: RepositoryDetail }) {
                 </p>
                 {assistantOff ? (
                   <Notice tone="warning" className="mt-6">
-                    The assistant is off because the server has no Claude API key. Search and the
+                    The assistant is off because the server has no AI model key. Search and the
                     file explorer still work.
                   </Notice>
                 ) : (

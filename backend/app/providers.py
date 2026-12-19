@@ -6,10 +6,49 @@ A function returns None when its API key isn't configured; the feature that
 needs it is then turned off with a clear message instead of crashing.
 """
 
+from dataclasses import dataclass
+
 from app.config import settings
 from app.embeddings import Embedder, VoyageEmbedder
 from app.github_client import GitHubClient
 from app.llm import LLM, ClaudeLLM, credentials_available
+from app.openai_compatible import OpenAICompatibleLLM
+
+
+@dataclass(frozen=True)
+class Provider:
+    label: str
+    key_name: str  # the setting that holds its API key
+    base_url: str  # for OpenAI-compatible APIs; Claude uses its own SDK
+    model: str  # default model
+    effort: str  # default effort: how hard the model thinks before answering
+    context_chars: int  # characters of code sent with one request
+    max_parallel: int  # requests to run at once
+
+
+# Defaults checked against each provider's documentation in December 2026.
+# Groq's free tier allows about 8,000 tokens a minute, so it gets smaller requests.
+PROVIDERS = {
+    "gemini": Provider(
+        "Gemini",
+        "GEMINI_API_KEY",
+        "https://generativelanguage.googleapis.com/v1beta/openai",
+        "gemini-3.8-flash",
+        "low",
+        40_000,
+        3,
+    ),
+    "groq": Provider(
+        "Groq",
+        "GROQ_API_KEY",
+        "https://api.groq.com/openai/v1",
+        "openai/gpt-oss-120b",
+        "low",
+        12_000,
+        1,
+    ),
+    "claude": Provider("Claude", "ANTHROPIC_API_KEY", "", "claude-opus-5-5", "medium", 40_000, 4),
+}
 
 
 def get_github_client() -> GitHubClient:
@@ -22,9 +61,36 @@ def get_embedder() -> Embedder | None:
     return VoyageEmbedder(api_key=settings.voyage_api_key, model=settings.embedding_model)
 
 
+def llm_provider() -> str | None:
+    """The provider that writes answers: LLM_PROVIDER when set, otherwise the first one,
+    in the order Gemini, Groq, Claude, that has credentials. None turns the assistant off."""
+    available = {
+        "gemini": bool(settings.gemini_api_key),
+        "groq": bool(settings.groq_api_key),
+        "claude": credentials_available(settings.anthropic_api_key),
+    }
+    if settings.llm_provider:
+        return settings.llm_provider if available[settings.llm_provider] else None
+    return next((name for name, ready in available.items() if ready), None)
+
+
 def get_llm() -> LLM | None:
-    if not credentials_available(settings.anthropic_api_key):
+    name = llm_provider()
+    if name is None:
         return None
-    return ClaudeLLM(
-        api_key=settings.anthropic_api_key, model=settings.llm_model, effort=settings.llm_effort
+    provider = PROVIDERS[name]
+    model = settings.llm_model or provider.model
+    effort = settings.llm_effort or provider.effort
+    if name == "claude":
+        return ClaudeLLM(api_key=settings.anthropic_api_key, model=model, effort=effort)
+    api_key = settings.gemini_api_key if name == "gemini" else settings.groq_api_key
+    return OpenAICompatibleLLM(
+        label=provider.label,
+        key_name=provider.key_name,
+        base_url=provider.base_url,
+        api_key=api_key or "",
+        model=model,
+        effort=effort,
+        context_chars=provider.context_chars,
+        max_parallel=provider.max_parallel,
     )

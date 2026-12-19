@@ -18,7 +18,11 @@ services:
         sync: false
       - key: FRONTEND_ORIGINS # the Vercel URL, e.g. https://gitlas.vercel.app
         sync: false
-      - key: ANTHROPIC_API_KEY # answers and guides; leave empty to turn them off
+      - key: GEMINI_API_KEY # answers and guides; set this, GROQ_API_KEY or ANTHROPIC_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
         sync: false
       - key: VOYAGE_API_KEY # semantic search; leave empty for keyword search only
         sync: false

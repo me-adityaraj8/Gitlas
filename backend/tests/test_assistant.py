@@ -102,7 +102,7 @@ def test_assistant_is_off_without_credentials(client, auth_headers, repo_id):
     response = start(client, auth_headers, repo_id)
 
     assert response.status_code == 503
-    assert "no Claude API key" in response.json()["detail"]
+    assert "no AI model key" in response.json()["detail"]
 
 
 def test_daily_question_limit(client, auth_headers, repo_id, llm, monkeypatch):

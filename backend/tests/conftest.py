@@ -15,7 +15,16 @@ TEST_DATABASE_URL = os.environ.get(
     "postgresql+psycopg://gitlas:gitlas@localhost:5433/gitlas_test",
 )
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
-for key in ("GITHUB_TOKEN", "VOYAGE_API_KEY", "ANTHROPIC_API_KEY"):
+for key in (
+    "GITHUB_TOKEN",
+    "VOYAGE_API_KEY",
+    "GEMINI_API_KEY",
+    "GROQ_API_KEY",
+    "ANTHROPIC_API_KEY",
+    "LLM_PROVIDER",
+    "LLM_MODEL",
+    "LLM_EFFORT",
+):
     os.environ[key] = ""
 
 import pytest  # noqa: E402

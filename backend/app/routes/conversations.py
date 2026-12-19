@@ -36,7 +36,8 @@ def require_llm(llm: LLM | None) -> LLM:
     if llm is None:
         raise HTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE,
-            "The assistant is off because no Claude API key is set on the server.",
+            "The assistant is off because the server has no AI model key "
+            "(GEMINI_API_KEY, GROQ_API_KEY or ANTHROPIC_API_KEY).",
         )
     return llm
 

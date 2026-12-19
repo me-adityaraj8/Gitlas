@@ -161,6 +161,9 @@ def embed_words(text: str) -> list[float]:
 class FakeLLM:
     """Answers with fixed text and records every prompt it was sent."""
 
+    context_chars = 40_000
+    max_parallel = 2
+
     def __init__(self, text: str | None = None, error: Exception | None = None) -> None:
         self.text = text or (
             "Tokens are checked by `verify_token` [S1], which decodes the JWT [S1][S9].\n\n"

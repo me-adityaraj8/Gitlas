@@ -1,7 +1,12 @@
-"""Calls to Claude through the official Anthropic SDK.
+"""The model interface every AI feature uses, and its Claude implementation.
 
-One method, `complete`, sends a system prompt and messages and returns the
-text with token usage and latency. Details worth knowing:
+`LLM` is the interface: one method, `complete`, sends a system prompt and
+messages and returns the text with token usage and latency. Two classes
+implement it: ClaudeLLM here (the official Anthropic SDK) and
+OpenAICompatibleLLM in app/openai_compatible.py (Gemini and Groq).
+app/providers.py picks one from the settings.
+
+Details worth knowing about ClaudeLLM:
 
 - Model claude-opus-5-5. Thinking is always on for this model; we set the
   effort level (how hard it thinks) instead.
@@ -45,6 +50,11 @@ class LLMResult:
 
 
 class LLM(Protocol):
+    # How many characters of code to send with one request, and how many requests
+    # may run at once. Free tiers allow much less than paid ones.
+    context_chars: int
+    max_parallel: int
+
     def complete(
         self, system: str, messages: list[dict], max_tokens: int = 16_000
     ) -> LLMResult: ...
@@ -62,6 +72,9 @@ def credentials_available(api_key: str | None) -> bool:
 
 
 class ClaudeLLM:
+    context_chars = 40_000  # about 13K tokens of code
+    max_parallel = 4
+
     def __init__(self, api_key: str | None, model: str, effort: str, http_client=None) -> None:
         # With no key, the SDK looks for ANTHROPIC_AUTH_TOKEN or an `ant auth login` profile.
         # `http_client` lets tests replace the network with canned responses.

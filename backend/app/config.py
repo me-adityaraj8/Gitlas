@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     # External services (all optional; features that need a missing key are disabled)
     github_token: str | None = None
     voyage_api_key: str | None = None
+    gemini_api_key: str | None = None
+    groq_api_key: str | None = None
     anthropic_api_key: str | None = None
 
     # AI models
@@ -29,8 +31,12 @@ class Settings(BaseSettings):
     # Roughly how many tokens to send per embedding request. Keep it under your
     # Voyage tokens-per-minute limit (about 10,000 without a payment method).
     embedding_batch_tokens: int = 8_000
-    llm_model: str = "claude-opus-5-5"
-    llm_effort: str = "medium"
+    # Which model writes answers and guides: gemini, groq or claude. Left empty,
+    # the first of those with a key is used. See app/providers.py for each one's defaults.
+    llm_provider: str = ""
+    # Empty means the provider's default model and effort (how hard it thinks).
+    llm_model: str = ""
+    llm_effort: str = ""
 
     # Repository limits
     max_repo_files: int = 1_500
@@ -43,11 +49,26 @@ class Settings(BaseSettings):
     max_questions_per_day: int = 50
     session_days: int = 14
 
-    @field_validator("github_token", "voyage_api_key", "anthropic_api_key", mode="before")
+    @field_validator(
+        "github_token",
+        "voyage_api_key",
+        "gemini_api_key",
+        "groq_api_key",
+        "anthropic_api_key",
+        mode="before",
+    )
     @classmethod
     def empty_means_unset(cls, value: str | None) -> str | None:
         """Treat KEY= (an empty value) the same as a missing key."""
         return value or None
+
+    @field_validator("llm_provider")
+    @classmethod
+    def known_provider(cls, value: str) -> str:
+        value = value.strip().lower()
+        if value not in ("", "gemini", "groq", "claude"):
+            raise ValueError("LLM_PROVIDER must be gemini, groq, claude or empty")
+        return value
 
     @field_validator("database_url")
     @classmethod

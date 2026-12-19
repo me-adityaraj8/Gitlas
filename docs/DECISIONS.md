@@ -52,7 +52,7 @@ Short records of the important technical decisions: what was chosen, what else w
 **Why:** the pipeline is a few small functions; writing it directly keeps every step visible and testable.
 
 ## 12. Claude requests opt into server-side refusal fallback
-**Decision:** answers use `claude-opus-5-5` with the `server-side-fallback-2026-07-01` beta and `fallbacks: "default"`.
+**Decision:** when Claude is the provider, answers use `claude-opus-5-5` with the `server-side-fallback-2026-07-01` beta and `fallbacks: "default"`.
 **Why:** if a safety classifier declines a request (for example, a question about security-related code), the API retries it on a fallback model in the same call instead of returning nothing.
 
 ## 13. Architecture views come from parsing, not from the model
@@ -62,3 +62,7 @@ Short records of the important technical decisions: what was chosen, what else w
 ## 14. Renamed from RepoLens to Gitlas
 **Decision:** the project, its code, docs and repository are called Gitlas (identifiers: `gitlas`), with the tagline "An atlas for Git". The logo is a folded map with one highlighted line of code on its middle panel.
 **Why:** repolens.live is a live product with the name RepoLens that does something similar. Gitlas joins Git and atlas: a map of a repository that you can browse, search and ask about. The logo's highlighted line is the same amber the app uses for cited lines, because every answer points to the lines it relied on. Before settling on Gitlas, the project was briefly called ReadTheRepo (dropped as too plain) and then GittyLens.
+
+## 15. Gemini and Groq through their OpenAI-compatible APIs, Claude through its SDK
+**Decision:** the AI model is a setting. `LLM_PROVIDER` picks Gemini, Groq or Claude; left empty, the first with a key is used, in that order. Gemini and Groq share one small client (`openai_compatible.py`) that calls their OpenAI-compatible chat completions endpoints with plain `httpx`. Claude keeps the official Anthropic SDK. Every feature calls the same `LLM` interface, so none of them knows which provider answered.
+**Why:** Gemini and Groq have free tiers, so the whole app can run without paying for a model. Both accept the same request shape, which makes one client of about 150 lines enough, with no extra SDKs. Free tiers are tight (Groq's allows about 8,000 tokens a minute), so each provider declares how much code to send per request and how many requests to run at once, and rate-limited calls wait and retry instead of failing at once.

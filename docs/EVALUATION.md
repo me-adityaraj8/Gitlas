@@ -23,7 +23,7 @@ note the rank of the first relevant file.
 | MRR | Mean reciprocal rank: the average of 1 / rank of the first relevant file (0 if none was found). 1.0 means the right file always came first |
 | p50 / p95 latency | Median and 95th-percentile search time, measured inside the server process |
 
-**Answer metrics** (with `--answers`, which asks Claude every question):
+**Answer metrics** (with `--answers`, which asks the configured AI model every question):
 
 | Metric | Meaning |
 |---|---|
@@ -48,8 +48,8 @@ uv run python -m app.evaluation
 uv run python -m app.evaluation --answers
 ```
 
-The first command makes no AI calls. The second asks Claude 26 questions, which
-counts against your Claude usage. Semantic and hybrid rows run only when
+The first command makes no AI calls. The second asks the AI model 26 questions,
+which counts against that provider's limits. Semantic and hybrid rows run only when
 `VOYAGE_API_KEY` is set and the repository was indexed with embeddings;
 otherwise they are reported as skipped.
 
@@ -67,7 +67,7 @@ otherwise they are reported as skipped.
 | Keyword | 0.65 | 0.85 | 0.92 | 1.00 | 0.771 | 35.1 ms | 65.4 ms |
 | Semantic | not run: no embeddings key | | | | | | |
 | Hybrid | not run: no embeddings key | | | | | | |
-| Answers | not run: no Claude credentials on this machine yet | | | | | | |
+| Answers | not run: no AI model key on this machine yet | | | | | | |
 
 Rank of the first relevant file for each question (keyword search):
 

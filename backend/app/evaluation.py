@@ -4,7 +4,7 @@ Usage, from backend/ (the repository must already be indexed in the local databa
 for example by adding it in the app):
 
     uv run python -m app.evaluation                   # retrieval only, no AI calls
-    uv run python -m app.evaluation --answers         # also ask Claude every question
+    uv run python -m app.evaluation --answers         # also ask the AI model every question
 
 Retrieval metrics, computed per mode (keyword, semantic, hybrid):
 - Hit@K: share of questions where a relevant file appears in the top K files.
@@ -155,7 +155,9 @@ def print_summary(results: dict) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--answers", action="store_true", help="also ask Claude every question")
+    parser.add_argument(
+        "--answers", action="store_true", help="also ask the AI model every question"
+    )
     args = parser.parse_args()
 
     spec = json.loads(QUESTIONS_FILE.read_text())
@@ -186,7 +188,7 @@ def main() -> None:
         if args.answers:
             llm = get_llm()
             if llm is None:
-                raise SystemExit("--answers needs Claude credentials (see the README).")
+                raise SystemExit("--answers needs an AI model key (see the README).")
             results["answers"] = evaluate_answers(db, repo, questions, llm, embedder)
 
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)

@@ -15,7 +15,7 @@ On 19 December 2026 we looked at [repolens.live](https://www.repolens.live/), a 
 
 | Idea | How Gitlas does it |
 |---|---|
-| Generated repository overview | **Repository guide**: an onboarding overview written by Claude, generated on request and saved for the indexed commit. Like answers, every claim cites `[S#]` sources that link to exact lines. |
+| Generated repository overview | **Repository guide**: an onboarding overview written by the AI model, generated on request and saved for the indexed commit. Like answers, every claim cites `[S#]` sources that link to exact lines. |
 | Architecture view | **Import graph**, built while indexing from Python, JavaScript and TypeScript imports. It's deterministic and needs no AI. The Architecture tab shows the most depended-on files, which folders depend on which, and external packages. The file viewer shows "imports" and "imported by". |
 | Insights | **Repository insights** computed while indexing: languages by files and lines, main folders, likely entry points, scripts and dependencies from `package.json` / `pyproject.toml` / `requirements.txt`, whether tests, CI, Docker and a licence exist, the largest files, and why files were skipped. |
 | Files involved | A row of cited files under every answer. Each opens the code viewer at the cited lines. |

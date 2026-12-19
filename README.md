@@ -36,7 +36,7 @@ flowchart LR
     api --> db[("Postgres + pgvector")]
     api -- "file list, one tarball" --> github["GitHub API"]
     api -- "embeddings" --> voyage["Voyage AI"]
-    api -- "question + numbered sources" --> claude["Claude"]
+    api -- "question + numbered sources" --> llm["AI model<br/>(Gemini, Groq or Claude)"]
 ```
 
 1. **Index.** The server lists the repository's files, picks the useful ones
@@ -46,7 +46,7 @@ flowchart LR
 2. **Search.** Keyword search scores chunks with simple, explainable rules.
    Semantic search compares embeddings inside Postgres with pgvector. Hybrid
    search merges both rankings with reciprocal rank fusion.
-3. **Answer.** The best chunks go to Claude as numbered sources, marked as
+3. **Answer.** The best chunks go to the AI model as numbered sources, marked as
    untrusted content. The server maps each `[S1]` in the answer back to a
    real file and line range, and drops any reference it didn't provide.
 
@@ -62,7 +62,7 @@ each with the files that answer it. Keyword retrieval, measured on a real run:
 | Keyword | 0.65 | 0.85 | 0.92 | 1.00 | 0.771 |
 
 Semantic, hybrid and answer quality are measured by the same script once
-embeddings and Claude keys are configured; they haven't been run yet.
+embeddings and AI model keys are configured; they haven't been run yet.
 Method, per-question results and limitations: [EVALUATION.md](docs/EVALUATION.md).
 
 ## Run it locally
@@ -98,8 +98,12 @@ Open http://localhost:5173, create an account and add a repository.
 Without any keys, indexing, browsing and keyword search work. To turn on the
 rest, edit `backend/.env`:
 
-- **Answers and guides (Claude).** Sign in with `ant auth login` (a Claude
-  Console account; no key to copy), or set `ANTHROPIC_API_KEY`.
+- **Answers and guides.** Set one AI model key. `GEMINI_API_KEY`
+  ([Google AI Studio](https://aistudio.google.com/apikey)) and `GROQ_API_KEY`
+  ([GroqCloud](https://console.groq.com/keys)) have free tiers; on a free tier
+  the provider may use what Gitlas sends (public code and your questions) to
+  improve its products. For Claude, sign in with `ant auth login` (a Claude
+  Console account; no key to copy) or set `ANTHROPIC_API_KEY`.
 - **Semantic and hybrid search.** Set `VOYAGE_API_KEY` from
   [Voyage AI](https://dash.voyageai.com), then re-index.
 - **Higher GitHub limits** (optional). Set `GITHUB_TOKEN` to a fine-grained
@@ -116,7 +120,7 @@ cd frontend && npm test
 ```
 
 The backend tests run against a separate `gitlas_test` database and never
-call GitHub, Voyage AI or Claude: they use fakes. CI runs lint, type checks
+call GitHub, Voyage AI or an AI model: they use fakes. CI runs lint, type checks
 and both test suites on every push.
 
 ## Project layout
@@ -154,5 +158,5 @@ docs/             architecture, database, API, deployment, evaluation, learning 
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS, TanStack Query, React Router |
 | Backend | Python 3.14, FastAPI, Pydantic, SQLAlchemy, Alembic |
 | Database | PostgreSQL 17 with pgvector |
-| AI | Voyage AI embeddings (`voyage-code-4`), Claude (`claude-opus-5-5`) for answers |
+| AI | Voyage AI embeddings (`voyage-code-4`); answers from Gemini, Groq or Claude, whichever has a key |
 | Deployment | Vercel (frontend), Render (API, Docker), Supabase (database) |

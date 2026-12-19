@@ -229,7 +229,7 @@ Short prompts; the answers are all in this repository.
 - How do you stop the model from inventing files or line numbers?
 - How do you defend against prompt injection from repository content?
 - How did you measure retrieval quality? What were the results?
-- What happens when the embeddings API is down? When Claude is down?
+- What happens when the embeddings API is down? When the AI model is down or rate-limited?
 - How do you keep one user's data away from another's?
 - How are passwords and sessions stored?
 - What would you change to run indexing for many users at once?

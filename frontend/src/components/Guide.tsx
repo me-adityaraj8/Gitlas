@@ -55,7 +55,7 @@ export function Guide({ repo }: { repo: Repository }) {
         </p>
         {assistantOff && (
           <p className="mt-2 text-failed">
-            The assistant is off because the server has no Claude API key.
+            The assistant is off because the server has no AI model key.
           </p>
         )}
         {generate.isError && <ErrorNotice error={generate.error} className="mt-3" />}

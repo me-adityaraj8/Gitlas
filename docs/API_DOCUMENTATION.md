@@ -36,7 +36,7 @@ Invalid input gives `422`, with `detail` listing each field that is wrong.
 | 409 | Conflicts with the current state (already added, still indexing, not ready) |
 | 422 | Invalid input |
 | 429 | Too many requests, or today's questions are used up |
-| 502 | GitHub, Voyage AI or Claude returned an error |
+| 502 | GitHub, Voyage AI or the AI model returned an error |
 | 503 | A feature is off because the server has no key for it |
 
 **Limits.** 300 requests a minute per IP (the health check doesn't count) and
@@ -54,7 +54,7 @@ No sign-in needed. `200` when the database is reachable, `503` when it isn't.
 ```
 
 `semantic_search` and `assistant` say whether the server has a Voyage AI key
-and Claude credentials.
+and an AI model key (Gemini, Groq or Claude).
 
 ## Accounts
 
@@ -261,9 +261,9 @@ Each `[S1]` in `content` matches a citation `id`. `evidence` is
 chunk given to the model, cited or not. User messages have only `id`,
 `role`, `content` and `created_at` filled in.
 
-Every endpoint that asks Claude returns `503` when the server has no Claude
-credentials, `409` when the repository isn't ready, `429` when today's
-questions are used up, and `502` if the Claude call fails (nothing is saved).
+Every endpoint that asks the AI model returns `503` when the server has no
+model key, `409` when the repository isn't ready, `429` when today's
+questions are used up, and `502` if the model call fails (nothing is saved).
 
 ### `POST /api/conversations`
 

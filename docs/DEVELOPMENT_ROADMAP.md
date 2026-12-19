@@ -33,7 +33,7 @@ Each phase leaves the application runnable. A phase is done when its checklist i
 - [x] Hybrid search (reciprocal rank fusion)
 
 ## Phase 5 — RAG assistant
-- [x] Retrieval → context selection → grounded prompt → Claude → citations
+- [x] Retrieval → context selection → grounded prompt → AI model → citations
 - [x] Server-side citation mapping (source id → file and lines)
 - [x] "Insufficient evidence" handling and prompt-injection rules
 - [x] Conversations with follow-up questions
@@ -56,7 +56,7 @@ Each phase leaves the application runnable. A phase is done when its checklist i
 - [x] Hit Rate@K and MRR for keyword, semantic and hybrid retrieval (`app/evaluation.py`)
 - [x] Citation accuracy, unsupported-answer rate, latency and token usage for answers (`--answers`)
 - [x] Keyword results recorded from a real run in `docs/EVALUATION.md`
-- [ ] Semantic, hybrid and answer results (need an embeddings key and Claude credentials)
+- [ ] Semantic, hybrid and answer results (need an embeddings key and an AI model key)
 
 ## Phase 8 — Security and reliability
 - [x] Accounts (Argon2 passwords, hashed session tokens)

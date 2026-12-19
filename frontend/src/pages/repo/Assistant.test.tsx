@@ -112,7 +112,7 @@ describe('Assistant', () => {
     mockApi(apiRoutes(false))
     renderAssistant()
 
-    expect(await screen.findByText(/no Claude API key/)).toBeInTheDocument()
+    expect(await screen.findByText(/no AI model key/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Ask' })).toBeDisabled()
   })
 })

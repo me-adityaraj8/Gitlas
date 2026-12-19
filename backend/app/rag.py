@@ -25,7 +25,7 @@ from app.models import Chunk, Message, RepoFile, Repository
 from app.search import Hit, search
 
 TOP_K = 8  # sources given to the model per question
-MAX_CONTEXT_CHARS = 40_000  # about 13K tokens of code
+MAX_CONTEXT_CHARS = 40_000  # about 13K tokens of code; each model sets its own budget
 HISTORY_MESSAGES = 6  # earlier messages included for follow-up questions
 
 SYSTEM_PROMPT = """\
@@ -196,7 +196,7 @@ def answer_question(
     last_question = next((m.content for m in reversed(previous) if m.role == "user"), "")
     query = f"{last_question}\n{question}" if last_question else question
     outcome = search(db, repo.id, query, "hybrid", embedder, limit=TOP_K * 2)
-    sources = select_sources(outcome.hits)
+    sources = select_sources(outcome.hits, budget=llm.context_chars)
     retrieval = {
         "mode": outcome.mode,
         "notice": outcome.notice,
@@ -262,7 +262,7 @@ Cite sources for every claim. The repository facts below were computed by parsin
 code, so you can rely on them without citing them."""
 
 
-def guide_sources(db: Session, repo: Repository) -> list[Source]:
+def guide_sources(db: Session, repo: Repository, budget: int = MAX_CONTEXT_CHARS) -> list[Source]:
     """The chunks a newcomer would read first: README, manifests, entry points and the
     most-imported files. Each contributes its opening chunk."""
     insights = repo.insights or {}
@@ -294,7 +294,7 @@ def guide_sources(db: Session, repo: Repository) -> list[Source]:
                 Hit(chunk.id, chunk.path, chunk.language, chunk.symbol, chunk.kind,
                     chunk.start_line, chunk.end_line, chunk.content, 1.0)
             )  # fmt: skip
-    return select_sources(hits, k=12)
+    return select_sources(hits, k=12, budget=budget)
 
 
 def repository_facts(repo: Repository) -> str:
@@ -323,7 +323,7 @@ def repository_facts(repo: Repository) -> str:
 
 def generate_guide(db: Session, repo: Repository, llm: LLM) -> Answer:
     started = time.perf_counter()
-    sources = guide_sources(db, repo)
+    sources = guide_sources(db, repo, llm.context_chars)
     retrieval = {
         "mode": "guide",
         "notice": None,

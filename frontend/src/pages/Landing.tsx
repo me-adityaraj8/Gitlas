@@ -142,9 +142,12 @@ export function Landing() {
             </ButtonLink>
           ) : (
             <>
-              <ButtonLink to="/sign-in" variant="ghost">
-                Sign in
-              </ButtonLink>
+              {/* Phones hide this one: the hero right below has its own Sign in button. */}
+              <span className="hidden sm:block">
+                <ButtonLink to="/sign-in" variant="ghost">
+                  Sign in
+                </ButtonLink>
+              </span>
               <ButtonLink to="/sign-up" variant="primary">
                 Create an account
               </ButtonLink>

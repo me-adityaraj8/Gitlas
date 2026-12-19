@@ -36,7 +36,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <button
           type="button"
           onClick={() => setPaletteOpen(true)}
-          className="flex h-8 w-full max-w-72 items-center gap-2 rounded-md border border-hairline bg-slate px-2.5 text-sm text-mist-faint transition-colors hover:border-hairline-strong hover:text-mist-muted"
+          className="flex h-8 w-full max-w-72 min-w-0 items-center gap-2 rounded-md border border-hairline bg-slate px-2.5 text-sm text-mist-faint transition-colors hover:border-hairline-strong hover:text-mist-muted"
         >
           <Search className="size-3.5" aria-hidden="true" />
           <span className="flex-1 truncate text-left">Go to a file or page</span>

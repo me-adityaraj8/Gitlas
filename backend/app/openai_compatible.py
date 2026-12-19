@@ -58,6 +58,7 @@ class OpenAICompatibleLLM:
         effort: str,
         context_chars: int,
         max_parallel: int,
+        max_output_tokens: int = 16_000,
         http_client: httpx.Client | None = None,
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
@@ -67,6 +68,7 @@ class OpenAICompatibleLLM:
         self.effort = effort  # sent as reasoning_effort; empty leaves the provider's default
         self.context_chars = context_chars
         self.max_parallel = max_parallel
+        self.max_output_tokens = max_output_tokens
         self._url = base_url.rstrip("/") + "/chat/completions"
         self._headers = {"Authorization": f"Bearer {api_key}"}
         # Answers can take a while when the model thinks first, so the read timeout is long.
@@ -78,7 +80,7 @@ class OpenAICompatibleLLM:
         body: dict = {
             "model": self.model,
             "messages": [{"role": "system", "content": system}, *messages],
-            "max_tokens": max_tokens,
+            "max_tokens": min(max_tokens, self.max_output_tokens),
         }
         if self.effort:
             body["reasoning_effort"] = self.effort

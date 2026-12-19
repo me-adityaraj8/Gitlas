@@ -166,16 +166,20 @@ def parse_answer(text: str, sources: list[Source]) -> tuple[str, list[dict], str
 # ---------------------------------------------------------------- questions
 
 
-def history_messages(previous: list[Message]) -> list[dict]:
-    """Earlier turns for follow-ups. Old [S#] ids are replaced by file:lines, since the
-    numbering restarts for every question."""
-    turns = []
-    for message in previous[-HISTORY_MESSAGES:]:
+def history_messages(previous: list[Message], budget: int = MAX_CONTEXT_CHARS) -> list[dict]:
+    """Earlier turns for follow-ups, newest kept first, within `budget` characters. Old [S#]
+    ids are replaced by file:lines, since the numbering restarts for every question."""
+    turns: list[dict] = []
+    used = 0
+    for message in reversed(previous[-HISTORY_MESSAGES:]):
         content = message.content
         for citation in message.citations or []:
             location = f"({citation['path']}:{citation['start_line']}-{citation['end_line']})"
             content = content.replace(f"[{citation['id']}]", location)
-        turns.append({"role": message.role, "content": content})
+        used += len(content)
+        if used > budget:
+            break
+        turns.insert(0, {"role": message.role, "content": content})
     # The API expects the conversation to start with a user turn.
     while turns and turns[0]["role"] != "user":
         turns.pop(0)
@@ -217,9 +221,9 @@ def answer_question(
         f"<repository>{repo.full_name} at commit {(repo.commit_sha or '')[:7]}</repository>\n\n"
         f"{format_sources(sources)}\n\n<question>\n{question}\n</question>"
     )
-    result = llm.complete(
-        SYSTEM_PROMPT, [*history_messages(previous), {"role": "user", "content": prompt}]
-    )
+    # Earlier turns may use up to a quarter of the model's budget on top of the sources.
+    history = history_messages(previous, budget=llm.context_chars // 4)
+    result = llm.complete(SYSTEM_PROMPT, [*history, {"role": "user", "content": prompt}])
     return _answer_from(result, sources, retrieval, started)
 
 

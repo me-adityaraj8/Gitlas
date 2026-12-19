@@ -181,3 +181,19 @@ def test_sources_cannot_break_out_of_their_tags():
     formatted = format_sources([source])
 
     assert formatted.count("</source>") == 1  # only the real closing tag
+
+
+def test_history_keeps_the_newest_turns_that_fit_the_budget():
+    from app.models import Message
+    from app.rag import history_messages
+
+    previous = [
+        Message(role="user", content="first question " * 20, citations=[]),
+        Message(role="assistant", content="first answer " * 20, citations=[]),
+        Message(role="user", content="second question", citations=[]),
+        Message(role="assistant", content="second answer", citations=[]),
+    ]
+
+    turns = history_messages(previous, budget=100)
+
+    assert [turn["content"] for turn in turns] == ["second question", "second answer"]

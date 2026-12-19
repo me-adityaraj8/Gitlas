@@ -24,10 +24,12 @@ class Provider:
     effort: str  # default effort: how hard the model thinks before answering
     context_chars: int  # characters of code sent with one request
     max_parallel: int  # requests to run at once
+    max_output_tokens: int  # the most a reply may use, thinking included
 
 
 # Defaults checked against each provider's documentation in December 2026.
-# Groq's free tier allows about 8,000 tokens a minute, so it gets smaller requests.
+# Groq's free tier allows 8,000 tokens a minute, and a request whose prompt plus
+# reply could exceed that is refused, so Groq gets less code and shorter replies.
 PROVIDERS = {
     "gemini": Provider(
         "Gemini",
@@ -37,6 +39,7 @@ PROVIDERS = {
         "low",
         40_000,
         3,
+        16_000,
     ),
     "groq": Provider(
         "Groq",
@@ -44,10 +47,13 @@ PROVIDERS = {
         "https://api.groq.com/openai/v1",
         "openai/gpt-oss-120b",
         "low",
-        12_000,
+        10_000,
         1,
+        3_500,
     ),
-    "claude": Provider("Claude", "ANTHROPIC_API_KEY", "", "claude-opus-5-5", "medium", 40_000, 4),
+    "claude": Provider(
+        "Claude", "ANTHROPIC_API_KEY", "", "claude-opus-5-5", "medium", 40_000, 4, 16_000
+    ),
 }
 
 
@@ -93,4 +99,5 @@ def get_llm() -> LLM | None:
         effort=effort,
         context_chars=provider.context_chars,
         max_parallel=provider.max_parallel,
+        max_output_tokens=provider.max_output_tokens,
     )

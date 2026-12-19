@@ -64,6 +64,16 @@ def test_sends_a_chat_completion_and_reads_the_answer():
     assert body["reasoning_effort"] == "low"
 
 
+def test_replies_are_capped_at_the_providers_output_limit():
+    seen: list[httpx.Request] = []
+    llm = make_llm(httpx.Response(200, json=reply()), seen=seen)
+    llm.max_output_tokens = 3_500
+
+    llm.complete("s", [{"role": "user", "content": "q"}], max_tokens=16_000)
+
+    assert json.loads(seen[0].content)["max_tokens"] == 3_500
+
+
 def test_a_length_stop_marks_the_answer_truncated():
     llm = make_llm(httpx.Response(200, json=reply(finish_reason="length")))
     assert llm.complete("s", [{"role": "user", "content": "q"}]).truncated is True
@@ -150,7 +160,8 @@ def test_the_first_provider_with_a_key_is_used(keys, monkeypatch):
     llm = providers.get_llm()
 
     assert isinstance(llm, OpenAICompatibleLLM)
-    assert (llm.label, llm.model, llm.context_chars) == ("Groq", "openai/gpt-oss-120b", 12_000)
+    assert (llm.label, llm.model) == ("Groq", "openai/gpt-oss-120b")
+    assert (llm.context_chars, llm.max_output_tokens) == (10_000, 3_500)
 
 
 def test_llm_provider_and_model_override_the_defaults(keys, monkeypatch):

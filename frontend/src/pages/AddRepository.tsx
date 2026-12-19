@@ -1,3 +1,5 @@
+import { useSearchParams } from 'react-router'
+
 import { AddRepositoryForm } from '../components/AddRepositoryForm'
 import { PageHeader } from '../components/ui'
 
@@ -9,13 +11,15 @@ const WHAT_HAPPENS = [
 ]
 
 export function AddRepository() {
+  // /repos/new?url=... (from a public wiki's "Index" link) fills in the field.
+  const [params] = useSearchParams()
   return (
     <div className="mx-auto max-w-2xl px-6 py-10">
       <PageHeader title="Add a repository">
         Public GitHub repositories only. Indexing starts right away and runs in the background.
       </PageHeader>
       <div className="mt-8">
-        <AddRepositoryForm autoFocus />
+        <AddRepositoryForm autoFocus initialUrl={params.get('url') ?? ''} />
       </div>
       <section className="mt-12 border-t border-hairline pt-8">
         <h2 className="text-[15px]">What happens next</h2>

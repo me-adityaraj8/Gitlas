@@ -1,0 +1,108 @@
+/**
+ * The landing page's way into wikis: open one from "owner/name" or any GitHub
+ * link, or pick one of the wikis written most recently.
+ */
+import { Star } from 'lucide-react'
+import { useState } from 'react'
+import type { FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router'
+
+import { formatNumber } from '../lib/format'
+import { usePrefetchPublicWiki, usePublicWikis } from '../lib/queries'
+import { inputClass } from '../lib/styles'
+import { parseRepoInput, publicWikiPath } from '../lib/wiki'
+import { Button } from './ui'
+
+export function WikiFinder() {
+  const [value, setValue] = useState('')
+  const [invalid, setInvalid] = useState(false)
+  const navigate = useNavigate()
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    const repo = parseRepoInput(value)
+    if (repo) navigate(publicWikiPath(repo.owner, repo.name))
+    else setInvalid(true)
+  }
+
+  return (
+    <form onSubmit={submit} className="max-w-xl space-y-2">
+      <label htmlFor="wiki-repo" className="sr-only">
+        GitHub repository
+      </label>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <input
+          id="wiki-repo"
+          className={`${inputClass} font-mono text-[14px]`}
+          value={value}
+          onChange={(event) => {
+            setValue(event.target.value)
+            setInvalid(false)
+          }}
+          placeholder="owner/name or a GitHub link"
+          autoComplete="off"
+          spellCheck={false}
+          aria-invalid={invalid}
+          aria-describedby="wiki-repo-hint"
+        />
+        <Button type="submit" variant="primary" disabled={!value.trim()} className="h-10">
+          Open the wiki
+        </Button>
+      </div>
+      <p id="wiki-repo-hint" className={`text-[13px] ${invalid ? 'text-failed' : 'text-mist-faint'}`}>
+        {invalid ? (
+          'That doesn’t look like a GitHub repository. Try expressjs/express.'
+        ) : (
+          <>
+            Or change <span className="font-mono">github.com</span> to{' '}
+            <span className="font-mono">{window.location.host}</span> in a repository&apos;s
+            address.
+          </>
+        )}
+      </p>
+    </form>
+  )
+}
+
+export function RecentWikis() {
+  const wikis = usePublicWikis()
+  const prefetch = usePrefetchPublicWiki()
+  if (!wikis.data?.length) return null
+
+  return (
+    <div className="mt-10">
+      <h3 className="text-[15px]">Recently written</h3>
+      <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {wikis.data.slice(0, 6).map((wiki) => (
+          <li key={wiki.full_name}>
+            <Link
+              to={publicWikiPath(wiki.owner, wiki.name)}
+              onMouseEnter={() => prefetch(wiki.owner, wiki.name)}
+              onFocus={() => prefetch(wiki.owner, wiki.name)}
+              className="flex h-full flex-col rounded-lg border border-hairline bg-slate/40 px-4 py-3.5 transition-colors hover:border-hairline-strong hover:bg-slate"
+            >
+              <span className="truncate font-medium">
+                <span className="font-normal text-mist-muted">{wiki.owner}</span>
+                {' / '}
+                {wiki.name}
+              </span>
+              {wiki.description && (
+                <span className="mt-1 line-clamp-2 text-[13px] text-mist-muted">
+                  {wiki.description}
+                </span>
+              )}
+              <span className="mt-auto flex gap-4 pt-3 text-[12px] text-mist-faint">
+                <span className="inline-flex items-center gap-1">
+                  <Star className="size-3" aria-hidden="true" />
+                  {formatNumber(wiki.stars)}
+                  <span className="sr-only">stars</span>
+                </span>
+                <span>{wiki.pages === 1 ? '1 page' : `${wiki.pages} pages`}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}

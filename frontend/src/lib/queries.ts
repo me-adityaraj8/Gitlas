@@ -269,18 +269,28 @@ export function useWriteWiki(repoId: number) {
   })
 }
 
+const publicWikiQuery = (owner: string, name: string) => ({
+  queryKey: ['public-wiki', owner.toLowerCase(), name.toLowerCase()],
+  queryFn: () => wikiOrNull(`/api/wikis/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`),
+  staleTime: 60_000,
+})
+
 /**
  * Anyone's wiki, by GitHub name. The whole wiki comes in one response, so moving
  * between its pages needs no request at all.
  */
 export function usePublicWiki(owner: string, name: string) {
   return useQuery({
-    queryKey: ['public-wiki', owner.toLowerCase(), name.toLowerCase()],
-    queryFn: () =>
-      wikiOrNull(`/api/wikis/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`),
-    staleTime: 60_000,
+    ...publicWikiQuery(owner, name),
     refetchInterval: (query) => (isWriting(query.state.data) ? 3_000 : false),
   })
+}
+
+/** Load a public wiki before its link is clicked (on hover or focus). */
+export function usePrefetchPublicWiki() {
+  const queryClient = useQueryClient()
+  return (owner: string, name: string) =>
+    void queryClient.prefetchQuery(publicWikiQuery(owner, name))
 }
 
 export function usePublicWikis() {

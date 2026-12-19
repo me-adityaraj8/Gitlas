@@ -8,9 +8,19 @@ import { Button, ErrorNotice, Spinner } from './ui'
 
 const EXAMPLES = ['expressjs/express', 'pallets/flask', 'sindresorhus/ky']
 
-/** Paste a GitHub link (or owner/name), start indexing, then open the repository. */
-export function AddRepositoryForm({ autoFocus = false }: { autoFocus?: boolean }) {
-  const [url, setUrl] = useState('')
+/**
+ * Paste a GitHub link (or owner/name), start indexing, then open the repository.
+ * initialUrl fills the field (a public wiki's "Index" link passes one); nothing
+ * starts until the user submits.
+ */
+export function AddRepositoryForm({
+  autoFocus = false,
+  initialUrl = '',
+}: {
+  autoFocus?: boolean
+  initialUrl?: string
+}) {
+  const [url, setUrl] = useState(initialUrl.slice(0, 300))
   const add = useAddRepository()
   const navigate = useNavigate()
 

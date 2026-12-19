@@ -7,6 +7,7 @@ import { CodeView } from '../components/CodeView'
 import { Wordmark } from '../components/Logo'
 import { Markdown } from '../components/Markdown'
 import { SystemStatus } from '../components/SystemStatus'
+import { RecentWikis, WikiFinder } from '../components/WikiFinder'
 import { ButtonLink, PathLabel } from '../components/ui'
 import { useAuth } from '../lib/auth'
 import { lineRange } from '../lib/format'
@@ -89,8 +90,8 @@ const STEPS = [
     text: 'Dependencies, build output and secrets files are skipped. The rest is split along functions, classes and headings, then indexed.',
   },
   {
-    title: 'Search, explore and ask',
-    text: 'Find code by name or by meaning, follow imports, and ask questions answered with file and line references.',
+    title: 'Read, search and ask',
+    text: 'Read the wiki written for it, find code by name or by meaning, and ask questions answered with file and line references.',
   },
 ]
 
@@ -182,6 +183,17 @@ export function Landing() {
             </p>
           </div>
           <AnswerExample />
+        </section>
+
+        <section className="border-t border-hairline py-16">
+          <h2 className="text-xl">Read a repository&apos;s wiki</h2>
+          <p className="mt-3 mb-6 max-w-2xl text-[15px] text-mist-muted">
+            Gitlas writes a wiki for the repositories it indexes: linked pages that explain how
+            each one works, with diagrams where they help and references to the lines they
+            describe. Anyone can read them, no account needed.
+          </p>
+          <WikiFinder />
+          <RecentWikis />
         </section>
 
         <section className="border-t border-hairline py-16">

@@ -1,0 +1,301 @@
+{
+  "repository": "expressjs/express",
+  "commit": "43fca52d28a422c8be48fd489cbd4f2d6152bab6",
+  "ran_at": "2026-12-19T07:49:59+00:00",
+  "questions": 26,
+  "embeddings": false,
+  "retrieval": {
+    "keyword": {
+      "hit@1": 0.6538461538461539,
+      "hit@3": 0.8461538461538461,
+      "hit@5": 0.9230769230769231,
+      "hit@10": 1.0,
+      "mrr": 0.7711538461538462,
+      "latency_ms_p50": 35.1,
+      "latency_ms_p95": 65.4,
+      "questions": [
+        {
+          "id": "redirect",
+          "rank": 1,
+          "top_files": [
+            "lib/response.js",
+            "examples/route-middleware/index.js",
+            "examples/auth/index.js",
+            "History.md",
+            "examples/vhost/index.js"
+          ]
+        },
+        {
+          "id": "powered-by",
+          "rank": 2,
+          "top_files": [
+            "History.md",
+            "lib/application.js",
+            "lib/response.js"
+          ]
+        },
+        {
+          "id": "view-lookup",
+          "rank": 1,
+          "top_files": [
+            "lib/view.js",
+            "lib/application.js",
+            "test/app.render.js",
+            "test/res.render.js",
+            "History.md"
+          ]
+        },
+        {
+          "id": "app-render",
+          "rank": 1,
+          "top_files": [
+            "lib/application.js",
+            "test/app.engine.js",
+            "test/app.render.js",
+            "lib/response.js",
+            "examples/mvc/index.js"
+          ]
+        },
+        {
+          "id": "client-ip",
+          "rank": 1,
+          "top_files": [
+            "lib/request.js",
+            "History.md",
+            "lib/application.js",
+            "lib/response.js",
+            "test/app.router.js"
+          ]
+        },
+        {
+          "id": "json",
+          "rank": 1,
+          "top_files": [
+            "lib/response.js",
+            "History.md"
+          ]
+        },
+        {
+          "id": "factory",
+          "rank": 5,
+          "top_files": [
+            "test/req.get.js",
+            "test/res.json.js",
+            "test/config.js",
+            "test/req.accepts.js",
+            "lib/express.js"
+          ]
+        },
+        {
+          "id": "send-file",
+          "rank": 1,
+          "top_files": [
+            "lib/response.js",
+            "History.md",
+            "test/app.response.js",
+            "test/res.attachment.js",
+            "examples/downloads/index.js"
+          ]
+        },
+        {
+          "id": "query-parser",
+          "rank": 1,
+          "top_files": [
+            "lib/application.js",
+            "lib/request.js",
+            "History.md",
+            "lib/utils.js",
+            "test/app.router.js"
+          ]
+        },
+        {
+          "id": "listen",
+          "rank": 1,
+          "top_files": [
+            "lib/application.js",
+            "test/app.listen.js",
+            "Readme.md",
+            "examples/vhost/index.js",
+            "examples/view-constructor/index.js"
+          ]
+        },
+        {
+          "id": "format",
+          "rank": 1,
+          "top_files": [
+            "lib/response.js",
+            "History.md",
+            "test/res.format.js",
+            "test/acceptance/content-negotiation.js"
+          ]
+        },
+        {
+          "id": "accepts",
+          "rank": 4,
+          "top_files": [
+            "History.md",
+            "lib/response.js",
+            "package.json",
+            "lib/request.js",
+            "test/express.raw.js"
+          ]
+        },
+        {
+          "id": "cookies",
+          "rank": 2,
+          "top_files": [
+            "History.md",
+            "lib/response.js"
+          ]
+        },
+        {
+          "id": "trust-proxy",
+          "rank": 1,
+          "top_files": [
+            "lib/application.js",
+            "lib/request.js",
+            "test/config.js",
+            "lib/utils.js",
+            "History.md"
+          ]
+        },
+        {
+          "id": "engine",
+          "rank": 1,
+          "top_files": [
+            "lib/application.js",
+            "test/app.engine.js",
+            "History.md",
+            "lib/view.js",
+            "Readme.md"
+          ]
+        },
+        {
+          "id": "hostname",
+          "rank": 3,
+          "top_files": [
+            "test/req.hostname.js",
+            "History.md",
+            "lib/request.js",
+            "test/req.host.js",
+            "examples/README.md"
+          ]
+        },
+        {
+          "id": "attachment",
+          "rank": 1,
+          "top_files": [
+            "lib/response.js",
+            "History.md",
+            "test/res.attachment.js"
+          ]
+        },
+        {
+          "id": "router-export",
+          "rank": 1,
+          "top_files": [
+            "lib/express.js",
+            "History.md",
+            "package.json",
+            "test/exports.js",
+            "examples/mvc/lib/boot.js"
+          ]
+        },
+        {
+          "id": "status-codes",
+          "rank": 2,
+          "top_files": [
+            "History.md",
+            "lib/response.js",
+            "test/res.status.js",
+            "test/res.sendStatus.js",
+            "Readme.md"
+          ]
+        },
+        {
+          "id": "final-handler",
+          "rank": 6,
+          "top_files": [
+            "examples/error/index.js",
+            "examples/error-pages/index.js",
+            "History.md",
+            "test/Router.js",
+            "examples/web-service/index.js"
+          ]
+        },
+        {
+          "id": "defaults",
+          "rank": 1,
+          "top_files": [
+            "lib/application.js",
+            "examples/error-pages/index.js",
+            "lib/request.js",
+            "Readme.md",
+            "History.md"
+          ]
+        },
+        {
+          "id": "etag",
+          "rank": 1,
+          "top_files": [
+            "lib/response.js",
+            "lib/utils.js",
+            "History.md",
+            "test/utils.js",
+            "test/support/utils.js"
+          ]
+        },
+        {
+          "id": "auth-example",
+          "rank": 1,
+          "top_files": [
+            "examples/auth/index.js",
+            "examples/README.md",
+            "examples/route-middleware/index.js",
+            "lib/response.js",
+            "History.md"
+          ]
+        },
+        {
+          "id": "mvc-example",
+          "rank": 10,
+          "top_files": [
+            "examples/README.md",
+            "History.md",
+            "lib/response.js",
+            "examples/route-middleware/index.js",
+            "examples/route-separation/user.js"
+          ]
+        },
+        {
+          "id": "fresh",
+          "rank": 2,
+          "top_files": [
+            "History.md",
+            "lib/request.js",
+            "test/req.fresh.js",
+            "test/app.js",
+            "test/res.sendFile.js"
+          ]
+        },
+        {
+          "id": "download",
+          "rank": 1,
+          "top_files": [
+            "lib/response.js",
+            "History.md",
+            "examples/downloads/index.js",
+            "examples/README.md",
+            "examples/mvc/index.js"
+          ]
+        }
+      ]
+    },
+    "semantic": {
+      "skipped": "Semantic search is off on this server, so these are keyword results."
+    },
+    "hybrid": {
+      "skipped": "Semantic search is off on this server, so these are keyword results."
+    }
+  }
+}

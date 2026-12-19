@@ -1,0 +1,201 @@
+"""Measure how well RepoLens finds the right code, on a fixed question set.
+
+Usage, from backend/ (the repository must already be indexed in the local database,
+for example by adding it in the app):
+
+    uv run python -m app.evaluation                   # retrieval only, no AI calls
+    uv run python -m app.evaluation --answers         # also ask Claude every question
+
+Retrieval metrics, computed per mode (keyword, semantic, hybrid):
+- Hit@K: share of questions where a relevant file appears in the top K files.
+- MRR: mean of 1 / (rank of the first relevant file); 0 when none is found.
+Answer metrics (with --answers): how often answers cite a relevant file, the share of
+answers marked as having insufficient evidence, latency and token usage. Answer
+relevance needs a human: the answers are saved in the results file for review.
+
+Modes that can't run (no embeddings key, no embeddings stored) are reported as skipped.
+Nothing is estimated: every number comes from this run.
+"""
+
+import argparse
+import json
+import statistics
+import time
+from datetime import UTC, datetime
+from pathlib import Path
+
+from sqlalchemy import select
+
+from app.db import SessionLocal
+from app.models import Repository
+from app.providers import get_embedder, get_llm
+from app.rag import answer_question
+from app.search import has_embeddings, search
+
+QUESTIONS_FILE = Path(__file__).resolve().parents[1] / "eval" / "questions.json"
+RESULTS_DIR = Path(__file__).resolve().parents[1] / "eval" / "results"
+K_VALUES = (1, 3, 5, 10)
+TOP_HITS = 20  # chunks retrieved per question before collapsing them into files
+
+
+def ranked_files(paths: list[str]) -> list[str]:
+    """Collapse ranked chunk paths into ranked files, keeping each file's best rank."""
+    seen: list[str] = []
+    for path in paths:
+        if path not in seen:
+            seen.append(path)
+    return seen
+
+
+def first_relevant_rank(files: list[str], relevant: set[str]) -> int | None:
+    """1-based rank of the first relevant file, or None if none was returned."""
+    for rank, path in enumerate(files, start=1):
+        if path in relevant:
+            return rank
+    return None
+
+
+def retrieval_metrics(ranks: list[int | None]) -> dict:
+    """Hit@K and MRR from the first-relevant rank of each question."""
+    total = len(ranks)
+    metrics = {
+        f"hit@{k}": sum(1 for rank in ranks if rank is not None and rank <= k) / total
+        for k in K_VALUES
+    }
+    metrics["mrr"] = sum(1 / rank for rank in ranks if rank is not None) / total
+    return metrics
+
+
+def percentile(values: list[float], share: float) -> float:
+    ordered = sorted(values)
+    index = min(len(ordered) - 1, round(share * (len(ordered) - 1)))
+    return ordered[index]
+
+
+def evaluate_retrieval(db, repo: Repository, questions: list[dict], mode: str, embedder) -> dict:
+    ranks, latencies, details = [], [], []
+    for item in questions:
+        started = time.perf_counter()
+        outcome = search(db, repo.id, item["question"], mode, embedder, limit=TOP_HITS)
+        latencies.append((time.perf_counter() - started) * 1000)
+        if outcome.mode != mode:
+            return {"skipped": outcome.notice or f"{mode} search is not available"}
+        files = ranked_files([hit.path for hit in outcome.hits])
+        rank = first_relevant_rank(files, set(item["relevant"]))
+        ranks.append(rank)
+        details.append({"id": item["id"], "rank": rank, "top_files": files[:5]})
+    return {
+        **retrieval_metrics(ranks),
+        "latency_ms_p50": round(statistics.median(latencies), 1),
+        "latency_ms_p95": round(percentile(latencies, 0.95), 1),
+        "questions": details,
+    }
+
+
+def evaluate_answers(db, repo: Repository, questions: list[dict], llm, embedder) -> dict:
+    rows = []
+    for item in questions:
+        answer = answer_question(db, repo, item["question"], [], llm, embedder)
+        cited = {citation["path"] for citation in answer.citations}
+        relevant = set(item["relevant"])
+        rows.append(
+            {
+                "id": item["id"],
+                "question": item["question"],
+                "answer": answer.text,
+                "evidence": answer.evidence,
+                "cited_files": sorted(cited),
+                "cites_relevant_file": bool(cited & relevant),
+                "citations": len(answer.citations),
+                "relevant_citations": sum(1 for c in answer.citations if c["path"] in relevant),
+                "latency_ms": answer.latency_ms,
+                "input_tokens": answer.input_tokens or 0,
+                "output_tokens": answer.output_tokens or 0,
+            }
+        )
+    total_citations = sum(row["citations"] for row in rows)
+    insufficient = sum(1 for row in rows if row["evidence"] == "insufficient")
+    latencies = [row["latency_ms"] for row in rows]
+    return {
+        "answers_citing_a_relevant_file": sum(r["cites_relevant_file"] for r in rows) / len(rows),
+        "citation_precision": (
+            sum(r["relevant_citations"] for r in rows) / total_citations if total_citations else 0
+        ),
+        "insufficient_evidence_rate": insufficient / len(rows),
+        "latency_ms_p50": statistics.median(latencies),
+        "latency_ms_p95": percentile(latencies, 0.95),
+        "input_tokens_avg": round(statistics.mean(r["input_tokens"] for r in rows)),
+        "output_tokens_avg": round(statistics.mean(r["output_tokens"] for r in rows)),
+        "model": getattr(llm, "model", None),
+        "answers": rows,
+    }
+
+
+def print_summary(results: dict) -> None:
+    print(f"\n{results['repository']} at {results['commit'][:7]}, {results['questions']} questions")
+    print("\n| Mode | Hit@1 | Hit@3 | Hit@5 | Hit@10 | MRR | p50 ms | p95 ms |")
+    print("|---|---|---|---|---|---|---|---|")
+    for mode, data in results["retrieval"].items():
+        if "skipped" in data:
+            print(f"| {mode} | skipped: {data['skipped']} |||||||")
+            continue
+        cells = [f"{data[f'hit@{k}']:.2f}" for k in K_VALUES] + [f"{data['mrr']:.3f}"]
+        cells += [str(data["latency_ms_p50"]), str(data["latency_ms_p95"])]
+        print(f"| {mode} | " + " | ".join(cells) + " |")
+    if "answers" in results:
+        a = results["answers"]
+        print(
+            f"\nAnswers: {a['answers_citing_a_relevant_file']:.2f} cite a relevant file, "
+            f"citation precision {a['citation_precision']:.2f}, "
+            f"insufficient evidence {a['insufficient_evidence_rate']:.2f}, "
+            f"p50 {a['latency_ms_p50']} ms, p95 {a['latency_ms_p95']} ms, "
+            f"tokens in/out {a['input_tokens_avg']}/{a['output_tokens_avg']}"
+        )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--answers", action="store_true", help="also ask Claude every question")
+    args = parser.parse_args()
+
+    spec = json.loads(QUESTIONS_FILE.read_text())
+    owner, name = spec["repository"].split("/")
+    questions = spec["questions"]
+    embedder = get_embedder()
+
+    with SessionLocal() as db:
+        repo = db.scalar(
+            select(Repository)
+            .where(Repository.owner == owner, Repository.name == name, Repository.status == "ready")
+            .order_by(Repository.indexed_at.desc())
+        )
+        if repo is None:
+            raise SystemExit(f"Index {spec['repository']} in the app first, then run this again.")
+
+        results = {
+            "repository": spec["repository"],
+            "commit": repo.commit_sha,
+            "ran_at": datetime.now(UTC).isoformat(timespec="seconds"),
+            "questions": len(questions),
+            "embeddings": has_embeddings(db, repo.id) and embedder is not None,
+            "retrieval": {
+                mode: evaluate_retrieval(db, repo, questions, mode, embedder)
+                for mode in ("keyword", "semantic", "hybrid")
+            },
+        }
+        if args.answers:
+            llm = get_llm()
+            if llm is None:
+                raise SystemExit("--answers needs Claude credentials (see the README).")
+            results["answers"] = evaluate_answers(db, repo, questions, llm, embedder)
+
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.fromisoformat(results["ran_at"]).strftime("%Y-%m-%d-%H%M%S")
+    path = RESULTS_DIR / f"{stamp}-{owner}-{name}.json"
+    path.write_text(json.dumps(results, indent=2))
+    print_summary(results)
+    print(f"\nFull results: {path}")
+
+
+if __name__ == "__main__":
+    main()

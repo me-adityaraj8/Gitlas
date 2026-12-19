@@ -1,0 +1,32 @@
+{
+  "repository": "expressjs/express",
+  "notes": "Each question lists the files that contain the answer. A retrieval counts as a hit when any of them is returned. Ground truth was checked against commit 43fca52 of the default branch.",
+  "questions": [
+    {"id": "redirect", "question": "Where is res.redirect implemented?", "relevant": ["lib/response.js"]},
+    {"id": "powered-by", "question": "How does Express add the X-Powered-By header to responses?", "relevant": ["lib/application.js"]},
+    {"id": "view-lookup", "question": "How are view templates looked up on disk before rendering?", "relevant": ["lib/view.js"]},
+    {"id": "app-render", "question": "How does app.render render a template with locals?", "relevant": ["lib/application.js", "lib/view.js"]},
+    {"id": "client-ip", "question": "How is the client IP address determined when the app runs behind a proxy?", "relevant": ["lib/request.js", "lib/utils.js"]},
+    {"id": "json", "question": "How does res.json turn an object into the response body?", "relevant": ["lib/response.js"]},
+    {"id": "factory", "question": "Where is the express() application factory defined?", "relevant": ["lib/express.js"]},
+    {"id": "send-file", "question": "How does Express send a file from disk as the response?", "relevant": ["lib/response.js"]},
+    {"id": "query-parser", "question": "How is the query string parser chosen from the app settings?", "relevant": ["lib/utils.js", "lib/application.js"]},
+    {"id": "listen", "question": "What does app.listen do to start an HTTP server?", "relevant": ["lib/application.js"]},
+    {"id": "format", "question": "How does content negotiation pick a response format from the Accept header?", "relevant": ["lib/response.js", "lib/request.js"]},
+    {"id": "accepts", "question": "How can a handler check which content types the client accepts?", "relevant": ["lib/request.js"]},
+    {"id": "cookies", "question": "How are cookies set on the response, including signed cookies?", "relevant": ["lib/response.js"]},
+    {"id": "trust-proxy", "question": "How is the trust proxy setting turned into a function?", "relevant": ["lib/utils.js", "lib/application.js"]},
+    {"id": "engine", "question": "How do you register a custom template engine?", "relevant": ["lib/application.js"]},
+    {"id": "hostname", "question": "Where is the request hostname worked out from the Host header?", "relevant": ["lib/request.js"]},
+    {"id": "attachment", "question": "How does res.attachment set the Content-Disposition header?", "relevant": ["lib/response.js"]},
+    {"id": "router-export", "question": "Where does the package export the Router?", "relevant": ["lib/express.js"]},
+    {"id": "status-codes", "question": "How are invalid HTTP status codes rejected?", "relevant": ["lib/response.js"]},
+    {"id": "final-handler", "question": "What handles errors that reach the end of the middleware stack?", "relevant": ["lib/application.js"]},
+    {"id": "defaults", "question": "What default settings does a new application start with?", "relevant": ["lib/application.js"]},
+    {"id": "etag", "question": "How is the ETag for a response body generated?", "relevant": ["lib/utils.js", "lib/response.js"]},
+    {"id": "auth-example", "question": "How does the authentication example restrict pages to logged-in users?", "relevant": ["examples/auth/index.js"]},
+    {"id": "mvc-example", "question": "How does the MVC example load its controllers?", "relevant": ["examples/mvc/lib/boot.js"]},
+    {"id": "fresh", "question": "How does a request decide whether the client's cached copy is still fresh?", "relevant": ["lib/request.js"]},
+    {"id": "download", "question": "How does res.download make the browser save a file?", "relevant": ["lib/response.js"]}
+  ]
+}

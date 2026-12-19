@@ -133,7 +133,8 @@ class Chunk(Base):
     path: Mapped[str] = mapped_column(String(1000))
     language: Mapped[str] = mapped_column(String(30))
     symbol: Mapped[str | None] = mapped_column(String(300))  # e.g. "Router.handle"
-    kind: Mapped[str] = mapped_column(String(20))  # function | class | method | section | ...
+    # function | class | declaration | section | module | file | code (see chunking.py)
+    kind: Mapped[str] = mapped_column(String(20))
     start_line: Mapped[int] = mapped_column(Integer)  # 1-based, inclusive
     end_line: Mapped[int] = mapped_column(Integer)  # 1-based, inclusive
     content: Mapped[str] = mapped_column(Text)

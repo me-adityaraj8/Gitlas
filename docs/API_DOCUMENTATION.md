@@ -1,0 +1,326 @@
+# API documentation
+
+The RepoLens API is JSON over HTTP, served by FastAPI. Every path starts with
+`/api`. While the server runs, FastAPI also serves interactive docs generated
+from the code at `/docs` (try requests in the browser) and the raw OpenAPI
+schema at `/openapi.json`.
+
+## Conventions
+
+**Base URL.** `http://localhost:8000` locally, or your Render URL in
+production. In development the frontend calls `/api` on its own server and
+Vite forwards the request.
+
+**Signing in.** `POST /api/auth/register` or `/api/auth/login` returns a
+`token`. Send it on every other request:
+
+```
+Authorization: Bearer <token>
+```
+
+Tokens last 14 days. A missing or expired token gives `401`.
+
+**Errors.** Every error has the same shape, with a message that is safe to
+show to users:
+
+```json
+{ "detail": "Repository not found." }
+```
+
+Invalid input gives `422`, with `detail` listing each field that is wrong.
+
+| Status | Meaning |
+|---|---|
+| 401 | Not signed in, or the session expired |
+| 404 | Not found, **or owned by another user** (the API doesn't say which) |
+| 409 | Conflicts with the current state (already added, still indexing, not ready) |
+| 422 | Invalid input |
+| 429 | Too many requests, or today's questions are used up |
+| 502 | GitHub, Voyage AI or Claude returned an error |
+| 503 | A feature is off because the server has no key for it |
+
+**Limits.** 300 requests a minute per IP (the health check doesn't count) and
+10 sign-in attempts per 5 minutes per IP. Each user can add 10 repositories
+and ask 50 questions a day (generating a guide counts as one question).
+
+## Health
+
+### `GET /api/health`
+
+No sign-in needed. `200` when the database is reachable, `503` when it isn't.
+
+```json
+{ "status": "ok", "database": "up", "semantic_search": true, "assistant": true }
+```
+
+`semantic_search` and `assistant` say whether the server has a Voyage AI key
+and Claude credentials.
+
+## Accounts
+
+### `POST /api/auth/register`
+
+```json
+{ "email": "ada@example.com", "password": "at least 8 characters" }
+```
+
+`201` with a token and the user:
+
+```json
+{ "token": "...", "user": { "id": 1, "email": "ada@example.com", "created_at": "2026-12-19T10:00:00Z" } }
+```
+
+`409` if the email already has an account. `429` after too many attempts.
+
+### `POST /api/auth/login`
+
+Same body and response as register, with status `200`. `401` "Email or
+password is incorrect." (the same message whether the email exists or not).
+
+### `POST /api/auth/logout`
+
+Ends the current session. `204`.
+
+### `GET /api/auth/me`
+
+The signed-in user: `{ "id", "email", "created_at" }`.
+
+## Repositories
+
+A repository object (`RepositoryOut`):
+
+```json
+{
+  "id": 3,
+  "owner": "expressjs",
+  "name": "express",
+  "full_name": "expressjs/express",
+  "description": "Fast, unopinionated, minimalist web framework for node.",
+  "html_url": "https://github.com/expressjs/express",
+  "default_branch": "master",
+  "stars": 69000,
+  "languages": { "JavaScript": 250000 },
+  "commit_sha": "43fca52d28a422c8be48fd489cbd4f2d6152bab6",
+  "status": "ready",
+  "stage": null,
+  "error": null,
+  "warning": null,
+  "files_total": 216,
+  "files_indexed": 176,
+  "files_skipped": 40,
+  "chunks_total": 726,
+  "chunks_embedded": 0,
+  "created_at": "2026-12-18T20:00:00Z",
+  "indexed_at": "2026-12-18T20:01:00Z"
+}
+```
+
+`status` is `queued`, `indexing`, `ready` or `failed`. While indexing,
+`stage` is `fetching`, `downloading`, `processing` or `embedding`. `error`
+says why indexing failed; `warning` lists problems that didn't stop it.
+
+### `POST /api/repositories`
+
+```json
+{ "url": "https://github.com/expressjs/express" }
+```
+
+`owner/name` and URLs with `.git`, a branch or a path also work. Returns `202`
+with the new repository (status `queued`). Indexing then runs in the
+background: poll `GET /api/repositories/{id}` to follow it.
+
+Errors: `422` not a GitHub repository URL; `404` the repository doesn't exist
+or is private; `409` already added, the 10-repository limit is reached, or
+another repository is still indexing.
+
+### `GET /api/repositories`
+
+The user's repositories, newest first.
+
+### `GET /api/repositories/{id}`
+
+One repository, plus `insights` (facts computed while indexing: languages,
+entry points, scripts, dependencies, biggest folders, skipped files) and the
+user's `notes`.
+
+### `POST /api/repositories/{id}/reindex`
+
+Index the default branch again, at its latest commit. `202`. `409` if it is
+already indexing.
+
+### `DELETE /api/repositories/{id}`
+
+Deletes the repository with its files, chunks, conversations and guide. `204`.
+
+### `PUT /api/repositories/{id}/notes`
+
+```json
+{ "notes": "Start with lib/application.js" }
+```
+
+Up to 20,000 characters. Returns the repository with its notes.
+
+## Files
+
+### `GET /api/repositories/{id}/files`
+
+Every indexed file: `[{ "path", "language", "line_count", "size_bytes" }]`,
+sorted by path.
+
+### `GET /api/repositories/{id}/files/content?path=lib/router/index.js`
+
+One file with its text and its place in the import graph:
+
+```json
+{
+  "path": "lib/application.js",
+  "language": "javascript",
+  "line_count": 631,
+  "size_bytes": 14800,
+  "content": "...",
+  "imports": ["lib/utils.js", "lib/view.js"],
+  "imported_by": ["lib/express.js"],
+  "packages": ["debug", "finalhandler"],
+  "github_url": "https://github.com/expressjs/express/blob/43fca52.../lib/application.js"
+}
+```
+
+`404` "File not found in this repository." The path is only compared with
+stored paths; it never touches a filesystem.
+
+### `GET /api/repositories/{id}/architecture`
+
+The import graph summarized: `folders` (files and lines per folder),
+`most_imported` files, `folder_links` (how many imports go from one folder to
+another), external `packages` by use, and the number of import `edges`.
+
+## Search
+
+### `GET /api/repositories/{id}/search?q=redirect&mode=hybrid&limit=20`
+
+| Parameter | Default | Notes |
+|---|---|---|
+| `q` | required | 1 to 300 characters |
+| `mode` | `hybrid` | `keyword`, `semantic` or `hybrid` |
+| `limit` | `20` | 1 to 50 |
+
+```json
+{
+  "query": "redirect",
+  "mode": "keyword",
+  "notice": "Semantic search is off on this server, so these are keyword results.",
+  "took_ms": 41,
+  "results": [
+    {
+      "chunk_id": 1803,
+      "path": "lib/response.js",
+      "language": "javascript",
+      "symbol": "res.redirect",
+      "kind": "declaration",
+      "start_line": 801,
+      "end_line": 840,
+      "score": 21.0,
+      "match_lines": [801, 812],
+      "snippet_start_line": 801,
+      "snippet": "res.redirect = function redirect(url) { ..."
+    }
+  ],
+  "files": [{ "path": "test/res.redirect.js", "language": "javascript", "line_count": 400 }]
+}
+```
+
+`mode` in the response is the strategy that actually ran. When semantic search
+can't run, keyword results come back with a `notice` explaining why.
+`match_lines` are the lines that contain a query word. `files` are files whose
+names match the query.
+
+## Assistant
+
+A message object (`MessageOut`):
+
+```json
+{
+  "id": 12,
+  "role": "assistant",
+  "content": "`res.redirect` sets the Location header and ... [S1]\n\nAssumption: ...",
+  "citations": [
+    { "id": "S1", "path": "lib/response.js", "start_line": 801, "end_line": 840, "symbol": "res.redirect" }
+  ],
+  "evidence": "sufficient",
+  "retrieval": { "mode": "hybrid", "notice": null, "retrieval_ms": 38, "sources": [ ... ] },
+  "model": "claude-opus-5-5",
+  "input_tokens": 9120,
+  "output_tokens": 412,
+  "latency_ms": 8400,
+  "created_at": "2026-12-19T10:05:00Z"
+}
+```
+
+Each `[S1]` in `content` matches a citation `id`. `evidence` is
+`sufficient`, `partial` or `insufficient`. `retrieval.sources` lists every
+chunk given to the model, cited or not. User messages have only `id`,
+`role`, `content` and `created_at` filled in.
+
+Every endpoint that asks Claude returns `503` when the server has no Claude
+credentials, `409` when the repository isn't ready, `429` when today's
+questions are used up, and `502` if the Claude call fails (nothing is saved).
+
+### `POST /api/conversations`
+
+```json
+{ "repository_id": 3, "question": "How does routing work?" }
+```
+
+`201`. With a question, the response holds the new conversation, the question
+and the answer: `{ "conversation", "question", "answer" }`. Without one, it
+is an empty conversation with `messages: []`.
+
+### `POST /api/conversations/{id}/messages`
+
+```json
+{ "question": "Where is it called from?" }
+```
+
+A follow-up. The last few messages are sent along, so "it" makes sense.
+Returns `{ "conversation", "question", "answer" }`.
+
+### `GET /api/conversations?repository_id=3`
+
+The user's conversations, most recently updated first: `[{ "id",
+"repository_id", "title", "created_at", "updated_at" }]`. `repository_id` is
+optional.
+
+### `GET /api/conversations/{id}`
+
+One conversation with all its `messages`, oldest first.
+
+### `DELETE /api/conversations/{id}`
+
+`204`.
+
+## Guide and usage
+
+### `GET /api/repositories/{id}/guide`
+
+The saved guide: a cited overview of the repository, with the same answer
+fields as a message, plus `commit_sha` and `outdated` (true when the
+repository was re-indexed at a newer commit). `404` if none was written yet.
+
+### `POST /api/repositories/{id}/guide`
+
+Writes (or rewrites) the guide. Counts as one question. `409` if the guide is
+already up to date for this commit and was written today.
+
+### `GET /api/repositories/{id}/suggestions`
+
+Up to four starter questions built from the repository's own structure
+(entry points, manifests, largest files), for example
+`["How is this project organized, and what does each main folder do?", "What happens when index.js runs?"]`.
+
+### `GET /api/usage`
+
+```json
+{ "questions_today": 3, "questions_per_day": 50, "questions_left": 47, "repositories": 1, "repositories_max": 10 }
+```
+
+The count resets at midnight UTC.

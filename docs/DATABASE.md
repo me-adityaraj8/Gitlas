@@ -1,0 +1,160 @@
+# Database
+
+PostgreSQL 17 with the [pgvector](https://github.com/pgvector/pgvector)
+extension, which adds a `vector` column type and distance operators. Tables
+are defined in `backend/app/models.py` and created by Alembic migrations in
+`backend/alembic/versions/`.
+
+```mermaid
+erDiagram
+    users ||--o{ auth_sessions : "signs in with"
+    users ||--o{ repositories : adds
+    users ||--o{ conversations : has
+    repositories ||--o{ files : contains
+    repositories ||--o{ chunks : "is split into"
+    files ||--o{ chunks : "is split into"
+    repositories ||--o{ conversations : "is asked about in"
+    conversations ||--o{ messages : contains
+    repositories ||--o| repo_guides : "has a guide"
+```
+
+Every foreign key uses `ON DELETE CASCADE`. Deleting a user deletes their
+repositories; deleting a repository deletes its files, chunks, guide and
+conversations.
+
+## Tables
+
+### users
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | integer | Primary key |
+| `email` | varchar(254) | Unique, stored lowercased |
+| `password_hash` | varchar(255) | Argon2 hash; the password itself is never stored |
+| `created_at` | timestamptz | |
+
+### auth_sessions
+
+One row per signed-in browser.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | integer | Primary key |
+| `user_id` | integer | → `users.id`, indexed |
+| `token_hash` | varchar(64) | Unique. SHA-256 of the token; the token itself is only ever in the browser |
+| `created_at`, `expires_at` | timestamptz | Sessions last 14 days |
+
+### repositories
+
+A repository that a user added. The same GitHub repository added by two users
+is two rows, so their data stays separate.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | integer | Primary key |
+| `user_id` | integer | → `users.id`, indexed |
+| `owner`, `name` | varchar(100) | Unique together per user (no duplicates) |
+| `description`, `html_url`, `default_branch`, `stars` | | From GitHub |
+| `languages` | jsonb | Language → bytes, from GitHub |
+| `commit_sha` | varchar(40) | The exact commit that was indexed |
+| `status` | varchar(20) | `queued`, `indexing`, `ready` or `failed` |
+| `stage` | varchar(30) | While indexing: `fetching`, `downloading`, `processing`, `embedding` |
+| `error` | text | Why indexing failed, safe to show |
+| `warning` | text | Problems that didn't stop indexing |
+| `files_total`, `files_indexed`, `files_skipped` | integer | Progress counters |
+| `chunks_total`, `chunks_embedded` | integer | Progress counters |
+| `insights` | jsonb | Facts computed while indexing (languages, entry points, scripts, ...) |
+| `notes` | text | The user's own notes |
+| `created_at`, `updated_at`, `indexed_at` | timestamptz | |
+
+### files
+
+One row per indexed file, with its full text. Storing the text lets the file
+explorer and citations work without calling GitHub again.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | integer | Primary key |
+| `repository_id` | integer | → `repositories.id` |
+| `path` | varchar(1000) | Unique per repository |
+| `language` | varchar(30) | |
+| `size_bytes`, `line_count` | integer | |
+| `content` | text | With likely secrets replaced by `[REDACTED]` |
+| `imports` | jsonb | Paths of files in this repository that this file imports |
+| `packages` | jsonb | External packages this file uses |
+
+### chunks
+
+The unit of search and of citation.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | integer | Primary key |
+| `repository_id` | integer | → `repositories.id`, indexed. Copied here so search needs no join |
+| `file_id` | integer | → `files.id`, indexed |
+| `path`, `language` | | Copied from the file, for the same reason |
+| `symbol` | varchar(300) | Function, class or heading, when known |
+| `kind` | varchar(20) | `function` (methods too, as `Class.method`), `class`, `declaration`, `section`, `module` (code between declarations), `file` or `code` (a window of lines) |
+| `start_line`, `end_line` | integer | 1-based, inclusive |
+| `content` | text | The chunk's text |
+| `embedding` | vector(1024) | From Voyage AI. Empty when semantic search is off |
+
+### conversations and messages
+
+| conversations | Notes |
+|---|---|
+| `id`, `user_id`, `repository_id` | `user_id` indexed |
+| `title` | The first question, shortened |
+| `created_at`, `updated_at` | |
+
+| messages | Notes |
+|---|---|
+| `id`, `conversation_id` | |
+| `role` | `user` or `assistant` |
+| `content` | The question, or the answer in Markdown with `[S#]` markers |
+| `citations` | jsonb: `[{"id": "S1", "path": ..., "start_line": ..., "end_line": ..., "symbol": ...}]` |
+| `evidence` | `sufficient`, `partial` or `insufficient` |
+| `retrieval` | jsonb: the search strategy, any notice, search time, and every source given to the model |
+| `model`, `input_tokens`, `output_tokens`, `latency_ms` | What the answer cost and how long it took |
+
+### repo_guides
+
+The generated guide for a repository, one per repository: same answer columns
+as `messages`, plus the `commit_sha` it was written for. A newer
+`repositories.commit_sha` means the guide is outdated.
+
+## Queries worth knowing
+
+Semantic search, as SQLAlchemy writes it (`<=>` is pgvector's cosine distance):
+
+```sql
+SELECT chunks.*, chunks.embedding <=> :query_vector AS distance
+FROM chunks
+WHERE chunks.repository_id = :repo_id AND chunks.embedding IS NOT NULL
+ORDER BY distance
+LIMIT 40;
+```
+
+Keyword candidates (each query word is checked against content, symbol and path):
+
+```sql
+SELECT * FROM chunks
+WHERE repository_id = :repo_id
+  AND (content ILIKE '%router%' OR symbol ILIKE '%router%' OR path ILIKE '%router%' OR ...)
+LIMIT 400;
+```
+
+## Migrations
+
+```bash
+cd backend
+uv run alembic upgrade head                               # apply all migrations
+uv run alembic revision --autogenerate -m "add a column"  # after changing models.py
+uv run alembic downgrade -1                               # undo the last one
+```
+
+Always read an autogenerated migration before applying it. The first
+migration also runs `CREATE EXTENSION IF NOT EXISTS vector`.
+
+Tests use a separate database, `repolens_test`, created on first run. It is
+migrated once per test session and emptied before every test.

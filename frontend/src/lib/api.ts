@@ -84,3 +84,9 @@ export async function api<T>(
   }
   return body as T
 }
+
+/** Turn anything thrown into a sentence a person can act on. */
+export function errorText(error: unknown): string {
+  if (error instanceof Error) return error.message
+  return 'Something went wrong. Try again.'
+}

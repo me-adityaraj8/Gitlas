@@ -74,12 +74,160 @@
     box-shadow: inset 3px 0 0 var(--color-highlight);
   }
 
-  /* Matched search terms inside code previews. */
-  .term-highlight {
-    background: color-mix(in srgb, var(--color-highlight) 26%, transparent);
-    border-radius: 2px;
-    color: var(--color-mist);
+  /* Lines that matched a search: a quieter version of the highlight. */
+  .line-marked {
+    background: color-mix(in srgb, var(--color-highlight) 6%, transparent);
+    box-shadow: inset 2px 0 0 color-mix(in srgb, var(--color-highlight) 55%, transparent);
   }
+
+  /* A citation like [S1] inside an answer: a small numbered key into the code. */
+  .cite-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.35rem;
+    height: 1.2rem;
+    margin: 0 0.1rem;
+    padding: 0 0.3rem;
+    border: 1px solid color-mix(in srgb, var(--color-highlight) 45%, transparent);
+    border-radius: 4px;
+    color: var(--color-highlight);
+    font-size: 11px;
+    font-weight: 600;
+    font-variation-settings: 'MONO' 1, 'CASL' 0;
+    line-height: 1;
+    vertical-align: 0.1em;
+    cursor: pointer;
+    transition: background-color 120ms ease;
+  }
+
+  .cite-chip:hover,
+  .cite-chip-active {
+    background: var(--color-highlight);
+    color: var(--color-highlight-ink);
+  }
+
+  /* Answers and guides rendered from Markdown. */
+  .prose-answer {
+    color: var(--color-mist);
+    line-height: 1.7;
+  }
+
+  .prose-answer > * + * {
+    margin-top: 0.85em;
+  }
+
+  .prose-answer h1,
+  .prose-answer h2,
+  .prose-answer h3,
+  .prose-answer h4 {
+    margin-top: 1.4em;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .prose-answer h1 {
+    font-size: 1.3rem;
+  }
+
+  .prose-answer h2 {
+    font-size: 1.12rem;
+  }
+
+  .prose-answer h3,
+  .prose-answer h4 {
+    font-size: 1rem;
+  }
+
+  .prose-answer > :first-child {
+    margin-top: 0;
+  }
+
+  .prose-answer ul,
+  .prose-answer ol {
+    padding-left: 1.3em;
+  }
+
+  .prose-answer ul {
+    list-style: disc;
+  }
+
+  .prose-answer ol {
+    list-style: decimal;
+  }
+
+  .prose-answer li + li {
+    margin-top: 0.3em;
+  }
+
+  .prose-answer li::marker {
+    color: var(--color-mist-faint);
+  }
+
+  .prose-answer a {
+    color: var(--color-working);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .prose-answer strong {
+    font-weight: 600;
+  }
+
+  .prose-answer :not(pre) > code {
+    padding: 0.1em 0.35em;
+    border-radius: 4px;
+    background: var(--color-slate-raised);
+    font-size: 0.88em;
+  }
+
+  .prose-answer blockquote {
+    padding-left: 1em;
+    border-left: 2px solid var(--color-hairline-strong);
+    color: var(--color-mist-muted);
+  }
+
+  .prose-answer table {
+    display: block;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-size: 0.92em;
+  }
+
+  .prose-answer th,
+  .prose-answer td {
+    padding: 0.4em 0.8em;
+    border: 1px solid var(--color-hairline);
+    text-align: left;
+  }
+
+  .prose-answer th {
+    background: var(--color-slate);
+    font-weight: 600;
+  }
+
+  .prose-answer hr {
+    border-color: var(--color-hairline);
+  }
+
+  .code-block {
+    overflow: hidden;
+    border: 1px solid var(--color-hairline);
+    border-radius: 8px;
+    background: var(--color-graphite);
+  }
+}
+
+/* The landing page example: the cited lines light up once the answer is on screen. */
+@keyframes highlight-in {
+  from {
+    background-color: transparent;
+    box-shadow: inset 3px 0 0 transparent;
+  }
+}
+
+.example-reveal .line-highlight {
+  animation: highlight-in 700ms ease-out 300ms both;
 }
 
 @media (prefers-reduced-motion: reduce) {

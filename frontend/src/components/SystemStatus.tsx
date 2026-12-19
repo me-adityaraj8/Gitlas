@@ -1,7 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
-
-import { api, ApiError } from '../lib/api'
-import type { Health } from '../lib/types'
+import { useHealth } from '../lib/queries'
 
 type Light = 'up' | 'down' | 'unknown'
 
@@ -18,24 +15,9 @@ function Indicator({ label, state }: { label: string; state: Light }) {
   )
 }
 
-/** Live status of the API and its database, refreshed every 15 seconds. */
+/** Live status of the API and its database. */
 export function SystemStatus() {
-  const health = useQuery({
-    queryKey: ['health'],
-    queryFn: async () => {
-      try {
-        return await api<Health>('/api/health')
-      } catch (error) {
-        // A 503 still carries a useful body, but api() throws on it; treat it as "database down".
-        if (error instanceof ApiError && error.status === 503) {
-          return { status: 'degraded', database: 'down', semantic_search: false, assistant: false } as Health
-        }
-        throw error
-      }
-    },
-    refetchInterval: 15_000,
-    retry: false,
-  })
+  const health = useHealth()
 
   const apiState: Light = health.isPending ? 'unknown' : health.isError ? 'down' : 'up'
   const dbState: Light = health.isPending

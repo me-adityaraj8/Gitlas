@@ -7,6 +7,10 @@ import { defineConfig } from 'vite'
 // /api/* to the FastAPI server, so no CORS setup is needed locally.
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  build: {
+    // The app ships as one bundle; react-markdown and the Prism grammars make up most of it.
+    chunkSizeWarningLimit: 1000,
+  },
   server: {
     proxy: {
       '/api': 'http://localhost:8000',

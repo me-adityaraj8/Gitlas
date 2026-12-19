@@ -1,0 +1,61 @@
+/** The frame around every signed-in page: top bar, command palette shortcut, account. */
+import { LogOut, Search } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
+import { Link } from 'react-router'
+
+import { useAuth } from '../lib/auth'
+import { CommandPalette } from './CommandPalette'
+import { Wordmark } from './Logo'
+import { Button, Kbd } from './ui'
+
+const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent)
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const { user, signOut } = useAuth()
+  const [paletteOpen, setPaletteOpen] = useState(false)
+
+  // Cmd+K (or Ctrl+K) opens the palette from anywhere.
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        setPaletteOpen((open) => !open)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
+  return (
+    <div className="min-h-dvh">
+      <header className="sticky top-0 z-30 flex h-12 items-center gap-4 border-b border-hairline bg-graphite/95 px-4 backdrop-blur">
+        <Link to="/repos" className="shrink-0 rounded-md" aria-label="RepoLens, all repositories">
+          <Wordmark />
+        </Link>
+        <button
+          type="button"
+          onClick={() => setPaletteOpen(true)}
+          className="flex h-8 w-full max-w-72 items-center gap-2 rounded-md border border-hairline bg-slate px-2.5 text-sm text-mist-faint transition-colors hover:border-hairline-strong hover:text-mist-muted"
+        >
+          <Search className="size-3.5" aria-hidden="true" />
+          <span className="flex-1 truncate text-left">Go to a file or page</span>
+          <span className="hidden sm:inline">
+            <Kbd>{IS_MAC ? '⌘K' : 'Ctrl K'}</Kbd>
+          </span>
+        </button>
+        <div className="ml-auto flex items-center gap-1">
+          <span className="hidden max-w-56 truncate text-[13px] text-mist-muted md:inline">
+            {user?.email}
+          </span>
+          <Button variant="ghost" onClick={() => void signOut()} title="Sign out" className="px-2.5">
+            <LogOut className="size-4" aria-hidden="true" />
+            <span className="sr-only">Sign out</span>
+          </Button>
+        </div>
+      </header>
+      <main>{children}</main>
+      {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} />}
+    </div>
+  )
+}

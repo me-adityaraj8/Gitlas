@@ -6,3 +6,187 @@ export type Health = {
   semantic_search: boolean
   assistant: boolean
 }
+
+export type User = {
+  id: number
+  email: string
+  created_at: string
+}
+
+export type AuthResponse = {
+  token: string
+  user: User
+}
+
+export type RepoStatus = 'queued' | 'indexing' | 'ready' | 'failed'
+
+export type Repository = {
+  id: number
+  owner: string
+  name: string
+  full_name: string
+  description: string | null
+  html_url: string
+  default_branch: string
+  stars: number
+  languages: Record<string, number>
+  commit_sha: string | null
+  status: RepoStatus
+  stage: 'fetching' | 'downloading' | 'processing' | 'embedding' | null
+  error: string | null
+  warning: string | null
+  files_total: number
+  files_indexed: number
+  files_skipped: number
+  chunks_total: number
+  chunks_embedded: number
+  created_at: string
+  indexed_at: string | null
+}
+
+export type Manifest = {
+  path: string
+  kind: 'npm' | 'python' | 'pip'
+  name: string | null
+  description: string | null
+  scripts: Record<string, string>
+  dependencies: string[]
+  dev_dependencies: string[]
+}
+
+export type Insights = {
+  totals: { files_in_repository: number; files_indexed: number; lines_indexed: number }
+  languages: { language: string; files: number; lines: number }[]
+  folders: { path: string; files: number; lines: number }[]
+  entry_points: { path: string; reason: string }[]
+  manifests: Manifest[]
+  signals: {
+    test_files: number
+    ci: string[]
+    docker: boolean
+    readme: string | null
+    license: string | null
+  }
+  largest_files: { path: string; lines: number }[]
+  skipped: Record<string, number>
+}
+
+export type RepositoryDetail = Repository & {
+  insights: Insights | null
+  notes: string
+}
+
+export type RepoFile = {
+  path: string
+  language: string
+  line_count: number
+  size_bytes: number
+}
+
+export type FileContent = RepoFile & {
+  content: string
+  imports: string[]
+  imported_by: string[]
+  packages: string[]
+  github_url: string
+}
+
+export type Architecture = {
+  folders: { path: string; files: number; lines: number }[]
+  most_imported: { path: string; imported_by: number }[]
+  folder_links: { source: string; target: string; imports: number }[]
+  packages: { name: string; files: number }[]
+  edges: number
+}
+
+export type SearchMode = 'hybrid' | 'keyword' | 'semantic'
+
+export type SearchResult = {
+  chunk_id: number
+  path: string
+  language: string
+  symbol: string | null
+  kind: string
+  start_line: number
+  end_line: number
+  score: number
+  match_lines: number[]
+  snippet_start_line: number
+  snippet: string
+}
+
+export type SearchResponse = {
+  query: string
+  mode: SearchMode
+  notice: string | null
+  took_ms: number
+  results: SearchResult[]
+  files: { path: string; language: string; line_count: number }[]
+}
+
+export type Citation = {
+  id: string
+  path: string
+  start_line: number
+  end_line: number
+  symbol?: string | null
+}
+
+export type Evidence = 'sufficient' | 'partial' | 'insufficient'
+
+export type Message = {
+  id: number
+  role: 'user' | 'assistant'
+  content: string
+  citations: Citation[]
+  evidence: Evidence | null
+  retrieval: {
+    mode: string
+    notice: string | null
+    retrieval_ms: number
+    sources: (Citation & { score: number })[]
+  } | null
+  model: string | null
+  input_tokens: number | null
+  output_tokens: number | null
+  latency_ms: number | null
+  created_at: string
+}
+
+export type ConversationSummary = {
+  id: number
+  repository_id: number
+  title: string
+  created_at: string
+  updated_at: string
+}
+
+export type Conversation = ConversationSummary & { messages: Message[] }
+
+export type Exchange = {
+  conversation: ConversationSummary
+  question: Message
+  answer: Message
+}
+
+export type Guide = {
+  repository_id: number
+  commit_sha: string
+  content: string
+  citations: Citation[]
+  evidence: Evidence | null
+  model: string | null
+  input_tokens: number | null
+  output_tokens: number | null
+  latency_ms: number | null
+  created_at: string
+  outdated: boolean
+}
+
+export type Usage = {
+  questions_today: number
+  questions_per_day: number
+  questions_left: number
+  repositories: number
+  repositories_max: number
+}

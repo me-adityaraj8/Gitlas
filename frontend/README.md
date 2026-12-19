@@ -1,4 +1,4 @@
-# GittyLens frontend
+# Gitlas frontend
 
 React + TypeScript + Vite + Tailwind CSS.
 

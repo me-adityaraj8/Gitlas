@@ -1,11 +1,13 @@
-# GittyLens
+# Gitlas
 
-GittyLens indexes a public GitHub repository and helps you understand it. Browse
+An atlas for Git.
+
+Gitlas indexes a public GitHub repository and helps you understand it. Browse
 its files, search the code by name or by meaning, and ask questions that are
 answered from the source itself. Every answer cites the files and lines it
 relied on, and says plainly when the code doesn't settle the question.
 
-![The GittyLens landing page, with an example answer whose numbered reference highlights the cited lines](docs/images/landing.png)
+![The Gitlas landing page, with an example answer whose numbered reference highlights the cited lines](docs/images/landing.png)
 
 ## What you can do
 
@@ -113,7 +115,7 @@ cd backend && uv run pytest
 cd frontend && npm test
 ```
 
-The backend tests run against a separate `gittylens_test` database and never
+The backend tests run against a separate `gitlas_test` database and never
 call GitHub, Voyage AI or Claude: they use fakes. CI runs lint, type checks
 and both test suites on every push.
 

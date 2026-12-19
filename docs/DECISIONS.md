@@ -59,6 +59,6 @@ Short records of the important technical decisions: what was chosen, what else w
 **Decision:** the import graph and repository insights are computed while indexing, by parsing imports (Python `ast`, a regular expression for JavaScript/TypeScript) and reading manifests (`package.json`, `pyproject.toml`, `requirements.txt`). The model is used only for the written repository guide and answers.
 **Why:** a graph built from real imports is exact, costs nothing per view and can't hallucinate an edge. The guide then cites these facts instead of guessing them.
 
-## 14. Renamed from RepoLens to GittyLens
-**Decision:** the project, its code, docs and repository are called GittyLens (identifiers: `gittylens`).
-**Why:** repolens.live is a live product with the name RepoLens that does something similar. GittyLens keeps the idea of a lens over a Git repository. For a few hours the project was called ReadTheRepo, which was dropped as too plain.
+## 14. Renamed from RepoLens to Gitlas
+**Decision:** the project, its code, docs and repository are called Gitlas (identifiers: `gitlas`), with the tagline "An atlas for Git".
+**Why:** repolens.live is a live product with the name RepoLens that does something similar. Gitlas joins Git and atlas: a map of a repository that you can browse, search and ask about. Before settling on Gitlas, the project was briefly called ReadTheRepo (dropped as too plain) and then GittyLens.

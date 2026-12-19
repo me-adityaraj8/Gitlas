@@ -1,6 +1,6 @@
 # Evaluation
 
-How well does GittyLens find the code that answers a question? This page explains
+How well does Gitlas find the code that answers a question? This page explains
 how that is measured and records the results of real runs. Nothing here is
 estimated: every number comes from a run of `app/evaluation.py`, and its raw
 output is saved in `backend/eval/results/`.
@@ -117,7 +117,7 @@ Rank of the first relevant file for each question (keyword search):
 ## Limitations
 
 - 26 questions about one JavaScript repository, written by the developer of
-  GittyLens. It is a regression check, not a benchmark.
+  Gitlas. It is a regression check, not a benchmark.
 - Relevance is judged per file: any relevant file counts as a hit, even if the
   answer is in one function of a long file.
 - Latency is measured on one laptop. It doesn't include network time between

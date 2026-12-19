@@ -1,6 +1,6 @@
 # API documentation
 
-The GittyLens API is JSON over HTTP, served by FastAPI. Every path starts with
+The Gitlas API is JSON over HTTP, served by FastAPI. Every path starts with
 `/api`. While the server runs, FastAPI also serves interactive docs generated
 from the code at `/docs` (try requests in the browser) and the raw OpenAPI
 schema at `/openapi.json`.

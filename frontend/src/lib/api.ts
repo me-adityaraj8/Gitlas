@@ -7,7 +7,8 @@
  * - The session token is sent as `Authorization: Bearer <token>`.
  */
 
-const API_URL = import.meta.env.VITE_API_URL ?? ''
+// Without a trailing slash, so `${API_URL}/api/...` never has a double slash.
+const API_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '')
 const TOKEN_KEY = 'repolens.token'
 
 export class ApiError extends Error {

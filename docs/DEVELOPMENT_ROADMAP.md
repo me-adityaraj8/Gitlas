@@ -80,6 +80,8 @@ Each phase leaves the application runnable. A phase is done when its checklist i
 - [x] One compressed request per wiki, with an ETag; none when changing pages
 - [x] Mermaid diagrams, loaded only when a wiki has one
 - [x] Landing page: open a wiki from a GitHub link, and recently written wikis
-- [ ] A wiki written by a real model (needs a model key)
+- [x] A wiki written by a real model (expressjs/express, with Gemini's free tier) and checked against the code
+- [x] Writing again fills in only the missing pages
+- [ ] README screenshot of a complete real wiki
 
 Ideas taken from studying similar products are listed, with reasons, in [PRODUCT_RESEARCH.md](PRODUCT_RESEARCH.md).

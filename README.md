@@ -107,8 +107,10 @@ rest, edit `backend/.env`:
   ([Google AI Studio](https://aistudio.google.com/apikey)) and `GROQ_API_KEY`
   ([GroqCloud](https://console.groq.com/keys)) have free tiers; on a free tier
   the provider may use what Gitlas sends (public code and your questions) to
-  improve its products. For Claude, sign in with `ant auth login` (a Claude
-  Console account; no key to copy) or set `ANTHROPIC_API_KEY`.
+  improve its products. Free tiers are small: Gemini's allowed 20 requests a
+  day for the default model on 21 December 2026, and a wiki takes one request
+  per page plus one for its outline. For Claude, sign in with `ant auth login`
+  (a Claude Console account; no key to copy) or set `ANTHROPIC_API_KEY`.
 - **Semantic and hybrid search.** Set `VOYAGE_API_KEY` from
   [Voyage AI](https://dash.voyageai.com), then re-index.
 - **Higher GitHub limits** (optional). Set `GITHUB_TOKEN` to a fine-grained

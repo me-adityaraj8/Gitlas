@@ -93,15 +93,29 @@ The first view is fast because it is pre-rendered and cached. Moving between pag
 
 ### Measured in Gitlas
 
-Measured on 19 December 2026 on the development machine, with the production build (`vite preview`) and the API running locally. No AI model key is set on that machine, so a test wiki for expressjs/express (5 pages: 4 written and 1 marked as failed) was added to the local database by a script to test the interface, and deleted afterwards. Its text was written for the test, not by a model.
+Measured on 21 December 2026 on the development machine, with a real wiki of expressjs/express (commit 43fca52) written by `gemini-3.8-flash` on Gemini's free tier.
+
+**Writing.** The wiki was written twice, the second time with a corrected prompt: the first had told the model to mention gaps in its sources, so one page talked about "the provided sources".
+
+| Measure | First run | Second run |
+|---|---|---|
+| Pages written | 8 of 8 | 7 of 9; the last two hit the free tier's limit of 20 requests a day |
+| Time | 147 s | 172 s |
+| Tokens | 51,390 in, 11,548 out | 46,143 in, 10,647 out |
+| Citations that point at indexed files and valid lines | 79 of 79 | 75 of 75 |
+| Diagrams that drew | 8 of 8 | 7 of 8; an invalid class diagram was shown as its source |
+
+Valid line numbers don't prove that the lines support the claim, so we also read several pages beside the code they cite. The claims we spot-checked held, apart from one imprecise step in a diagram. Some citations were weaker than they could be: in the second wiki, 31 of 75 point at tests and 6 at the changelog, where the code itself would often be the better source.
+
+**Reading.** The second wiki, with the production build (`vite preview`) and the API running locally.
 
 | Measure | Result |
 |---|---|
-| Wiki response size | 6,958 bytes, or 2,370 bytes with gzip (34%) |
-| API time to first byte, 20 runs | median 5.8 ms (`200`), 4.5 ms (`304` with `If-None-Match`, empty body) |
-| Requests made while changing page | 0 in 15 page changes |
-| Click to the new page in the DOM | median 10 ms over those 15 changes (3.7 to 65.8 ms); an earlier run of 10 had a median of about 13 ms |
+| Wiki response size | 49,581 bytes, or 15,670 bytes with gzip (32%) |
+| API time to first byte, 20 runs | median 6.8 ms (`200`), 3.7 ms (`304` with `If-None-Match`, empty body) |
+| API requests made while changing page | 0 in 15 page changes |
+| Click to the new page in the DOM | median 12.9 ms over those 15 changes (8.3 to 41.5 ms) |
 | Main JavaScript bundle | 728 KB, 224 KB with gzip (695 KB and 213 KB before the wiki) |
-| Mermaid, first flowchart | 35 files, 193,897 bytes transferred (471,308 decoded) |
+| Mermaid, first flowchart (measured 19 December) | 35 files, 193,897 bytes transferred (471,308 decoded) |
 
-The page-change times were taken in the desktop app's built-in browser, which slowed its own frame rate while it wasn't in front, so the time to the next painted frame isn't reported. The click-to-DOM time doesn't depend on frames. These numbers are local, so they aren't comparable with DeepWiki's first-view numbers over the internet; those can be measured once Gitlas is deployed.
+The first class diagram loaded 9 more Mermaid files; later diagrams loaded none. The page-change times were taken in the desktop app's built-in browser, which slows its frame rate while it isn't in front, so the time to the next painted frame isn't reported. The click-to-DOM time doesn't depend on frames. These numbers are local, so they aren't comparable with DeepWiki's first-view numbers over the internet; those can be measured once Gitlas is deployed.

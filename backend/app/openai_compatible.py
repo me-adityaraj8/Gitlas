@@ -30,6 +30,8 @@ MAX_WAIT_SECONDS = 30.0
 RETRY_STATUSES = {429, 500, 502, 503, 504}
 
 
+# 429 ya 5xx ke baad kitna rukna hai, yeh batata hai: server ne time bataya ho (header ya body mein)
+# toh wahi, warna 2, 4... second. Isse free tier pe retry sahi time pe hota hai.
 def retry_delay(response: httpx.Response, attempt: int) -> float:
     """Seconds to wait before retrying: the server's hint if it gave one, else 2, 4, ... s.
 
@@ -47,6 +49,8 @@ def retry_delay(response: httpx.Response, attempt: int) -> float:
 
 
 class OpenAICompatibleLLM:
+    # Gemini/Groq client ki saari settings save karta hai: URL, key, model, limits. `sleep` tests ke
+    # liye hai, taaki retry ke waqt sach mein wait na karna pade.
     def __init__(
         self,
         *,
@@ -75,6 +79,8 @@ class OpenAICompatibleLLM:
         self._client = http_client or httpx.Client(timeout=httpx.Timeout(120.0, connect=10.0))
         self._sleep = sleep  # tests pass a fake so retries don't really wait
 
+    # OpenAI jaisi request banake model ko bhejta hai aur jawab ka text aur token count nikaalta
+    # hai. Khaali ya ajeeb jawab aaye toh saaf error deta hai.
     def complete(self, system: str, messages: list[dict], max_tokens: int = 16_000) -> LLMResult:
         started = time.perf_counter()
         body: dict = {
@@ -108,6 +114,8 @@ class OpenAICompatibleLLM:
             truncated=finish_reason == "length",
         )
 
+    # Asli HTTP call yahi karta hai. Rate limit ya temporary error pe do baar retry karta hai, phir
+    # bhi na chale toh _error se samajhne layak error banata hai.
     def _post(self, body: dict) -> httpx.Response:
         for attempt in range(RETRIES + 1):
             try:
@@ -133,6 +141,8 @@ class OpenAICompatibleLLM:
             raise self._error(response)
         raise AssertionError("unreachable: the loop returns or raises")
 
+    # HTTP status ko user ke samajhne layak message mein badalta hai: galat key, model nahi mila,
+    # request badi, ya limit poori (minute wali ya din wali).
     def _error(self, response: httpx.Response) -> LLMError:
         status = response.status_code
         logger.warning("%s answered %s: %.500s", self.label, status, response.text)

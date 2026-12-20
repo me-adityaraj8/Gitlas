@@ -24,6 +24,8 @@ logging.basicConfig(
 logger = logging.getLogger("gitlas")
 
 
+# Server start hote waqt ek baar chalta hai. Pichhle process mein beech mein ruke indexing jobs aur
+# wikis ko "failed" mark karta hai, warna woh hamesha "chal raha hai" dikhte.
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     """Runs once at startup: jobs that a previous process left half-done are marked failed."""
@@ -46,6 +48,8 @@ app = FastAPI(title="Gitlas API", version="0.1.0", lifespan=lifespan)
 _requests = RateLimiter(limit=300, window_seconds=60)
 
 
+# Har /api request pe IP ke hisaab se limit lagata hai (1 minute mein 300). Isse koi ek client
+# server ko spam karke sabke liye slow nahi kar sakta.
 @app.middleware("http")
 async def limit_requests(request: Request, call_next):
     path = request.url.path
@@ -60,6 +64,8 @@ async def limit_requests(request: Request, call_next):
     return await call_next(request)
 
 
+# Har request ka method, path, status aur time log karta hai, aur koi crash ho toh user ko saaf 500
+# message deta hai. Debugging mein sabse pehle yahi logs kaam aate hain.
 @app.middleware("http")
 async def log_requests(request: Request, call_next):
     """Log every request with its status and duration, and turn crashes into a clean 500."""

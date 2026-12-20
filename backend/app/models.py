@@ -20,6 +20,8 @@ from app.db import Base
 EMBEDDING_DIMENSIONS = 1024
 
 
+# Har table ke `created_at` column ke liye chhota helper. Time database khud daalta hai
+# (server_default), isliye har model mein yahi line baar baar nahi likhni padti.
 def _created_at() -> Mapped[datetime]:
     return mapped_column(DateTime(timezone=True), server_default=func.now())
 
@@ -88,6 +90,8 @@ class Repository(Base):
     insights: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     notes: Mapped[str] = mapped_column(Text, default="", server_default="")
 
+    # Repo ka "owner/name" wala naam deta hai, jaise "expressjs/express". Logs, prompts aur UI sab
+    # jagah yahi naam dikhta hai.
     @property
     def full_name(self) -> str:
         return f"{self.owner}/{self.name}"

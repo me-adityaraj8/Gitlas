@@ -32,6 +32,8 @@ LLMDep = Annotated[LLM | None, Depends(get_llm)]
 EmbedderDep = Annotated[Embedder | None, Depends(get_embedder)]
 
 
+# Model ki key na ho toh 503 aur saaf message deta hai ki assistant kyun band hai. Har AI wala route
+# model use karne se pehle yahi check karta hai.
 def require_llm(llm: LLM | None) -> LLM:
     if llm is None:
         raise HTTPException(
@@ -42,6 +44,8 @@ def require_llm(llm: LLM | None) -> LLM:
     return llm
 
 
+# Repo ki indexing abhi poori nahi hui toh 409 deta hai, kyunki adhoore index pe sawaal ka jawab
+# galat hota.
 def require_ready(repo: Repository) -> None:
     if repo.status != "ready":
         raise HTTPException(
@@ -50,6 +54,8 @@ def require_ready(repo: Repository) -> None:
         )
 
 
+# Conversation laata hai aur check karta hai ki isi user ki hai. Kisi aur ki ho toh bhi "not found"
+# bolta hai, taaki doosre users ka data na dikhe.
 def _owned_conversation(db: Session, user: User, conversation_id: int) -> Conversation:
     conversation = db.get(Conversation, conversation_id)
     if conversation is None or conversation.user_id != user.id:
@@ -57,6 +63,7 @@ def _owned_conversation(db: Session, user: User, conversation_id: int) -> Conver
     return conversation
 
 
+# Ek conversation ke saare messages purane se naye order mein laata hai.
 def _messages(db: Session, conversation_id: int) -> list[Message]:
     return list(
         db.scalars(
@@ -65,6 +72,9 @@ def _messages(db: Session, conversation_id: int) -> list[Message]:
     )
 
 
+# Ek sawaal ka poora kaam: pichhle messages ke saath answer_question chalata hai, sawaal aur jawab
+# dono DB mein save karta hai, aur tokens/time log karta hai. Model fail ho toh 502 aur kuch save
+# nahi hota.
 def _ask(
     db: Session,
     conversation: Conversation,
@@ -113,6 +123,8 @@ def _ask(
     )
 
 
+# POST /api/conversations: nayi conversation banata hai. Saath mein sawaal ho toh limits check karke
+# turant jawab bhi deta hai; title sawaal ke pehle 80 characters se banta hai.
 @router.post("", status_code=status.HTTP_201_CREATED)
 def create_conversation(
     body: ConversationIn,
@@ -140,6 +152,8 @@ def create_conversation(
     )
 
 
+# GET /api/conversations: user ki conversations, haal mein update hui pehle. repository_id do toh
+# sirf us repo ki.
 @router.get("", response_model=list[ConversationSummaryOut])
 def list_conversations(
     db: DbSession,
@@ -152,6 +166,7 @@ def list_conversations(
     return list(db.scalars(query.order_by(Conversation.updated_at.desc()).limit(200)))
 
 
+# GET /api/conversations/{id}: ek conversation aur uske saare messages, sirf apne user ke liye.
 @router.get("/{conversation_id}", response_model=ConversationOut)
 def get_conversation(conversation_id: int, db: DbSession, user: CurrentUser) -> ConversationOut:
     conversation = _owned_conversation(db, user, conversation_id)
@@ -161,6 +176,8 @@ def get_conversation(conversation_id: int, db: DbSession, user: CurrentUser) -> 
     )
 
 
+# POST /api/conversations/{id}/messages: purani conversation mein follow-up sawaal. Model, repo
+# ready hai ya nahi, aur daily limit check karke _ask chalata hai.
 @router.post("/{conversation_id}/messages", response_model=ExchangeOut)
 def ask(
     conversation_id: int,
@@ -180,6 +197,7 @@ def ask(
     return _ask(db, conversation, repo, body.question, llm, embedder)
 
 
+# DELETE /api/conversations/{id}: conversation aur uske messages mita deta hai (sirf apni).
 @router.delete("/{conversation_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_conversation(conversation_id: int, db: DbSession, user: CurrentUser) -> Response:
     db.delete(_owned_conversation(db, user, conversation_id))

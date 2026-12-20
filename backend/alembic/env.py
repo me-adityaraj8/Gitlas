@@ -20,6 +20,8 @@ if config.config_file_name is not None:
 target_metadata = Base.metadata
 
 
+# Database ko chhuye bina migrations ka SQL print karta hai (`alembic upgrade head --sql`), taaki
+# dekh sako ki kya chalega.
 def run_migrations_offline() -> None:
     """Print the SQL instead of running it (`alembic upgrade head --sql`)."""
     context.configure(
@@ -32,6 +34,8 @@ def run_migrations_offline() -> None:
         context.run_migrations()
 
 
+# Asli database se connect karke migrations chalata hai. URL app ki settings se aata hai, taaki
+# migrations hamesha usi DB pe chalein jo app use karta hai.
 def run_migrations_online() -> None:
     engine = create_engine(settings.database_url, poolclass=pool.NullPool)
     with engine.connect() as connection:

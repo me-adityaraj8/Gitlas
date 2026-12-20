@@ -42,6 +42,9 @@ class RepositoryGone(Exception):
     """The repository was deleted while it was being indexed."""
 
 
+# Indexing job ka entry point, jo repo add hone ke baad background mein chalta hai. Kabhi exception
+# bahar nahi phenkta: har failure repo ki row pe "failed" aur saaf message ke saath likh deta hai,
+# taaki frontend dikha sake.
 def index_repository(
     repository_id: int, github: GitHubClient, embedder: Embedder | None = None
 ) -> None:
@@ -60,6 +63,7 @@ def index_repository(
             github.close()
 
 
+# Adhoore kaam ko rollback karke repo ko "failed" mark karta hai aur error message save karta hai.
 def _fail(db: Session, repository_id: int, message: str) -> None:
     db.rollback()
     db.execute(
@@ -70,6 +74,8 @@ def _fail(db: Session, repository_id: int, message: str) -> None:
     db.commit()
 
 
+# Repo ki row DB se dobara laata hai. Agar indexing ke beech user ne repo delete kar diya ho toh
+# RepositoryGone uthata hai, taaki job chupchaap ruk jaaye.
 def _load(db: Session, repository_id: int) -> Repository:
     repo = db.get(Repository, repository_id)
     if repo is None:
@@ -77,6 +83,8 @@ def _load(db: Session, repository_id: int) -> Repository:
     return repo
 
 
+# Repo ka current stage (fetching, downloading...) aur kuch aur values save karta hai. Frontend yahi
+# row poll karke progress bar dikhata hai.
 def _set_stage(db: Session, repository_id: int, stage: str, **values) -> Repository:
     repo = _load(db, repository_id)
     repo.stage = stage
@@ -86,6 +94,9 @@ def _set_stage(db: Session, repository_id: int, stage: str, **values) -> Reposit
     return repo
 
 
+# Indexing ke saare steps ek ke baad ek: GitHub se file list, kaunsi files rakhni hain, tarball
+# download, decode + secrets hatao + chunks banao, aur aakhir mein embeddings. Poori pipeline
+# samajhni ho toh yahi function padho.
 def _run(db: Session, repository_id: int, github: GitHubClient, embedder: Embedder | None):
     repo = _set_stage(db, repository_id, "fetching", status="indexing", error=None, warning=None)
     ref = RepoRef(repo.owner, repo.name)
@@ -236,6 +247,8 @@ def _run(db: Session, repository_id: int, github: GitHubClient, embedder: Embedd
     )
 
 
+# Jin chunks ka vector abhi nahi bana, unke batches banake Voyage se embeddings laata hai aur DB
+# mein ek saath update karta hai. Semantic search inhi vectors pe chalta hai.
 def _embed_chunks(db: Session, repository_id: int, embedder: Embedder) -> None:
     rows = db.execute(
         select(Chunk.id, Chunk.path, Chunk.symbol, Chunk.content)
@@ -258,6 +271,8 @@ def _embed_chunks(db: Session, repository_id: int, embedder: Embedder) -> None:
         db.commit()
 
 
+# Server start pe chalta hai: jo indexing jobs pichhle process ke band hone se adhoore reh gaye,
+# unhe "failed" mark karta hai, taaki user re-index kar sake.
 def recover_interrupted_jobs(db: Session) -> int:
     """Mark jobs left running by a previous server process as failed (run at startup)."""
     result = db.execute(

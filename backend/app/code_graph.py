@@ -24,6 +24,8 @@ class FileImports:
 class PathIndex:
     """Lookups over all file paths in a repository, built once per indexing run."""
 
+    # Repo ke saare paths se lookup tables banata hai (Python module naam se file, aur Python
+    # folders). Indexing mein ek baar banta hai, phir har file ke imports jaldi resolve hote hain.
     def __init__(self, paths: set[str]) -> None:
         self.paths = paths
         # Python module name -> files that could be it, e.g. "app.config" ->
@@ -47,6 +49,8 @@ class PathIndex:
                     self.python_modules.setdefault(name, []).append(path)
 
 
+# Ek file ke imports nikaalta hai aur unhe do hisson mein baantta hai: repo ki apni files aur bahar
+# ke packages. Architecture view aur "most imported files" isi data se bante hain.
 def extract_imports(path: str, text: str, language: str, index: PathIndex) -> FileImports:
     if language == "python":
         found = _python_imports(path, text, index)
@@ -61,6 +65,8 @@ def extract_imports(path: str, text: str, language: str, index: PathIndex) -> Fi
 # ---------------------------------------------------------------- Python
 
 
+# Python file ko `ast` se parse karke saare import aur from-import dhoondhta hai, relative imports
+# (from . import x) bhi. Code run nahi hota, sirf padha jaata hai.
 def _python_imports(path: str, text: str, index: PathIndex) -> FileImports:
     try:
         with warnings.catch_warnings():
@@ -102,6 +108,8 @@ def _python_imports(path: str, text: str, index: PathIndex) -> FileImports:
     return result
 
 
+# Ek import kiye gaye module ko repo ki file se match karne ki koshish karta hai. Standard library
+# ho toh chhod deta hai, file na mile toh use bahar ka package maanta hai.
 def _add_python_module(result: FileImports, module: str, path: str, index: PathIndex) -> None:
     top = module.split(".")[0]
     if top in sys.stdlib_module_names:
@@ -117,6 +125,8 @@ def _add_python_module(result: FileImports, module: str, path: str, index: PathI
         result.packages.append(top)
 
 
+# Ek module naam ke liye sahi file chunta hai, kyunki same naam ki kai files ho sakti hain. Import
+# root (repo root, importer ka folder, ya src/) dekh ke sabse paas wali file jeetti hai.
 def _resolve_python(module: str, importer: str, index: PathIndex) -> str | None:
     """Pick the file for `module` whose import root makes sense for `importer`.
 
@@ -157,6 +167,8 @@ _NODE_BUILTINS = {
 }  # fmt: skip
 
 
+# JS/TS file mein import, require aur dynamic import() ke paths regex se dhoondhta hai. "./" wale
+# paths repo ki file se jodta hai, baaki ko npm package maanta hai.
 def _js_imports(path: str, text: str, index: PathIndex) -> FileImports:
     result = FileImports()
     specifiers = {match for pattern in _JS_SPECIFIERS for match in pattern.findall(text)}
@@ -179,6 +191,8 @@ def _js_imports(path: str, text: str, index: PathIndex) -> FileImports:
     return result
 
 
+# "./utils" jaise path ke liye asli file dhoondhta hai: .ts, .js, index.ts waghera try karke, jaise
+# Node aur bundlers karte hain.
 def _resolve_js(base: str, index: PathIndex) -> str | None:
     candidates = [base] + [base + extension for extension in _JS_EXTENSIONS]
     candidates += [f"{base}/index{extension}" for extension in _JS_EXTENSIONS]
@@ -189,6 +203,8 @@ def _resolve_js(base: str, index: PathIndex) -> str | None:
     return _first_existing(index, candidates)
 
 
+# "@/components/X" jaise alias ko resolve karta hai: importer ke folder se upar jaate hue src/ ya us
+# folder mein file dhoondhta hai.
 def _resolve_js_alias(importer: str, rest: str, index: PathIndex) -> str | None:
     folder = posixpath.dirname(importer)
     while True:
@@ -201,6 +217,8 @@ def _resolve_js_alias(importer: str, rest: str, index: PathIndex) -> str | None:
         folder = posixpath.dirname(folder)
 
 
+# Import path se npm package ka naam nikaalta hai ("@scope/pkg/x" se "@scope/pkg"). Node ke built-in
+# modules (fs, path...) ko package nahi ginta.
 def _package_name(specifier: str) -> str | None:
     if specifier.startswith("node:") or not specifier:
         return None
@@ -211,6 +229,7 @@ def _package_name(specifier: str) -> str | None:
     return name
 
 
+# Candidate paths mein se pehla wahi deta hai jo repo mein sach mein maujood hai.
 def _first_existing(index: PathIndex, candidates: list[str]) -> str | None:
     for candidate in candidates:
         if candidate in index.paths:
@@ -221,6 +240,8 @@ def _first_existing(index: PathIndex, candidates: list[str]) -> str | None:
 # ---------------------------------------------------------------- summaries
 
 
+# Architecture page ke facts banata hai: sabse zyada import hone wali files, kaunsa folder kis
+# folder ko use karta hai, aur kaunse packages kitni files mein hain.
 def graph_summary(imports_by_file: dict[str, list[str]], packages_by_file: dict[str, list[str]]):
     """Facts for the Architecture view, computed from the stored imports."""
     # Test helpers are imported by every test; leave them out of "most imported".
@@ -253,6 +274,8 @@ def graph_summary(imports_by_file: dict[str, list[str]], packages_by_file: dict[
     }
 
 
+# Path dekh ke batata hai ki file test hai ya nahi. Tests ko "most imported" aur wiki sources se
+# alag rakhne mein kaam aata hai.
 def is_test_path(path: str) -> bool:
     name = path.rsplit("/", 1)[-1]
     folders = path.split("/")[:-1]
@@ -263,6 +286,8 @@ def is_test_path(path: str) -> bool:
     )
 
 
+# Batata hai ki file examples, demos ya docs folder mein hai, taaki unhe asli project code se alag
+# treat kar sakein.
 def is_example_path(path: str) -> bool:
     folders = path.split("/")[:-1]
     return any(
@@ -271,11 +296,15 @@ def is_example_path(path: str) -> bool:
     )
 
 
+# File ka folder deta hai, utni depth tak jitni grouping chahiye. Folder-to-folder links isi se
+# bante hain.
 def folder_of(path: str, depth: int) -> str:
     parts = path.split("/")[:-1]
     return "/".join(parts[:depth]) if parts else "(root)"
 
 
+# Decide karta hai ki folders ko top level pe group karein ya ek level neeche. Jab ek hi folder
+# (jaise src) mein zyada files hon, toh ek level neeche jaana zyada kaam ka hai.
 def folder_depth(paths: list[str]) -> int:
     """Group by top-level folders, or one level deeper when one folder holds most files."""
     if not paths:

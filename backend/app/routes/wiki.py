@@ -44,6 +44,8 @@ Owner = Annotated[str, Path(pattern=r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$")]
 Name = Annotated[str, Path(pattern=r"^[A-Za-z0-9._-]{1,100}$")]
 
 
+# Wiki aur uske pages (position ke order mein) ko API response mein badalta hai, aur batata hai ki
+# wiki purane commit ki hai (outdated) ya nahi.
 def wiki_out(db: Session, wiki: Wiki, repo: Repository) -> WikiOut:
     pages = db.scalars(
         select(WikiPage).where(WikiPage.wiki_id == wiki.id).order_by(WikiPage.position)
@@ -64,6 +66,8 @@ def wiki_out(db: Session, wiki: Wiki, repo: Repository) -> WikiOut:
     )
 
 
+# GET /api/repositories/{id}/wiki: apne repo ki wiki, kisi bhi status mein. Wiki likhte waqt Wiki
+# tab isi ko poll karke pages bharte dikhata hai.
 @router.get("/repositories/{repository_id}/wiki", response_model=WikiOut)
 def get_wiki(repository_id: int, db: DbSession, user: CurrentUser) -> WikiOut:
     repo = get_owned_repository(db, user, repository_id)
@@ -73,6 +77,9 @@ def get_wiki(repository_id: int, db: DbSession, user: CurrentUser) -> WikiOut:
     return wiki_out(db, wiki, repo)
 
 
+# POST /api/repositories/{id}/wiki: wiki background mein likhna shuru karta hai. Pehle se likhi ja
+# rahi ho ya isi commit pe poori ho toh 409; kuch pages fail hue hon toh sirf woh dobara likhe jaate
+# hain.
 @router.post(
     "/repositories/{repository_id}/wiki",
     response_model=WikiOut,
@@ -110,6 +117,8 @@ def create_wiki(
     return wiki_out(db, wiki, repo)
 
 
+# GET /api/wikis: haal hi mein bani public wikis, naye pehle. Ek repo kai users ne add kiya ho toh
+# bhi ek hi baar dikhti hai. Landing page ki list isi se aati hai.
 @router.get("/wikis", response_model=list[WikiSummaryOut])
 def list_wikis(
     db: DbSession, limit: Annotated[int, Query(ge=1, le=50)] = 12
@@ -147,6 +156,9 @@ def list_wikis(
     return out[:limit]
 
 
+# GET /api/wikis/{owner}/{name}: bina sign in kisi repo ki wiki. Poori wiki ek response mein aati
+# hai, ETag ke saath, taaki browser ke paas same copy ho toh khaali 304 mile. Isi se wiki itni tez
+# khulti hai.
 @router.get("/wikis/{owner}/{name}", response_model=WikiOut)
 def get_public_wiki(
     owner: Owner, name: Name, request: Request, response: Response, db: DbSession

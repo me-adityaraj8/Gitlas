@@ -16,6 +16,8 @@ _all_limiters: list["RateLimiter"] = []
 
 
 class RateLimiter:
+    # Limiter banata hai: window ke andar kitni requests allowed hain. Har key ke hits ek deque mein
+    # rakhta hai, aur khud ko ek list mein jodta hai taaki tests saare limiters reset kar sakein.
     def __init__(self, limit: int, window_seconds: float) -> None:
         self.limit = limit
         self.window_seconds = window_seconds
@@ -23,6 +25,8 @@ class RateLimiter:
         self._lock = Lock()
         _all_limiters.append(self)
 
+    # Sliding window ka main logic: window se purane hits hatao, phir dekho limit poori hui ya nahi.
+    # Lock isliye hai kyunki kai threads ek saath requests handle karte hain.
     def allow(self, key: str) -> bool:
         """Record a hit for `key`; return False if the key is over its limit."""
         now = time.monotonic()
@@ -35,17 +39,21 @@ class RateLimiter:
             hits.append(now)
             return True
 
+    # Is limiter ke saare hits mita deta hai, jaise abhi tak koi request aayi hi na ho.
     def reset(self) -> None:
         with self._lock:
             self._hits.clear()
 
 
+# Tests ke liye: har test se pehle saare limiters khaali karta hai, taaki ek test ki requests agle
+# test ki limit na kha jaayein.
 def reset_all_limiters() -> None:
     """Used by tests so one test's requests don't count against the next."""
     for limiter in _all_limiters:
         limiter.reset()
 
 
+# Request kis IP se aayi, woh batata hai. Rate limiting isi IP ko key banake requests ginta hai.
 def client_ip(request: Request) -> str:
     # Behind Render's proxy, uvicorn --proxy-headers puts the real client IP here.
     return request.client.host if request.client else "unknown"

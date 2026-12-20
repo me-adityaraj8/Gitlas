@@ -21,12 +21,16 @@ logger = logging.getLogger("gitlas.assistant")
 router = APIRouter(tags=["guide"])
 
 
+# DB ke guide ko API response mein badalta hai aur batata hai ki guide purane commit ki hai
+# (outdated) ya nahi.
 def _guide_out(guide: RepoGuide, repo: Repository) -> GuideOut:
     out = GuideOut.model_validate(guide)
     out.outdated = guide.commit_sha != repo.commit_sha
     return out
 
 
+# GET /api/repositories/{id}/guide: repo ka saved onboarding guide lautata hai; abhi tak bana nahi
+# toh 404.
 @router.get("/repositories/{repository_id}/guide", response_model=GuideOut)
 def get_guide(repository_id: int, db: DbSession, user: CurrentUser) -> GuideOut:
     repo = get_owned_repository(db, user, repository_id)
@@ -36,6 +40,8 @@ def get_guide(repository_id: int, db: DbSession, user: CurrentUser) -> GuideOut:
     return _guide_out(guide, repo)
 
 
+# POST /api/repositories/{id}/guide: model se naya guide likhwata hai. Guide aaj hi isi commit pe
+# bana ho toh 409 (bekaar model call nahi), aur daily question limit bhi check karta hai.
 @router.post("/repositories/{repository_id}/guide", response_model=GuideOut)
 def create_guide(
     repository_id: int,
@@ -89,11 +95,15 @@ def create_guide(
     return _guide_out(guide, repo)
 
 
+# GET /api/repositories/{id}/suggestions: assistant ke liye repo ke structure se bane shuruaati
+# sawaal deta hai.
 @router.get("/repositories/{repository_id}/suggestions", response_model=list[str])
 def get_suggestions(repository_id: int, db: DbSession, user: CurrentUser) -> list[str]:
     return starter_questions(get_owned_repository(db, user, repository_id))
 
 
+# GET /api/usage: user ne aaj kitne sawaal pooche, kitne bache, aur kitne repos hain, yeh batata
+# hai. Dashboard pe limits dikhane ke liye.
 @router.get("/usage", response_model=UsageOut)
 def get_usage(db: DbSession, user: CurrentUser) -> UsageOut:
     used = questions_today(db, user)

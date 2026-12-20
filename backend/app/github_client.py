@@ -35,6 +35,7 @@ class RepoRef:
     owner: str
     name: str
 
+    # "owner/name" format mein repo ka naam deta hai, jaise "expressjs/express".
     @property
     def full_name(self) -> str:
         return f"{self.owner}/{self.name}"
@@ -53,12 +54,16 @@ class InvalidRepoUrl(ValueError):
 class GitHubError(Exception):
     """GitHub refused or failed. `status_code` is what our API should answer with."""
 
+    # GitHub ki error ke saath HTTP status bhi rakhta hai, taaki route wahi status (404, 429...)
+    # user ko bhej sake.
     def __init__(self, message: str, status_code: int = 502) -> None:
         super().__init__(message)
         self.message = message
         self.status_code = status_code
 
 
+# User ke likhe URL ya "owner/repo" se owner aur naam nikaalta aur validate karta hai. Security: hum
+# user ka URL kabhi fetch nahi karte, sirf yeh do values lete hain aur GitHub URL khud banate hain.
 def parse_repo_url(value: str) -> RepoRef:
     """Read the owner and name from a GitHub URL or from the "owner/repo" shorthand."""
     text = value.strip()
@@ -90,6 +95,8 @@ def parse_repo_url(value: str) -> RepoRef:
 
 
 class GitHubClient:
+    # GitHub API ke liye HTTP client banata hai. Token sirf api.github.com ki requests mein jaata
+    # hai; tests `transport` deke network ko fake kar dete hain.
     def __init__(self, token: str | None = None, transport: httpx.BaseTransport | None = None):
         # The token goes only to api.github.com requests (see _request), never to the
         # download host.
@@ -102,11 +109,14 @@ class GitHubClient:
             transport=transport,
         )
 
+    # HTTP client ke khule connections band karta hai.
     def close(self) -> None:
         self._http.close()
 
     # ---------------------------------------------------------------- requests
 
+    # Har GitHub API call isi se hoti hai: zaroori headers aur token lagata hai, aur galat status
+    # aane par _error_for se samajhne layak error banata hai.
     def _request(self, path: str, expected: tuple[int, ...] = (200,), **kwargs) -> httpx.Response:
         headers = {
             "Accept": "application/vnd.github+json",
@@ -121,6 +131,8 @@ class GitHubClient:
             raise _error_for(response)
         return response
 
+    # Repo ki details laata hai (default branch, stars, description). Private repo ho toh "not
+    # found" jaisa hi jawab deta hai, kyunki Gitlas sirf public repos index karta hai.
     def get_repo(self, ref: RepoRef) -> dict:
         data = self._request(f"/repos/{ref.owner}/{ref.name}").json()
         # A server token might be able to see private repositories. Gitlas only
@@ -129,14 +141,20 @@ class GitHubClient:
             raise _not_found()
         return data
 
+    # Repo mein kaunsi language kitni hai (bytes mein), woh laata hai. Overview page ka language bar
+    # isi se banta hai.
     def get_languages(self, ref: RepoRef) -> dict[str, int]:
         return self._request(f"/repos/{ref.owner}/{ref.name}/languages").json()
 
+    # Branch abhi kis commit pe hai, uska SHA deta hai. Indexing hamesha ek fixed commit ki hoti
+    # hai, taaki citations ki line numbers badal na jaayein.
     def get_branch_head(self, ref: RepoRef, branch: str) -> str:
         """The commit SHA the branch currently points to."""
         data = self._request(f"/repos/{ref.owner}/{ref.name}/branches/{quote(branch, safe='/')}")
         return data.json()["commit"]["sha"]
 
+    # Us commit ki saari files ki list (path aur size) ek hi call mein laata hai. Isi list se decide
+    # hota hai ki kaunsi files index hongi.
     def get_tree(self, ref: RepoRef, commit_sha: str) -> tuple[list[TreeEntry], bool]:
         """All regular files at a commit, and whether GitHub truncated the list (huge repos)."""
         data = self._request(
@@ -150,6 +168,8 @@ class GitHubClient:
         ]
         return entries, bool(data.get("truncated"))
 
+    # Poora repo ek .tar.gz download mein laata hai, aur size limit cross ho toh beech mein hi rok
+    # deta hai. Har file alag se laane se yeh bahut tez hai aur GitHub ki limit bhi kam khata hai.
     def download_tarball(self, ref: RepoRef, commit_sha: str, max_bytes: int) -> bytes:
         """Download the snapshot at `commit_sha` as a .tar.gz, refusing anything over max_bytes."""
         redirect = self._request(
@@ -183,6 +203,8 @@ class GitHubClient:
         return bytes(received)
 
 
+# GitHub ke error status ko aise message mein badalta hai jis pe user kuch kar sake: rate limit kab
+# reset hogi, repo nahi mila, repo khaali hai, waghera.
 def _error_for(response: httpx.Response) -> GitHubError:
     """Translate a GitHub error response into a message a user can act on."""
     status = response.status_code
@@ -214,12 +236,16 @@ def _error_for(response: httpx.Response) -> GitHubError:
     return GitHubError(f"GitHub returned an unexpected error ({status}). Try again later.", 502)
 
 
+# "Repo nahi mila" wali error ek jagah banata hai, taaki private aur na-maujood repo ka jawab bilkul
+# ek jaisa rahe.
 def _not_found() -> GitHubError:
     return GitHubError(
         "Repository not found. Check the URL; private repositories aren't supported.", 404
     )
 
 
+# Download hui tarball se sirf chahiye wali files memory mein padhta hai. Disk pe kuch extract nahi
+# hota, kuch run nahi hota, aur links skip hote hain, isliye yeh safe hai.
 def read_tarball(data: bytes, wanted: set[str], max_file_bytes: int) -> dict[str, bytes]:
     """Read the `wanted` files out of a GitHub tarball, in memory.
 

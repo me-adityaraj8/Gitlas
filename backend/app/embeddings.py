@@ -32,10 +32,14 @@ class Embedder(Protocol):
 
     model: str
 
+    # Interface: jis class mein yeh method ho woh text ko vectors mein badal sakti hai. Isi wajah se
+    # tests asli Voyage ki jagah fake embedder use kar paate hain.
     def embed(self, texts: list[str], input_type: str) -> list[list[float]]: ...
 
 
 class VoyageEmbedder:
+    # Voyage AI ka HTTP client banata hai, API key header ke saath. `sleep` aur `transport` tests ke
+    # liye hain, taaki na network chahiye na asli wait.
     def __init__(
         self,
         api_key: str,
@@ -53,9 +57,12 @@ class VoyageEmbedder:
             transport=transport,
         )
 
+    # HTTP client ke khule connections band karta hai jab kaam ho jaaye.
     def close(self) -> None:
         self._http.close()
 
+    # Ek request mein 1,000 tak texts ko vectors mein badalta hai. Rate limit ya server error pe
+    # rukke retry karta hai, kyunki Voyage ka free tier bahut jaldi limit pe pahunch jaata hai.
     def embed(self, texts: list[str], input_type: str) -> list[list[float]]:
         """Embed up to 1,000 texts in one request. input_type is "document" or "query"."""
         body = {
@@ -87,6 +94,8 @@ class VoyageEmbedder:
         raise EmbeddingError("Voyage AI didn't respond successfully.")  # not reached
 
 
+# Voyage ke jawab se vectors nikaal ke sahi order mein lagata hai, aur check karta hai ki ginti aur
+# size (dimensions) sahi hai. Galat shape ka vector DB mein jaata toh search bigad jaata.
 def _vectors(data: dict, expected: int) -> list[list[float]]:
     items = sorted(data.get("data", []), key=lambda item: item["index"])
     vectors = [item["embedding"] for item in items]
@@ -95,11 +104,15 @@ def _vectors(data: dict, expected: int) -> list[list[float]]:
     return vectors
 
 
+# Text ke tokens ka andaaza lagata hai (code mein lagbhag 3 characters = 1 token). Batches banane
+# mein kaam aata hai, asli ginti ki zarurat nahi.
 def estimate_tokens(text: str) -> int:
     """A rough count: code averages about 3 characters per token."""
     return len(text) // 3 + 1
 
 
+# Chunks ko aise groups mein baantta hai ki har request token budget ke andar rahe. Isse Voyage ki
+# per-minute limit kam tootti hai aur ek bada request fail nahi hota.
 def make_batches(texts: list[str], max_tokens: int) -> list[list[int]]:
     """Group text positions into requests that stay under a token budget."""
     batches: list[list[int]] = []
@@ -118,6 +131,8 @@ def make_batches(texts: list[str], max_tokens: int) -> list[list[int]]:
     return batches
 
 
+# Chunk ke code ke upar file ka path aur symbol ka naam jodta hai, phir wahi embed hota hai. Isse
+# vector ko pata rehta hai ki code kahan ka hai, aur search behtar hoti hai.
 def document_text(path: str, symbol: str | None, content: str) -> str:
     """What we embed for a chunk: its location and name help the vector carry context."""
     header = f"File: {path}" + (f"\nSymbol: {symbol}" if symbol else "")

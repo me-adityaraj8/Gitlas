@@ -15,6 +15,9 @@ from app.search import search, search_files, snippet
 router = APIRouter(prefix="/repositories", tags=["search"])
 
 
+# GET /api/repositories/{id}/search: pehle check karta hai ki repo isi user ka hai, phir search
+# chalata hai aur har result ke saath chhota snippet aur match wali lines bhejta hai. Saath mein jin
+# files ke naam match karte hain woh bhi.
 @router.get("/{repository_id}/search", response_model=SearchOut)
 def search_repository(
     repository_id: int,

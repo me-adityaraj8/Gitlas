@@ -57,16 +57,22 @@ PROVIDERS = {
 }
 
 
+# GitHub client banata hai (token ho toh uske saath, rate limit zyada milti hai). Routes ise Depends
+# se lete hain, isliye tests isko fake client se badal sakte hain.
 def get_github_client() -> GitHubClient:
     return GitHubClient(token=settings.github_token)
 
 
+# Voyage key ho toh embeddings banane wala client deta hai, warna None. None ka matlab: semantic
+# search band, baaki app chalta rahega.
 def get_embedder() -> Embedder | None:
     if not settings.voyage_api_key:
         return None
     return VoyageEmbedder(api_key=settings.voyage_api_key, model=settings.embedding_model)
 
 
+# Decide karta hai ki answers kaun sa model likhega: LLM_PROVIDER set ho toh wahi, warna Gemini,
+# Groq, Claude mein se pehla jiski key ho. None ka matlab assistant band.
 def llm_provider() -> str | None:
     """The provider that writes answers: LLM_PROVIDER when set, otherwise the first one,
     in the order Gemini, Groq, Claude, that has credentials. None turns the assistant off."""
@@ -80,6 +86,8 @@ def llm_provider() -> str | None:
     return next((name for name, ready in available.items() if ready), None)
 
 
+# Chune gaye provider ka client bana ke deta hai, model aur effort settings ke saath. Har AI feature
+# (answers, guides, wiki) isi se model leta hai, isliye unhe pata hi nahi ki kaun sa provider hai.
 def get_llm() -> LLM | None:
     name = llm_provider()
     if name is None:

@@ -146,6 +146,9 @@ class FileDecision:
     reason: str | None = None  # why a file was skipped
 
 
+# Sirf path aur size dekh ke decide karta hai ki file index karni hai ya nahi: node_modules, lock
+# files, secrets wali files, bahut badi ya anjaan type ki files skip. Isse bekaar files kabhi
+# download hi nahi hoti.
 def classify_path(path: str, size: int, max_file_bytes: int) -> FileDecision:
     parts = PurePosixPath(path).parts
     name = parts[-1]
@@ -170,6 +173,8 @@ def classify_path(path: str, size: int, max_file_bytes: int) -> FileDecision:
     return FileDecision(True, language)
 
 
+# File ke bytes ko text mein badalta hai. Binary, non-UTF-8 ya minified file ho toh None deta hai,
+# kyunki unse search ya answers mein koi madad nahi milti.
 def decode_source(data: bytes) -> str | None:
     """The file's text, or None if it is binary, not UTF-8, or looks minified."""
     if b"\x00" in data[:8192]:
@@ -207,12 +212,17 @@ _PRIVATE_KEY = re.compile(
 )
 
 
+# Code mein dikhne wali keys, tokens aur private keys ko [REDACTED] se badal deta hai, DB mein save
+# karne ya model ko bhejne se pehle. Line numbers same rehte hain, taaki citations sahi line pe hi
+# point karein.
 def redact_secrets(text: str) -> tuple[str, int]:
     """Replace likely credentials with [REDACTED]. Returns the text and how many were found.
 
     Line numbers are preserved, so citations still point at the right lines.
     """
 
+    # Private key ko hata ke utni hi khaali lines rakhta hai jitni key mein thi, taaki neeche ki
+    # line numbers na khiskein.
     def blank_key(match: re.Match[str]) -> str:
         return "[REDACTED PRIVATE KEY]" + "\n" * match.group(0).count("\n")
 

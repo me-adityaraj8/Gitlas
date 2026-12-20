@@ -15,6 +15,9 @@ from app.schemas import HealthOut
 router = APIRouter(tags=["health"])
 
 
+# GET /api/health: batata hai ki API chal raha hai, DB tak pahunch hai ya nahi, aur kaunse AI
+# features on hain. DB down ho toh 503, taaki hosting ka monitor samajh jaaye. Frontend bhi isi se
+# features dikhata/chhupata hai.
 @router.get("/health", response_model=HealthOut)
 def health(
     response: Response,

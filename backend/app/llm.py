@@ -55,11 +55,15 @@ class LLM(Protocol):
     context_chars: int
     max_parallel: int
 
+    # Yeh sirf interface hai (TypeScript interface jaisa): har model class mein yeh method hona
+    # chahiye. Isi ki wajah se Claude, Gemini aur Groq ek doosre ki jagah use ho sakte hain.
     def complete(
         self, system: str, messages: list[dict], max_tokens: int = 16_000
     ) -> LLMResult: ...
 
 
+# Check karta hai ki Claude ke liye koi login hai ya nahi: API key, token, ya `ant auth login` ka
+# saved profile. Kuch na ho toh Claude provider nahi chuna jaata.
 def credentials_available(api_key: str | None) -> bool:
     """True when the SDK has something to authenticate with: an API key, a token,
     or a profile saved by `ant auth login`."""
@@ -75,6 +79,8 @@ class ClaudeLLM:
     context_chars = 40_000  # about 13K tokens of code
     max_parallel = 4
 
+    # Anthropic SDK ka client banata hai. Key na di ho toh SDK khud token ya login profile dhoondhta
+    # hai; tests `http_client` deke network ko fake kar dete hain.
     def __init__(self, api_key: str | None, model: str, effort: str, http_client=None) -> None:
         # With no key, the SDK looks for ANTHROPIC_AUTH_TOKEN or an `ant auth login` profile.
         # `http_client` lets tests replace the network with canned responses.
@@ -85,6 +91,8 @@ class ClaudeLLM:
         self.model = model
         self.effort = effort
 
+    # Claude ko system prompt aur messages bhejke jawab laata hai. Stream use karta hai taaki lambe
+    # jawab timeout na hon, aur har SDK error ko user ke samajhne layak message mein badalta hai.
     def complete(self, system: str, messages: list[dict], max_tokens: int = 16_000) -> LLMResult:
         started = time.perf_counter()
         try:

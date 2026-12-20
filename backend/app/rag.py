@@ -65,6 +65,8 @@ class Source:
     content: str
     score: float
 
+    # Source ki woh details deta hai jo citation mein jaati hain (id, path, lines, symbol). Answer
+    # ke [S1] ko file aur line se jodne ke liye yahi save hota hai.
     def citation(self) -> dict:
         return {
             "id": self.id,
@@ -91,6 +93,8 @@ class Answer:
 # ---------------------------------------------------------------- selection
 
 
+# Search ke results mein se model ko bhejne wale sources chunta hai: best pehle, ek doosre se
+# overlap wale chunks skip, aur character budget ke andar. Phir har ek ko S1, S2... id deta hai.
 def select_sources(hits: list[Hit], k: int = TOP_K, budget: int = MAX_CONTEXT_CHARS):
     """Best hits first, skipping chunks that overlap one already chosen, within a budget."""
     chosen: list[Hit] = []
@@ -114,6 +118,9 @@ def select_sources(hits: list[Hit], k: int = TOP_K, budget: int = MAX_CONTEXT_CH
     ]
 
 
+# Sources ko <source id="S1" path=... lines=...> tags mein lapet ke prompt ka text banata hai. Code
+# ke andar likha "</source>" bigaad deta hai, taaki koi file bahar nikal ke model ko instructions na
+# de sake.
 def format_sources(sources: list[Source]) -> str:
     blocks = []
     for source in sources:
@@ -127,6 +134,8 @@ def format_sources(sources: list[Source]) -> str:
     return "<sources>\n" + "\n".join(blocks) + "\n</sources>"
 
 
+# Path ya symbol ko tag ke attribute mein daalne se pehle &, " aur < ko escape karta hai, taaki tag
+# toote nahi.
 def _attr(value: str) -> str:
     return value.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
 
@@ -140,6 +149,8 @@ _EVIDENCE = re.compile(
 )
 
 
+# Model ke jawab se aakhri "Evidence:" line alag karta hai aur sirf un [S#] citations ko rakhta hai
+# jo sach mein bheje gaye the. Isse model koi nakli citation nahi bana sakta.
 def parse_answer(text: str, sources: list[Source]) -> tuple[str, list[dict], str | None]:
     """Strip the evidence line, keep only citations of real sources, list them in order."""
     evidence = None
@@ -151,6 +162,8 @@ def parse_answer(text: str, sources: list[Source]) -> tuple[str, list[dict], str
     by_id = {source.id: source for source in sources}
     cited: list[str] = []
 
+    # Ek [S1, S9] jaise citation mein se sirf asli ids rakhta hai aur unhe order mein yaad rakhta
+    # hai.
     def keep_valid(match: re.Match[str]) -> str:
         ids = [part.strip() for part in match.group(1).split(",")]
         valid = [source_id for source_id in ids if source_id in by_id]
@@ -166,6 +179,8 @@ def parse_answer(text: str, sources: list[Source]) -> tuple[str, list[dict], str
 # ---------------------------------------------------------------- questions
 
 
+# Follow-up sawaalon ke liye pichhli baatcheet ke messages budget ke andar deta hai. Purane [S#] ko
+# file:lines se badal deta hai, kyunki har naye sawaal pe numbering phir S1 se shuru hoti hai.
 def history_messages(previous: list[Message], budget: int = MAX_CONTEXT_CHARS) -> list[dict]:
     """Earlier turns for follow-ups, newest kept first, within `budget` characters. Old [S#]
     ids are replaced by file:lines, since the numbering restarts for every question."""
@@ -186,6 +201,9 @@ def history_messages(previous: list[Message], budget: int = MAX_CONTEXT_CHARS) -
     return turns
 
 
+# Ek sawaal ka poora RAG flow: pichhle sawaal ke saath search, best sources chunna, prompt banana,
+# model se jawab, aur citations check karna. Kuch relevant na mile toh model ko call hi nahi karta,
+# paisa bachta hai.
 def answer_question(
     db: Session,
     repo: Repository,
@@ -227,6 +245,8 @@ def answer_question(
     return _answer_from(result, sources, retrieval, started)
 
 
+# Model ke result ko Answer mein badalta hai: citations aur evidence nikaalta hai, aur jawab length
+# limit se kata ho toh neeche note jodta hai.
 def _answer_from(result: LLMResult, sources: list[Source], retrieval: dict, started: float):
     text, citations, evidence = parse_answer(result.text, sources)
     if result.truncated:
@@ -266,6 +286,8 @@ Cite sources for every claim. The repository facts below were computed by parsin
 code, so you can rely on them without citing them."""
 
 
+# Onboarding guide ke liye woh files chunta hai jo naya developer pehle padhega: README, manifests,
+# entry points aur sabse zyada import hone wali files, har ek ka pehla chunk.
 def guide_sources(db: Session, repo: Repository, budget: int = MAX_CONTEXT_CHARS) -> list[Source]:
     """The chunks a newcomer would read first: README, manifests, entry points and the
     most-imported files. Each contributes its opening chunk."""
@@ -301,6 +323,9 @@ def guide_sources(db: Session, repo: Repository, budget: int = MAX_CONTEXT_CHARS
     return select_sources(hits, k=12, budget=budget)
 
 
+# Repo ke parse kiye gaye facts (languages, folders, entry points, scripts, dependencies) ko text
+# mein likhta hai. Guide aur wiki ke prompt mein yeh jaata hai, taaki model ko pura structure pata
+# rahe.
 def repository_facts(repo: Repository) -> str:
     insights = repo.insights or {}
     lines = [f"Repository: {repo.full_name}"]
@@ -325,6 +350,8 @@ def repository_facts(repo: Repository) -> str:
     return "\n".join(lines)
 
 
+# Repo ka onboarding guide likhwata hai: guide_sources aur repository_facts ke saath model ko
+# GUIDE_REQUEST bhejta hai, aur citations wala Answer lautata hai.
 def generate_guide(db: Session, repo: Repository, llm: LLM) -> Answer:
     started = time.perf_counter()
     sources = guide_sources(db, repo, llm.context_chars)
@@ -342,6 +369,8 @@ def generate_guide(db: Session, repo: Repository, llm: LLM) -> Answer:
     return _answer_from(result, sources, retrieval, started)
 
 
+# Assistant ke liye shuruaati sawaal banata hai, repo ki apni structure se (entry point, README,
+# auth wali file). Isse user ko pata chalta hai ki kya poochna chahiye.
 def starter_questions(repo: Repository) -> list[str]:
     """Questions worth asking first, built from this repository's own structure."""
     insights = repo.insights or {}

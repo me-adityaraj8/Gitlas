@@ -17,6 +17,8 @@ class Base(DeclarativeBase):
     pass
 
 
+# Har request ke liye ek naya DB session deta hai aur request khatam hote hi use band kar deta hai.
+# Routes ise Depends se lete hain, isliye koi connection khula nahi chhootta.
 def get_db() -> Iterator[Session]:
     """FastAPI dependency: one session per request, always closed afterwards."""
     with SessionLocal() as db:

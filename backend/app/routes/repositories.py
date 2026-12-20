@@ -37,6 +37,8 @@ LLMDep = Annotated[LLM | None, Depends(get_llm)]
 ACTIVE = ("queued", "indexing")
 
 
+# Repo laata hai aur check karta hai ki isi user ka hai. Kisi aur ka id ho toh bhi 404, bilkul na-
+# maujood repo jaisa, taaki users ka data alag rahe. Lagbhag har route isse shuru hota hai.
 def get_owned_repository(db: DbSession, user: User, repository_id: int) -> Repository:
     repo = db.get(Repository, repository_id)
     if repo is None or repo.user_id != user.id:
@@ -44,6 +46,9 @@ def get_owned_repository(db: DbSession, user: User, repository_id: int) -> Repos
     return repo
 
 
+# Indexing ka background job queue karta hai, aur model key ho aur WIKI_AUTO on ho toh uske baad
+# wiki ka job. Background tasks ek ke baad ek chalte hain, isliye wiki indexing ke baad hi shuru
+# hoti hai.
 def _index(background: BackgroundTasks, repo_id: int, github, embedder, llm) -> None:
     """Queue the indexing job, then (when there is a model key and WIKI_AUTO is on) the
     wiki. Background tasks run one after another, so the wiki starts once indexing ends."""
@@ -52,6 +57,8 @@ def _index(background: BackgroundTasks, repo_id: int, github, embedder, llm) -> 
         background.add_task(write_wiki_after_indexing, repo_id, llm, embedder)
 
 
+# Ek user ka ek waqt pe ek hi repo index ho sakta hai; doosra chal raha ho toh 409. Isse ek user
+# server ko bhar nahi deta.
 def _check_no_active_job(db: DbSession, user: User) -> None:
     active = db.scalar(
         select(Repository).where(Repository.user_id == user.id, Repository.status.in_(ACTIVE))
@@ -63,6 +70,9 @@ def _check_no_active_job(db: DbSession, user: User) -> None:
         )
 
 
+# POST /api/repositories: URL check, user ki repo limit, chal rahe job ki jaanch, GitHub pe repo hai
+# ya nahi, duplicate check, phir row banake indexing background mein shuru. 202 ka matlab: kaam
+# shuru hua, abhi poora nahi.
 @router.post("", response_model=RepositoryOut, status_code=status.HTTP_202_ACCEPTED)
 def add_repository(
     body: RepositoryIn,
@@ -120,6 +130,7 @@ def add_repository(
     return repo
 
 
+# GET /api/repositories: user ke saare repos, naye pehle. Dashboard isi se banta hai.
 @router.get("", response_model=list[RepositoryOut])
 def list_repositories(db: DbSession, user: CurrentUser) -> list[Repository]:
     return list(
@@ -131,11 +142,15 @@ def list_repositories(db: DbSession, user: CurrentUser) -> list[Repository]:
     )
 
 
+# GET /api/repositories/{id}: ek repo ki poori details (status, progress, insights). Indexing ke
+# time frontend ise baar baar poll karta hai.
 @router.get("/{repository_id}", response_model=RepositoryDetailOut)
 def get_repository(repository_id: int, db: DbSession, user: CurrentUser) -> Repository:
     return get_owned_repository(db, user, repository_id)
 
 
+# POST /api/repositories/{id}/reindex: repo ko latest commit pe dobara index karta hai. Indexing ya
+# wiki already chal rahi ho toh 409, taaki do jobs ek doosre ka data na bigaadein.
 @router.post("/{repository_id}/reindex", response_model=RepositoryOut, status_code=202)
 def reindex_repository(
     repository_id: int,
@@ -163,6 +178,8 @@ def reindex_repository(
     return repo
 
 
+# DELETE /api/repositories/{id}: repo mita deta hai; files, chunks, conversations, guide aur wiki
+# CASCADE se apne aap chale jaate hain.
 @router.delete("/{repository_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_repository(repository_id: int, db: DbSession, user: CurrentUser) -> Response:
     repo = get_owned_repository(db, user, repository_id)
@@ -171,6 +188,7 @@ def delete_repository(repository_id: int, db: DbSession, user: CurrentUser) -> R
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
+# PUT /api/repositories/{id}/notes: repo pe user ke personal notes save karta hai.
 @router.put("/{repository_id}/notes", response_model=RepositoryDetailOut)
 def save_notes(repository_id: int, body: NotesIn, db: DbSession, user: CurrentUser):
     repo = get_owned_repository(db, user, repository_id)
@@ -182,6 +200,8 @@ def save_notes(repository_id: int, body: NotesIn, db: DbSession, user: CurrentUs
 # ---------------------------------------------------------------- files
 
 
+# GET /api/repositories/{id}/files: indexed files ki list (path, language, lines, size). File
+# explorer ka tree isi se banta hai.
 @router.get("/{repository_id}/files", response_model=list[FileOut])
 def list_files(repository_id: int, db: DbSession, user: CurrentUser):
     get_owned_repository(db, user, repository_id)
@@ -192,6 +212,9 @@ def list_files(repository_id: int, db: DbSession, user: CurrentUser):
     ).all()
 
 
+# GET /api/repositories/{id}/files/content: ek file ka code, uske imports, kaun use import karta
+# hai, aur GitHub link. Path sirf DB ke paths se compare hota hai, disk ko kabhi nahi chhuta, isliye
+# path traversal ka khatra nahi.
 @router.get("/{repository_id}/files/content", response_model=FileContentOut)
 def get_file(
     repository_id: int,
@@ -224,6 +247,8 @@ def get_file(
     )
 
 
+# GET /api/repositories/{id}/architecture: saved imports se architecture ke facts banata hai (most
+# imported files, folder links, packages). Architecture page ka data yahi hai.
 @router.get("/{repository_id}/architecture", response_model=ArchitectureOut)
 def get_architecture(repository_id: int, db: DbSession, user: CurrentUser) -> ArchitectureOut:
     repo = get_owned_repository(db, user, repository_id)

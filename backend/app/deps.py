@@ -21,6 +21,8 @@ _bearer = HTTPBearer(auto_error=False)
 BearerToken = Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)]
 
 
+# Express ke auth middleware jaisa: Authorization header se token padhke user dhoondhta hai. Token
+# na ho ya expire ho gaya ho toh 401 bhejta hai, isliye protected routes ko user hamesha milta hai.
 def get_current_user(db: DbSession, credentials: BearerToken) -> User:
     if credentials is None:
         raise HTTPException(

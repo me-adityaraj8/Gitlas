@@ -38,6 +38,8 @@ K_VALUES = (1, 3, 5, 10)
 TOP_HITS = 20  # chunks retrieved per question before collapsing them into files
 
 
+# Chunks ki ranked list ko files ki ranked list mein badalta hai: har file apni sabse achhi rank pe
+# ek hi baar aati hai. Metrics files pe naape jaate hain, chunks pe nahi.
 def ranked_files(paths: list[str]) -> list[str]:
     """Collapse ranked chunk paths into ranked files, keeping each file's best rank."""
     seen: list[str] = []
@@ -47,6 +49,8 @@ def ranked_files(paths: list[str]) -> list[str]:
     return seen
 
 
+# Batata hai ki pehli sahi (relevant) file kis rank pe aayi; na aaye toh None. Hit@K aur MRR isi
+# number se bante hain.
 def first_relevant_rank(files: list[str], relevant: set[str]) -> int | None:
     """1-based rank of the first relevant file, or None if none was returned."""
     for rank, path in enumerate(files, start=1):
@@ -55,6 +59,8 @@ def first_relevant_rank(files: list[str], relevant: set[str]) -> int | None:
     return None
 
 
+# Saare sawaalon ki ranks se Hit@1/3/5/10 aur MRR nikaalta hai. Yahi numbers batate hain ki search
+# sahi code dhoondh pa raha hai ya nahi.
 def retrieval_metrics(ranks: list[int | None]) -> dict:
     """Hit@K and MRR from the first-relevant rank of each question."""
     total = len(ranks)
@@ -66,12 +72,15 @@ def retrieval_metrics(ranks: list[int | None]) -> dict:
     return metrics
 
 
+# Values ka diya gaya percentile (jaise p95) nikaalta hai, latency report ke liye.
 def percentile(values: list[float], share: float) -> float:
     ordered = sorted(values)
     index = min(len(ordered) - 1, round(share * (len(ordered) - 1)))
     return ordered[index]
 
 
+# Har sawaal pe ek mode (keyword, semantic ya hybrid) ki search chalata hai, rank aur time note
+# karta hai. Mode na chal sake toh use "skipped" bata deta hai, koi number ghadta nahi.
 def evaluate_retrieval(db, repo: Repository, questions: list[dict], mode: str, embedder) -> dict:
     ranks, latencies, details = [], [], []
     for item in questions:
@@ -92,6 +101,8 @@ def evaluate_retrieval(db, repo: Repository, questions: list[dict], mode: str, e
     }
 
 
+# Har sawaal model se poochta hai aur dekhta hai ki jawab sahi file cite karta hai ya nahi, kitna
+# time aur kitne tokens lage. Har sawaal ek model request hai, isliye free tier pe soch ke chalao.
 def evaluate_answers(db, repo: Repository, questions: list[dict], llm, embedder) -> dict:
     rows = []
     for item in questions:
@@ -131,6 +142,8 @@ def evaluate_answers(db, repo: Repository, questions: list[dict], llm, embedder)
     }
 
 
+# Results ko terminal mein Markdown table ki tarah chhaapta hai, taaki docs mein seedha copy ho
+# sake.
 def print_summary(results: dict) -> None:
     print(f"\n{results['repository']} at {results['commit'][:7]}, {results['questions']} questions")
     print("\n| Mode | Hit@1 | Hit@3 | Hit@5 | Hit@10 | MRR | p50 ms | p95 ms |")
@@ -153,6 +166,9 @@ def print_summary(results: dict) -> None:
         )
 
 
+# Command line ka entry point: questions.json padhta hai, indexed repo dhoondhta hai, teeno search
+# modes (aur --answers pe jawab bhi) naapta hai, aur results ki JSON file eval/results mein save
+# karta hai.
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(

@@ -23,6 +23,9 @@ class IndexedFile:
     content: str
 
 
+# Indexing ke time repo ke saare facts ek dictionary mein banata hai: languages, folders, entry
+# points, manifests, CI/Docker/tests. Overview page yahi dikhata hai, aur isme AI nahi lagta, isliye
+# yeh facts bilkul sahi aur free hain.
 def compute_insights(
     tree_paths: list[str], files: list[IndexedFile], skipped: Counter[str]
 ) -> dict:
@@ -46,6 +49,8 @@ def compute_insights(
     }
 
 
+# Har language ki files aur lines ginta hai, sabse zyada lines wali pehle. Overview ka language
+# breakdown isi se banta hai.
 def _languages(files: list[IndexedFile]) -> list[dict]:
     counts: dict[str, dict] = {}
     for file in files:
@@ -57,6 +62,8 @@ def _languages(files: list[IndexedFile]) -> list[dict]:
     return sorted(counts.values(), key=lambda entry: entry["lines"], reverse=True)
 
 
+# Files ko folders mein group karke har folder ki files aur lines ginta hai (top 12). Isse naye
+# reader ko pata chalta hai ki code ka bada hissa kahan hai.
 def _folders(files: list[IndexedFile]) -> list[dict]:
     depth = folder_depth([file.path for file in files])
     counts: dict[str, dict] = {}
@@ -90,6 +97,9 @@ _ENTRY_NAMES = {
 }  # fmt: skip
 
 
+# Woh files dhoondhta hai jahan se app shuru hota hai (FastAPI(), express(), main() waghera). Naya
+# repo padhne waale ke liye yahi pehli files hoti hain, isliye tests aur examples ko neeche rakhta
+# hai.
 def _entry_points(files: list[IndexedFile]) -> list[dict]:
     found = []
     for file in files:
@@ -115,6 +125,8 @@ def _entry_points(files: list[IndexedFile]) -> list[dict]:
     return found[:8]
 
 
+# package.json, pyproject.toml aur requirements.txt dhoondh ke padhta hai, taaki project ka naam,
+# scripts aur dependencies dikh sakein.
 def _manifests(by_path: dict[str, IndexedFile]) -> list[dict]:
     manifests = []
     for path in sorted(by_path, key=lambda p: (p.count("/"), p)):
@@ -133,6 +145,8 @@ def _manifests(by_path: dict[str, IndexedFile]) -> list[dict]:
     return manifests[:6]
 
 
+# package.json se naam, description, scripts aur dependencies nikaalta hai. Galat JSON ho toh None,
+# crash nahi.
 def _package_json(path: str, content: str) -> dict | None:
     try:
         data = json.loads(content)
@@ -154,6 +168,7 @@ def _package_json(path: str, content: str) -> dict | None:
     }
 
 
+# pyproject.toml (PEP 621 ya Poetry) se naam, description, scripts aur dependencies nikaalta hai.
 def _pyproject(path: str, content: str) -> dict | None:
     try:
         data = tomllib.loads(content)
@@ -175,6 +190,8 @@ def _pyproject(path: str, content: str) -> dict | None:
     }
 
 
+# requirements.txt ki har line se sirf package ka naam nikaalta hai; comments, flags aur git/URL
+# wali lines chhod deta hai.
 def _requirements(path: str, content: str) -> dict:
     names = []
     for line in content.splitlines():
@@ -192,18 +209,26 @@ def _requirements(path: str, content: str) -> dict:
     }
 
 
+# Value string ho tabhi lautata hai, warna None. Dhyan do: abhi yeh function kahin call nahi
+# hota, _package_json ne yahi check seedha likh diya hai.
 def _text(value) -> str | None:
     return value if isinstance(value, str) else None
 
 
+# Dependencies wali dictionary ke keys (package naam) ki list deta hai; dictionary na ho toh khaali
+# list.
 def _names(value) -> list[str]:
     return [str(key) for key in value] if isinstance(value, dict) else []
 
 
+# "fastapi>=0.1" ya "uvicorn[standard]" jaisi line se sirf package ka naam ("fastapi", "uvicorn")
+# nikaalta hai.
 def _requirement_name(requirement: str) -> str:
     return re.split(r"[\s<>=!~;\[(@]", requirement.strip(), maxsplit=1)[0]
 
 
+# Poori file list dekh ke project ki aadatein batata hai: kitne tests hain, kaunsa CI hai, Docker
+# hai ya nahi, README aur LICENSE file kaunsi hai.
 def _signals(tree_paths: list[str]) -> dict:
     names = {PurePosixPath(path).name for path in tree_paths}
     root_files = [path for path in tree_paths if "/" not in path]

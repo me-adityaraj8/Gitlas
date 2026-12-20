@@ -15,10 +15,13 @@ from app.config import settings
 from app.models import Conversation, Message, RepoGuide, Repository, User
 
 
+# Aaj raat 12 baje (UTC) ka time deta hai. Daily question limit isi time se ginni shuru hoti hai.
 def start_of_today() -> datetime:
     return datetime.combine(datetime.now(UTC).date(), time.min, tzinfo=UTC)
 
 
+# User ne aaj kitne sawaal pooche, woh ginta hai: assistant ke answers plus banaye gaye guides. Alag
+# counter table nahi chahiye, saved rows se hi count ho jaata hai.
 def questions_today(db: Session, user: User) -> int:
     since = start_of_today()
     answers = db.scalar(
@@ -40,6 +43,8 @@ def questions_today(db: Session, user: User) -> int:
     return answers + guides
 
 
+# Model ko call karne se pehle dekhta hai ki user ki aaj ki limit bachi hai ya nahi. Limit poori ho
+# toh 429 error, isse model ka kharcha control mein rehta hai.
 def check_question_quota(db: Session, user: User) -> None:
     if questions_today(db, user) >= settings.max_questions_per_day:
         raise HTTPException(

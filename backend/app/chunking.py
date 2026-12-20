@@ -34,6 +34,9 @@ class Chunk:
     kind: str = "code"  # function | class | declaration | section | module | file | code
 
 
+# File ko chhote chunks mein todta hai (function, class, heading ya line windows). Search aur
+# assistant pura file nahi, yahi chunks dhoondhte aur model ko dikhate hain, isliye yeh indexing ka
+# dil hai.
 def chunk_file(text: str, language: str) -> list[Chunk]:
     lines = text.split("\n")
     if lines and lines[-1] == "":
@@ -75,6 +78,8 @@ def chunk_file(text: str, language: str) -> list[Chunk]:
 Piece = tuple[int, int, str | None, str]
 
 
+# Do declarations ke beech ki lines (imports, setup code) ke liye "module" pieces jodta hai, taaki
+# file ki koi bhi line kisi chunk se chhoot na jaaye.
 def _fill_gaps(spans: list[Piece], total: int) -> list[Piece]:
     """Add "module" pieces for the lines between declarations (imports, setup code)."""
     pieces: list[Piece] = []
@@ -89,6 +94,8 @@ def _fill_gaps(spans: list[Piece], total: int) -> list[Piece]:
     return pieces
 
 
+# Python ke `ast` parser se top-level functions aur classes ki exact lines nikaalta hai. Sirf parse
+# karta hai, code run nahi karta; parse na ho paaye toh None aur line windows use hoti hain.
 def _python_pieces(text: str, total: int) -> list[Piece] | None:
     try:
         with warnings.catch_warnings():
@@ -111,6 +118,8 @@ def _python_pieces(text: str, total: int) -> list[Piece] | None:
     return _fill_gaps(spans, total)
 
 
+# Bahut lambi class ko header aur har method ke alag piece mein todta hai, taaki ek chunk zarurat se
+# bada na ho.
 def _python_class_methods(node: ast.ClassDef, start: int, end: int) -> list[Piece]:
     """Split a long class into its header and one piece per method."""
     spans: list[Piece] = []
@@ -142,6 +151,8 @@ _JS_MEMBER_FUNCTION = re.compile(
 _JS_DEFAULT_EXPORT = re.compile(r"^export\s+default\b")
 
 
+# Batata hai ki JS/TS ki yeh line kisi top-level declaration (function, class, const, exports...) se
+# shuru hoti hai ya nahi, aur uska naam kya hai.
 def _js_declaration(line: str) -> tuple[str | None, str] | None:
     """If `line` starts a top-level declaration, return (name, kind)."""
     match = _JS_DECLARATION.match(line)
@@ -163,6 +174,8 @@ def _js_declaration(line: str) -> tuple[str | None, str] | None:
     return None
 
 
+# JS/TS file ko declarations ke hisaab se pieces mein todta hai, aur upar likhe JSDoc comments ko
+# usi function ke saath rakhta hai.
 def _js_pieces(lines: list[str]) -> list[Piece] | None:
     starts: list[tuple[int, str | None, str]] = []
     for number, line in enumerate(lines, start=1):
@@ -187,6 +200,8 @@ def _js_pieces(lines: list[str]) -> list[Piece] | None:
     return _fill_gaps(spans, len(lines))
 
 
+# Check karta hai ki line declaration ke upar wala comment ya decorator hai, taaki woh apne function
+# ke chunk mein hi jaaye.
 def _is_leading_comment(line: str) -> bool:
     stripped = line.strip()
     return stripped.startswith(("/**", "*", "*/", "//", "/*", "@")) and not line.startswith(" " * 8)
@@ -195,6 +210,8 @@ def _is_leading_comment(line: str) -> bool:
 _MARKDOWN_HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
 
 
+# Markdown ko headings ke hisaab se sections mein todta hai. Code block ke andar ka "#" heading nahi
+# maana jaata.
 def _markdown_pieces(lines: list[str]) -> list[Piece] | None:
     starts: list[tuple[int, str]] = []
     in_code_block = False
@@ -215,6 +232,8 @@ def _markdown_pieces(lines: list[str]) -> list[Piece] | None:
     return _fill_gaps(spans, len(lines))
 
 
+# Bahut chhote pieces (ek line ke constants, chhote imports) ko padosi piece mein mila deta hai,
+# taaki search mein bekaar ke chhote chunks na aayein.
 def _merge_small(pieces: list[Piece]) -> list[Piece]:
     """Merge runs of tiny pieces (one-line constants, short imports) into their neighbours."""
     merged: list[Piece] = []
@@ -237,6 +256,8 @@ def _merge_small(pieces: list[Piece]) -> list[Piece]:
     return merged
 
 
+# Bade piece ko 60 lines ki windows mein todta hai jo 10 lines overlap karti hain, taaki koi
+# function beech se kat ke dono taraf se gum na ho.
 def _windows(lines: list[str], start: int, end: int, symbol: str | None) -> list[Chunk]:
     chunks: list[Chunk] = []
     window_start = start

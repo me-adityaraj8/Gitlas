@@ -53,6 +53,8 @@ STOP_WORDS = set(
 MIN_SIMILARITY = 0.05  # semantic hits below this are unrelated noise
 
 
+# Word ka aam English ending hatata hai ("tokens" se "token", "verified" se "verifi"), taaki search
+# ek hi word ke alag roop bhi dhoondh le.
 def stem(word: str) -> str:
     """Strip a common English ending so "tokens" finds "token" and "verified" finds "verify".
 
@@ -68,6 +70,8 @@ def stem(word: str) -> str:
     return word
 
 
+# User ke sawaal se kaam ke words nikaalta hai: lowercase, "how/the/is" jaise aam words hata ke,
+# stem karke, bina duplicate. Keyword search inhi words pe chalta hai.
 def query_terms(query: str) -> list[str]:
     """The query's useful words, lowercased and stemmed, without duplicates."""
     words = re.findall(r"[A-Za-z0-9_$]+", query.lower())
@@ -80,12 +84,16 @@ def query_terms(query: str) -> list[str]:
     return terms[:8]
 
 
+# Word ko SQL LIKE pattern banata hai, aur "_" ya "%" ko escape karta hai taaki woh wildcard ki
+# tarah kaam na karein.
 def _like(term: str) -> str:
     # "_" and "%" are wildcards in LIKE patterns; escape them to match literally.
     escaped = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     return f"%{escaped}%"
 
 
+# Jin chunks ke code, symbol ya path mein query ke words hain, unhe DB se laata hai aur
+# _keyword_score se rank karta hai. Embeddings na hon tab bhi yeh search hamesha chalti hai.
 def keyword_search(db: Session, repository_id: int, query: str, limit: int = 20) -> list[Hit]:
     terms = query_terms(query)
     if not terms:
@@ -114,6 +122,9 @@ def keyword_search(db: Session, repository_id: int, query: str, limit: int = 20)
     return hits[:limit]
 
 
+# Ek chunk ko points deta hai: word kitni baar aaya, function ka naam ya file ka naam usi word pe
+# hai ya nahi, poora phrase mila ya nahi. Tests aur examples ko thoda kam points, taaki asli code
+# upar aaye.
 def _keyword_score(chunk: Chunk, terms: list[str], phrase: str) -> float:
     text = chunk.content.lower()
     symbol = (chunk.symbol or "").lower()
@@ -139,6 +150,8 @@ def _keyword_score(chunk: Chunk, terms: list[str], phrase: str) -> float:
     return score
 
 
+# Query ke vector ke sabse paas wale chunks pgvector se dhoondhta hai (cosine distance). Isse "login
+# kaise hota hai" jaise sawaal ka code mil jaata hai, chahe usme woh words na hon.
 def semantic_search(
     db: Session, repository_id: int, query_vector: list[float], limit: int = 20
 ) -> list[Hit]:
@@ -154,6 +167,8 @@ def semantic_search(
     ]
 
 
+# Keyword aur semantic dono rankings ko RRF se milata hai: har list mein rank ke hisaab se
+# 1/(60+rank) jodta hai. Jo chunk dono mein achha rank kare, woh sabse upar aata hai.
 def reciprocal_rank_fusion(rankings: list[list[Hit]], limit: int = 20) -> list[Hit]:
     merged: dict[int, Hit] = {}
     scores: dict[int, float] = {}
@@ -171,6 +186,8 @@ def reciprocal_rank_fusion(rankings: list[list[Hit]], limit: int = 20) -> list[H
     return results
 
 
+# Check karta hai ki is repo ke kisi chunk ka vector bana hai ya nahi. Na ho toh semantic search ka
+# koi matlab nahi.
 def has_embeddings(db: Session, repository_id: int) -> bool:
     return (
         db.scalar(
@@ -182,6 +199,8 @@ def has_embeddings(db: Session, repository_id: int) -> bool:
     )
 
 
+# Search ka main function: keyword, semantic ya hybrid chalata hai. Semantic na chal sake (key nahi,
+# vectors nahi, error) toh keyword pe aa jaata hai aur user ko notice mein wajah batata hai.
 def search(
     db: Session,
     repository_id: int,
@@ -213,6 +232,8 @@ def search(
     return SearchOutcome("keyword", keyword_search(db, repository_id, query, limit), notice)
 
 
+# "Jump to file" ke liye: jin files ke path mein query hai unki list. Naam mein match wali, naam se
+# shuru hone wali aur chhote path wali files pehle aati hain.
 def search_files(db: Session, repository_id: int, query: str, limit: int = 10) -> list[dict]:
     """Files whose path contains the query (for "jump to file")."""
     needle = query.strip().lower()
@@ -227,6 +248,8 @@ def search_files(db: Session, repository_id: int, query: str, limit: int = 10) -
         .limit(200)
     ).all()
 
+    # Sort karne ki key: file ke naam mein match pehle, phir naam query se shuru ho, phir chhota
+    # path.
     def rank(row) -> tuple:
         name = row.path.rsplit("/", 1)[-1].lower()
         return (needle not in name, not name.startswith(needle), len(row.path))
@@ -237,6 +260,8 @@ def search_files(db: Session, repository_id: int, query: str, limit: int = 10) -
     ]
 
 
+# DB ke Chunk ko API ke Hit mein badalta hai, aur woh lines yaad rakhta hai jinme query ke words
+# hain, taaki UI unhe highlight kar sake.
 def _hit(chunk: Chunk, score: float, terms: list[str]) -> Hit:
     match_lines = []
     if terms:
@@ -258,6 +283,8 @@ def _hit(chunk: Chunk, score: float, terms: list[str]) -> Hit:
     )
 
 
+# Chunk ka chhota hissa (12 lines) deta hai jo pehli match wali line ke aas-paas ho. Search results
+# aur model ko dikhane mein poora chunk nahi, yahi hissa kaafi hai.
 def snippet(hit: Hit, max_lines: int = 12) -> tuple[int, str]:
     """A short excerpt of the chunk around its first matching line."""
     lines = hit.content.split("\n")

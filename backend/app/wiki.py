@@ -80,6 +80,8 @@ Reply with only a JSON object in this form, and nothing else:
 "files": ["..."]}}]}}]}}"""
 
 
+# Ek page likhne ki instructions banata hai: title, kya samjhana hai, headings, citations, ek
+# Mermaid diagram aur 400-900 words. Har page ke prompt ke aakhir mein yahi jaata hai.
 def page_request(page: WikiPage) -> str:
     return f"""\
 Write the wiki page "{page.number} {page.title}".
@@ -125,6 +127,8 @@ class PlannedWiki(BaseModel):
     pages: list[PlannedPage]
 
 
+# Title ko URL ke layak "how-routing-works" jaisa slug banata hai. Public wiki ke page URLs isi se
+# bante hain.
 def slugify(text: str) -> str:
     """ "How Routing Works" -> "how-routing-works". Used in page URLs."""
     ascii_text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
@@ -132,6 +136,8 @@ def slugify(text: str) -> str:
     return slug[:80].rstrip("-") or "page"
 
 
+# Slug banata hai aur agar pehle se use ho chuka ho toh "-2", "-3" jodta hai, taaki do pages ka URL
+# same na ho.
 def _unique_slug(title: str, used: set[str]) -> str:
     base = slugify(title)
     slug, n = base, 2
@@ -141,6 +147,8 @@ def _unique_slug(title: str, used: set[str]) -> str:
     return slug
 
 
+# Model ki batayi files mein se sirf woh rakhta hai jo repo mein sach mein hain, bina duplicate.
+# Model ki ghadi hui file ka naam yahin ruk jaata hai.
 def _known_files(files: list[str], known: set[str]) -> list[str]:
     """Keep only paths that exist in the repository, without duplicates."""
     kept: list[str] = []
@@ -151,6 +159,8 @@ def _known_files(files: list[str], known: set[str]) -> list[str]:
     return kept[:FILES_PER_PAGE]
 
 
+# Model ke jawab mein se JSON object nikaalta hai, chahe woh ``` ke andar ho ya aage-peeche kuch
+# text ho. Models aksar sirf JSON nahi bhejte.
 def _json_object(text: str) -> dict:
     """The JSON object in a reply, even when it is wrapped in a ``` fence or prose."""
     start, end = text.find("{"), text.rfind("}")
@@ -159,6 +169,8 @@ def _json_object(text: str) -> dict:
     return json.loads(text[start : end + 1])
 
 
+# Model ke JSON outline ko check (pydantic se) karke numbered pages (1, 1.1, 2...) mein badalta hai,
+# 12 pages tak. Outline kaam ka na ho toh ValueError, phir fallback outline use hota hai.
 def read_outline(text: str, known: set[str]) -> list[PagePlan]:
     """Turn the model's JSON outline into numbered pages. Raises ValueError if unusable."""
     try:
@@ -169,6 +181,8 @@ def read_outline(text: str, known: set[str]) -> list[PagePlan]:
     pages: list[PagePlan] = []
     slugs: set[str] = set()
 
+    # Ek page ko list mein jodta hai: title aur summary saaf karta hai, unique slug deta hai, aur
+    # sirf asli files rakhta hai.
     def add(number: str, depth: int, planned_page: PlannedPage) -> None:
         title = " ".join(planned_page.title.split())[:120] or "Untitled"
         pages.append(
@@ -195,6 +209,8 @@ def read_outline(text: str, known: set[str]) -> list[PagePlan]:
     return pages
 
 
+# Model ka outline padha na jaaye toh repo ke structure se khud outline banata hai: ek Overview,
+# phir har main folder ka ek page. Isse wiki kabhi khaali nahi rehti.
 def fallback_outline(repo: Repository, ranked_paths: list[str]) -> list[PagePlan]:
     """An outline built from the repository's structure, used when the model's outline
     can't be read: an overview, then one page per main folder."""
@@ -232,6 +248,8 @@ def fallback_outline(repo: Repository, ranked_paths: list[str]) -> list[PagePlan
     return pages
 
 
+# Repo ki saari files (path aur lines) deta hai, sabse zyada import hone wali pehle, phir kam gehri.
+# Planning prompt mein zaroori files pehle jagah paati hain.
 def ranked_files(db: Session, repo: Repository) -> list[tuple[str, int]]:
     """(path, line count) for every indexed file, most imported first, then shallowest."""
     rows = db.execute(
@@ -247,6 +265,8 @@ def ranked_files(db: Session, repo: Repository) -> list[tuple[str, int]]:
     return [(row.path, row.line_count) for row in rows]
 
 
+# Planning prompt ke liye file list ka text banata hai, budget ke andar. Zyada import wali files
+# pehle rakhta hai, phir path ke order mein sort karta hai, aur bachi files ki ginti likh deta hai.
 def file_list(files: list[tuple[str, int]], budget: int) -> str:
     """The file list for the planning prompt, trimmed to `budget` characters (the most
     imported files are kept first) and shown in path order."""
@@ -265,6 +285,8 @@ def file_list(files: list[tuple[str, int]], budget: int) -> str:
     return "\n".join(lines)
 
 
+# README ka shuru ka hissa (limit tak) deta hai, planning prompt ke liye. "</readme>" ko neutral
+# karta hai taaki README tag se bahar na nikal sake.
 def readme_text(db: Session, repo: Repository, limit: int) -> str:
     path = ((repo.insights or {}).get("signals") or {}).get("readme")
     if not path:
@@ -276,6 +298,8 @@ def readme_text(db: Session, repo: Repository, limit: int) -> str:
     return (content or "")[:limit].replace("</readme", "<\\/readme")
 
 
+# Wiki ka step 1: facts, README aur file list ke saath model se outline mangta hai. Outline kharab
+# ho toh fallback_outline, taaki wiki likhna kabhi yahan na ruke.
 def plan_wiki(db: Session, repo: Repository, llm: LLM) -> tuple[list[PagePlan], LLMResult]:
     files = ranked_files(db, repo)
     readme = readme_text(db, repo, min(README_CHARS, llm.context_chars // 3))
@@ -299,11 +323,16 @@ def plan_wiki(db: Session, repo: Repository, llm: LLM) -> tuple[list[PagePlan], 
 # ---------------------------------------------------------------- writing pages
 
 
+# DB ke Chunk ko search ke Hit mein badalta hai, taaki page ki apni files ke chunks bhi search
+# results ke saath ek hi list mein chal sakein.
 def _hit(chunk: Chunk) -> Hit:
     return Hit(chunk.id, chunk.path, chunk.language, chunk.symbol, chunk.kind,
                chunk.start_line, chunk.end_line, chunk.content, 1.0)  # fmt: skip
 
 
+# Ek page ke sources chunta hai: page ki key files ke chunks baari-baari se (har file ka pehla, phir
+# doosra...), aur topic ki search ke best results beech mein. Isse har page ko apni files aur
+# related code dono milte hain.
 def page_sources(
     db: Session, repo: Repository, page: WikiPage, embedder: Embedder | None, budget: int
 ) -> list[Source]:
@@ -326,6 +355,8 @@ def page_sources(
     return select_sources(hits, k=SOURCES_PER_PAGE, budget=budget)
 
 
+# Pages ki list ko indent wale outline text mein badalta hai. Har page ke prompt mein jaata hai,
+# taaki model ko pata ho ki baaki pages kis baare mein hain.
 def outline_text(pages: list[WikiPage]) -> str:
     return "\n".join(f"{'  ' * page.depth}{page.number} {page.title}" for page in pages)
 
@@ -334,6 +365,8 @@ _LEADING_TITLE = re.compile(r"\A\s*#\s[^\n]*\n+")
 _HEADING_CITATIONS = re.compile(r"^(#{1,6}\s.*)$", re.MULTILINE)
 
 
+# Model ke page ko saaf karta hai: upar ka # title hatata hai (app khud dikhata hai), headings se
+# citations hatata hai, aur sirf asli sources ke citations rakhta hai.
 def clean_page(text: str, sources: list[Source]) -> tuple[str, list[dict]]:
     """Drop a leading # title (the app shows the title), remove citations from headings,
     then keep only citations of real sources (see rag.parse_answer)."""
@@ -352,6 +385,8 @@ class PageJob:
     sources: list[Source]
 
 
+# Likha hua page saaf karke DB mein "ready" save karta hai aur tokens jodta hai. Har page likhte hi
+# save hota hai, isliye wiki user ke saamne bharti dikhti hai.
 def _save_page(db: Session, wiki: Wiki, job: PageJob, result: LLMResult) -> None:
     content, citations = clean_page(result.text, job.sources)
     if result.truncated:
@@ -363,10 +398,15 @@ def _save_page(db: Session, wiki: Wiki, job: PageJob, result: LLMResult) -> None
     db.commit()
 
 
+# Saare pages likhwata hai, kuch ek saath threads mein. Jo fail hon unhe ek-ek karke ek baar aur try
+# karta hai, kyunki free tier ek saath aayi requests mana kar deta hai. Aakhri error lautata hai
+# taaki user ko wajah dikhe.
 def _write_pages(db: Session, wiki: Wiki, jobs: list[PageJob], llm: LLM) -> str | None:
     """Write every page, a few at a time. Pages that fail get one more try, one at a time,
     because free tiers often turn away requests sent together. Returns the last error."""
 
+    # Ek page ke liye model ko call karta hai. Sirf yahi threads mein chalta hai; DB ka kaam main
+    # thread pe hi hota hai.
     def call(job: PageJob) -> LLMResult:
         messages = [{"role": "user", "content": job.prompt}]
         return llm.complete(SYSTEM_PROMPT, messages, max_tokens=PAGE_MAX_TOKENS)
@@ -393,6 +433,9 @@ def _write_pages(db: Session, wiki: Wiki, jobs: list[PageJob], llm: LLM) -> str 
     return last_error
 
 
+# Wiki likhne se pehle row tayyar karta hai. Same commit ki wiki ho toh outline aur likhe pages
+# rakhta hai aur sirf failed pages ko dobara "pending" karta hai; naya commit ho toh sab mita ke
+# shuru se.
 def start_wiki(db: Session, repo: Repository) -> Wiki:
     """Get the repository's wiki row ready for write_wiki.
 
@@ -419,6 +462,8 @@ def start_wiki(db: Session, repo: Repository) -> Wiki:
     return wiki
 
 
+# Background job ka entry point: start_wiki ki tayyar wiki ko likhta hai. Kabhi exception bahar nahi
+# phenkta, failure wiki pe save karta hai taaki app dikha sake.
 def write_wiki(repository_id: int, llm: LLM, embedder: Embedder | None = None) -> None:
     """Background job: plan and write the wiki that start_wiki prepared. Never raises;
     a failure is recorded on the wiki for the app to show."""
@@ -436,6 +481,8 @@ def write_wiki(repository_id: int, llm: LLM, embedder: Embedder | None = None) -
             _fail(db, wiki_id, "Something went wrong while writing the wiki. Try again.")
 
 
+# Outline plan karwata hai aur uske pages khaali (pending) DB mein save karta hai, taaki UI turant
+# outline dikha sake.
 def _plan_pages(db: Session, wiki: Wiki, repo: Repository, llm: LLM) -> list[WikiPage]:
     """Plan the outline and save its pages, still empty."""
     wiki.status = "planning"
@@ -462,6 +509,8 @@ def _plan_pages(db: Session, wiki: Wiki, repo: Repository, llm: LLM) -> list[Wik
     return pages
 
 
+# Wiki likhne ka main flow: saved pages hon toh wahi, warna naya outline; phir har bache page ka
+# prompt banake _write_pages se likhwana, aur aakhir mein status, error aur time log karna.
 def _write(db: Session, wiki: Wiki, llm: LLM, embedder: Embedder | None) -> None:
     started = time.perf_counter()
     repo = db.get(Repository, wiki.repository_id)
@@ -504,6 +553,7 @@ def _write(db: Session, wiki: Wiki, llm: LLM, embedder: Embedder | None) -> None
     )
 
 
+# Adhoore kaam ko rollback karke wiki ko "failed" mark karta hai aur error message save karta hai.
 def _fail(db: Session, wiki_id: int, message: str) -> None:
     db.rollback()
     wiki = db.get(Wiki, wiki_id)
@@ -513,6 +563,8 @@ def _fail(db: Session, wiki_id: int, message: str) -> None:
     db.commit()
 
 
+# Indexing ke turant baad chalta hai (background tasks order mein chalte hain). Indexing fail ho ya
+# isi commit ki wiki pehle se ready ho toh kuch nahi karta, warna wiki likhta hai.
 def write_wiki_after_indexing(
     repository_id: int, llm: LLM, embedder: Embedder | None = None
 ) -> None:
@@ -529,6 +581,8 @@ def write_wiki_after_indexing(
     write_wiki(repository_id, llm, embedder)
 
 
+# Server start pe chalta hai: jo wikis pichhle process ke band hone se adhoori reh gayi, unhe
+# "failed" mark karta hai, taaki user baaki pages likhwa sake.
 def recover_interrupted_wikis(db: Session) -> int:
     """Mark wikis left half-written by a previous server process as failed (at startup)."""
     result = db.execute(

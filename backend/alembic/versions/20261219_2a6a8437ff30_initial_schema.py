@@ -20,6 +20,9 @@ branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
 
+# Pehli migration: pgvector extension aur saari shuruaati tables banata hai (users, sessions,
+# repositories, files, chunks, conversations, messages). Khaali DB pe `alembic upgrade head` yahin
+# se shuru hota hai.
 def upgrade() -> None:
     """Upgrade schema."""
     # pgvector adds the `vector` column type used by chunks.embedding.
@@ -179,6 +182,8 @@ def upgrade() -> None:
     )
 
 
+# Is migration ko ulta karta hai: banayi gayi tables hata deta hai. Sirf migration wapas lene ke
+# liye, normal kaam mein nahi chalta.
 def downgrade() -> None:
     """Downgrade schema."""
     op.drop_index(op.f("ix_messages_conversation_id"), table_name="messages")

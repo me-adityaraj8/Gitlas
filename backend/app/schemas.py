@@ -27,6 +27,8 @@ class RegisterIn(BaseModel):
     email: str = Field(max_length=254)
     password: str = Field(min_length=8, max_length=128)
 
+    # Sign up pe email ke spaces hatata hai, lowercase karta hai aur format check karta hai. Isse
+    # "A@x.com" aur "a@x.com" do alag accounts nahi bante.
     @field_validator("email")
     @classmethod
     def normalize_email(cls, value: str) -> str:
@@ -40,6 +42,8 @@ class LoginIn(BaseModel):
     email: str = Field(max_length=254)
     password: str = Field(min_length=1, max_length=128)
 
+    # Login pe bhi email ko waise hi lowercase karta hai jaise sign up pe kiya tha, taaki same email
+    # hamesha match kare.
     @field_validator("email")
     @classmethod
     def normalize_email(cls, value: str) -> str:
@@ -161,6 +165,8 @@ class SearchOut(BaseModel):
 # ---------------------------------------------------------------- assistant
 
 
+# Sawaal ke aage-peeche ke spaces hatata hai aur khaali sawaal pe error deta hai, taaki model ko
+# bekaar request na jaaye.
 def _clean_question(value: str) -> str:
     value = value.strip()
     if not value:

@@ -51,6 +51,8 @@ class Settings(BaseSettings):
     max_questions_per_day: int = 50
     session_days: int = 14
 
+    # .env mein `KEY=` khaali chhod do toh use "key nahi hai" maana jaaye. Iske bina khaali string
+    # ko bhi key samjha jaata aur app bina key ke provider ko call kar deta.
     @field_validator(
         "github_token",
         "voyage_api_key",
@@ -64,6 +66,8 @@ class Settings(BaseSettings):
         """Treat KEY= (an empty value) the same as a missing key."""
         return value or None
 
+    # LLM_PROVIDER ki value check karta hai (gemini, groq, claude ya khaali). Typo ho toh app start
+    # hote hi saaf error deta hai, baad mein koi ajeeb bug nahi.
     @field_validator("llm_provider")
     @classmethod
     def known_provider(cls, value: str) -> str:
@@ -72,6 +76,8 @@ class Settings(BaseSettings):
             raise ValueError("LLM_PROVIDER must be gemini, groq, claude or empty")
         return value
 
+    # Supabase/Render jaise hosts `postgres://...` URL dete hain, par SQLAlchemy ko driver ka naam
+    # chahiye. Yeh URL ko `postgresql+psycopg://...` mein badal deta hai.
     @field_validator("database_url")
     @classmethod
     def use_psycopg_driver(cls, url: str) -> str:
@@ -81,11 +87,15 @@ class Settings(BaseSettings):
                 return "postgresql+psycopg://" + url[len(prefix) :]
         return url
 
+    # FRONTEND_ORIGINS ki comma waali string ko list mein todta hai. CORS middleware isi list se
+    # decide karta hai ki kaunsi website browser se API call kar sakti hai.
     @property
     def cors_origins(self) -> list[str]:
         return [o.strip() for o in self.frontend_origins.split(",") if o.strip()]
 
 
+# Settings sirf ek baar banti hain (lru_cache), phir har jagah wahi object milta hai. Har baar .env
+# dobara padhne ki zarurat nahi padti.
 @lru_cache
 def get_settings() -> Settings:
     return Settings()

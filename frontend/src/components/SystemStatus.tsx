@@ -2,6 +2,7 @@ import { useHealth } from '../lib/queries'
 
 type Light = 'up' | 'down' | 'unknown'
 
+// Ek service ki light dikhata hai: hara online, laal offline, ya grey checking.
 function Indicator({ label, state }: { label: string; state: Light }) {
   const color = state === 'up' ? 'bg-ready' : state === 'down' ? 'bg-failed' : 'bg-mist-faint'
   const text = state === 'up' ? 'online' : state === 'down' ? 'offline' : 'checking'
@@ -15,6 +16,8 @@ function Indicator({ label, state }: { label: string; state: Light }) {
   )
 }
 
+// API aur database ka live status dikhata hai (useHealth se), taaki backend band ho toh turant pata
+// chale.
 /** Live status of the API and its database. */
 export function SystemStatus() {
   const health = useHealth()

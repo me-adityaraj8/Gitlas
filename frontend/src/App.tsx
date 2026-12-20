@@ -32,6 +32,8 @@ import { RepoLayout } from './pages/repo/RepoLayout'
 import { Search } from './pages/repo/Search'
 import { Wiki } from './pages/repo/Wiki'
 
+// Har page ke bahar ka wrapper: page badalne pe scroll position sambhalta hai (ScrollRestoration)
+// aur andar wala page Outlet mein dikhata hai.
 function Root() {
   return (
     <>
@@ -41,6 +43,9 @@ function Root() {
   )
 }
 
+// Protected pages ka darwaza: account load ho raha ho toh loader, API down ho toh error, sign in na
+// ho toh /sign-in pe bhejta hai (wapas aane ke `next` link ke saath), warna AppShell ke andar page
+// dikhata hai.
 function RequireAuth() {
   const { user, loading, error, retry } = useAuth()
   const location = useLocation()
@@ -105,6 +110,8 @@ const router = createBrowserRouter([
   },
 ])
 
+// Poore app ka router deta hai. Kaunsa URL kaunsa page dikhata hai, yeh upar `router` mein likha
+// hai, aur public wiki /owner/name pe sabse aakhir mein match hoti hai.
 export default function App() {
   return <RouterProvider router={router} />
 }

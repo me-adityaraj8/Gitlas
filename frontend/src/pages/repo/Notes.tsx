@@ -8,12 +8,15 @@ import { useRepo } from '../../lib/repo'
 
 const MAX_LENGTH = 20_000
 
+// Repo ke saath rakhe private notes ka page. Unsaved changes aur characters ki ginti dikhata hai,
+// aur 20,000 characters tak ki limit rakhta hai.
 export function Notes() {
   const repo = useRepo()
   const save = useSaveNotes(repo.id)
   const [text, setText] = useState(repo.notes)
   const dirty = text !== repo.notes
 
+  // Cmd+S ya Ctrl+S dabane pe notes save karta hai, browser ka "page save karo" dialog nahi kholta.
   function onKeyDown(event: KeyboardEvent) {
     // Cmd+S / Ctrl+S saves instead of saving the web page.
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {

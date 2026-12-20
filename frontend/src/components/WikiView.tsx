@@ -28,6 +28,8 @@ type Heading = { id: string; text: string; level: 2 | 3 }
 /** Where source links lead: the app's file explorer (repoId), or GitHub at the commit. */
 type Sources = { repoId?: number; htmlUrl: string; commitSha: string }
 
+// Source ka link: app ke andar ho (repoId diya ho) toh file explorer mein, public page pe GitHub pe
+// usi commit ki lines pe. Isi se ek hi WikiView dono jagah chal jaata hai.
 function SourceLink({
   sources,
   path,
@@ -65,6 +67,9 @@ function SourceLink({
   )
 }
 
+// Page ka Markdown dikhata hai aur citations ko "index.js:12–40" jaise source links banata hai.
+// memo isliye ki wiki likhte waqt har kuch second data aata hai, aur jo page nahi badla use dobara
+// render na karna pade.
 /**
  * The page's Markdown. Memoized: while a wiki is being written it is fetched
  * again every few seconds, and pages that didn't change shouldn't be redrawn.
@@ -106,6 +111,8 @@ const PageBody = memo(function PageBody({
   )
 })
 
+// Page list mein page ki haalat dikhata hai: likha ja raha ho toh spinner, fail hua ho toh laal
+// dot.
 function PageMark({ status }: { status: WikiPage['status'] }) {
   if (status === 'pending') {
     return (
@@ -125,6 +132,8 @@ function PageMark({ status }: { status: WikiPage['status'] }) {
   return null
 }
 
+// Wiki ke numbered pages ki list (sidebar). Chhoti screen pe ek button ke peeche mud jaati hai,
+// badi screen pe saath mein chipki rehti hai.
 function PageList({ wiki, current, base }: { wiki: Wiki; current: WikiPage; base: string }) {
   const [open, setOpen] = useState(false) // the list folds away on narrow screens
 
@@ -182,6 +191,8 @@ function PageList({ wiki, current, base }: { wiki: Wiki; current: WikiPage; base
   )
 }
 
+// Page ke headings ki list ("On this page"), sirf badi screen pe aur tab jab kam se kam do headings
+// hon.
 function OnThisPage({ headings }: { headings: Heading[] }) {
   if (headings.length < 2) return <div className="hidden @6xl:block" />
   return (
@@ -208,6 +219,7 @@ function OnThisPage({ headings }: { headings: Heading[] }) {
   )
 }
 
+// Page ke neeche "Previous" aur "Next" page ke links, reading order mein.
 function PageNeighbours({
   previous,
   next,
@@ -248,6 +260,9 @@ function PageNeighbours({
   )
 }
 
+// Wiki padhne ki poori screen: pages ki list, page ka content (relevant files ke saath), aur
+// headings. Poori wiki pehle se memory mein hai, isliye page badalne pe koi request nahi jaati;
+// diagram ho toh Mermaid 1 second baad pehle se load hota hai.
 export function WikiView({
   wiki,
   slug,

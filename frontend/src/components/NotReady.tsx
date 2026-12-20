@@ -4,6 +4,8 @@ import { repoPath } from '../lib/repoPages'
 import type { Repository } from '../lib/types'
 import { ButtonLink, EmptyState, ProgressBar } from './ui'
 
+// Jin pages ko poora index chahiye, unpe tab dikhta hai jab repo abhi index ho raha ho (progress
+// bar ke saath) ya indexing fail ho gayi ho (overview pe jaane ka link).
 export function NotReady({ repo }: { repo: Repository }) {
   return (
     <div className="mx-auto max-w-3xl px-6 py-10">

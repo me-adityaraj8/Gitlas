@@ -14,16 +14,21 @@ const TOKEN_KEY = 'gitlas.token'
 export class ApiError extends Error {
   readonly status: number
 
+  // Error ke saath HTTP status bhi rakhta hai, taaki pages 404, 409 ya 429 dekh ke alag message ya
+  // UI dikha sakein.
   constructor(status: number, message: string) {
     super(message)
     this.status = status
   }
 }
 
+// localStorage se session token padhta hai. Har API request isi se Authorization header banati hai.
 export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY)
 }
 
+// Login pe token localStorage mein save karta hai, logout ya expire hone pe mita deta hai. Page
+// reload ke baad bhi user isi wajah se signed in rehta hai.
 export function setToken(token: string | null): void {
   if (token) localStorage.setItem(TOKEN_KEY, token)
   else localStorage.removeItem(TOKEN_KEY)
@@ -31,6 +36,8 @@ export function setToken(token: string | null): void {
 
 /** Listeners are told when the API rejects our token, so the app can sign out. */
 const unauthorizedListeners = new Set<() => void>()
+// Ek listener register karta hai jo tab chalega jab API token reject kare (401). AuthProvider isse
+// user ko turant sign out kar deta hai. Lautaya gaya function listener hatane ke liye hai.
 export function onUnauthorized(listener: () => void): () => void {
   unauthorizedListeners.add(listener)
   return () => unauthorizedListeners.delete(listener)
@@ -38,6 +45,8 @@ export function onUnauthorized(listener: () => void): () => void {
 
 type ValidationIssue = { loc?: unknown[]; msg?: string }
 
+// FastAPI ke error body ({"detail": ...}) se padhne layak message nikaalta hai, validation errors
+// mein field ka naam bhi. User ko "Request failed" ki jagah asli wajah dikhti hai.
 /** FastAPI errors look like {"detail": "text"} or {"detail": [{loc, msg}, ...]}. */
 function errorMessage(body: unknown, status: number): string {
   const detail = (body as { detail?: unknown } | null)?.detail
@@ -51,6 +60,9 @@ function errorMessage(body: unknown, status: number): string {
   return `Request failed (${status})`
 }
 
+// Frontend se backend ki har request isi se jaati hai (fetch ka wrapper): token lagata hai, JSON
+// bhejta/padhta hai, aur error ko ApiError mein badalta hai. 401 aaye toh token hata ke sign out
+// karwa deta hai.
 export async function api<T>(
   path: string,
   options: { method?: string; body?: unknown; signal?: AbortSignal } = {},
@@ -86,6 +98,7 @@ export async function api<T>(
   return body as T
 }
 
+// Kuch bhi throw hua ho, use aisa sentence banata hai jo UI mein dikhaya ja sake.
 /** Turn anything thrown into a sentence a person can act on. */
 export function errorText(error: unknown): string {
   if (error instanceof Error) return error.message

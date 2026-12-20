@@ -6,6 +6,8 @@ import type { ReactNode } from 'react'
 
 export type BarItem = { key: string; label: ReactNode; value: number; detail?: string }
 
+// Ranked list jisme har row ke neeche bar sabse badi value ke hisaab se scale hota hai. Languages,
+// folders aur most imported files isi se dikhte hain.
 export function BarList({ items, unit }: { items: BarItem[]; unit: string }) {
   const max = Math.max(...items.map((item) => item.value), 1)
   return (

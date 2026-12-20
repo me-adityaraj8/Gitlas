@@ -25,9 +25,12 @@ import { repoPath } from '../../lib/repoPages'
 import type { RepositoryDetail, Wiki as WikiData } from '../../lib/types'
 import { isWriting, publicWikiPath, writtenPages } from '../../lib/wiki'
 
+// Public wiki ka poora link clipboard mein copy karta hai aur 2 second "Copied" dikhata hai.
 function CopyLinkButton({ path }: { path: string }) {
   const [copied, setCopied] = useState(false)
 
+  // Path se poora URL banake clipboard mein likhta hai. Browser mana kare toh chup rehta hai,
+  // kyunki paas wala "Public page" link phir bhi kaam karta hai.
   async function copy() {
     try {
       await navigator.clipboard.writeText(new URL(path, window.location.origin).href)
@@ -50,6 +53,8 @@ function CopyLinkButton({ path }: { path: string }) {
   )
 }
 
+// Wiki likhte waqt ka status: queued, planning ya "X of Y pages done", progress bar ke saath.
+// Batata hai ki page chhod sakte ho.
 function WritingProgress({ wiki }: { wiki: WikiData }) {
   const total = wiki.pages.length
   const written = writtenPages(wiki)
@@ -71,6 +76,9 @@ function WritingProgress({ wiki }: { wiki: WikiData }) {
   )
 }
 
+// Repo ke Wiki tab ka asli kaam: wiki na ho toh "Write the wiki", likhi ja rahi ho toh progress,
+// fail ho toh error, aur ready ho toh commit/model ki jaankari, public link copy, missing pages
+// dobara likhna, aur neeche WikiView.
 function WikiReady({ repo }: { repo: RepositoryDetail }) {
   const { slug } = useParams()
   const wiki = useRepoWiki(repo.id)
@@ -191,6 +199,7 @@ function WikiReady({ repo }: { repo: RepositoryDetail }) {
   )
 }
 
+// Wiki tab ka entry: repo ready ho toh WikiReady, warna NotReady.
 export function Wiki() {
   const repo = useRepo()
   if (repo.status !== 'ready') return <NotReady repo={repo} />

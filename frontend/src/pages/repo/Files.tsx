@@ -19,6 +19,9 @@ import type { FileContent, RepositoryDetail } from '../../lib/types'
 
 type Relation = 'imports' | 'imported_by' | 'packages'
 
+// File ke rishte dikhata hai: yeh file kya import karti hai, ise kaun import karta hai, aur kaunse
+// bahar ke packages use karti hai. Ek group click karne pe uski list khulti hai, aur files pe click
+// karke wahan ja sakte ho.
 function Relations({ repoId, file }: { repoId: number; file: FileContent }) {
   const [open, setOpen] = useState<Relation | null>(null)
   const groups: { id: Relation; label: string; items: string[] }[] = [
@@ -69,10 +72,15 @@ function Relations({ repoId, file }: { repoId: number; file: FileContent }) {
   )
 }
 
+// Chuni hui file ka viewer: path, language, lines, size, "Ask about this file", GitHub link,
+// imports, aur syntax-highlighted code. Chuni lines URL mein rehti hain, isliye link share karne pe
+// wahi lines highlight hoti hain.
 function FileViewer({ repo, path, lines }: { repo: RepositoryDetail; path: string; lines: LineRange | null }) {
   const file = useFile(repo.id, path)
   const [, setParams] = useSearchParams()
 
+  // Line number pe click se woh line chunta hai, Shift+click se range badhata hai, aur selection
+  // URL (?lines=) mein likhta hai.
   // Click a line number to select it; shift-click to extend the selection.
   function selectLine(line: number, event: MouseEvent) {
     const start = event.shiftKey && lines ? Math.min(lines.start, line) : line
@@ -137,6 +145,8 @@ function FileViewer({ repo, path, lines }: { repo: RepositoryDetail; path: strin
   )
 }
 
+// Jab koi file chuni na ho tab dikhta hai: README aur "padhna yahan se shuru karo" wali files ke
+// shortcuts, taaki naya user bhatke nahi.
 function StartHere({ repo, onOpen }: { repo: RepositoryDetail; onOpen: (path: string) => void }) {
   const readme = repo.insights?.signals.readme
   const entries = repo.insights?.entry_points.slice(0, 5) ?? []
@@ -167,6 +177,8 @@ function StartHere({ repo, onOpen }: { repo: RepositoryDetail; onOpen: (path: st
   )
 }
 
+// File explorer ki poori screen: left mein filter aur folder tree (filter likhne pe ranked list),
+// right mein file viewer. Kaunsi file khuli hai, woh URL ke ?path= se aata hai.
 function FilesReady({ repo }: { repo: RepositoryDetail }) {
   const [params, setParams] = useSearchParams()
   const selected = params.get('path')
@@ -176,6 +188,7 @@ function FilesReady({ repo }: { repo: RepositoryDetail }) {
   const paths = useMemo(() => files.data?.map((file) => file.path) ?? [], [files.data])
   const matches = filter.trim() ? rankPaths(files.data ?? [], filter).slice(0, 200) : []
 
+  // File kholta hai: URL mein ?path= set karke (purani line selection hat jaati hai).
   const open = (path: string) => setParams({ path })
 
   return (
@@ -233,6 +246,7 @@ function FilesReady({ repo }: { repo: RepositoryDetail }) {
   )
 }
 
+// Files tab ka entry: repo ready ho toh FilesReady, warna NotReady.
 export function Files() {
   const repo = useRepo()
   return repo.status === 'ready' ? <FilesReady repo={repo} /> : <NotReady repo={repo} />

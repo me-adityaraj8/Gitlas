@@ -9,6 +9,8 @@ import { useConversations, useDeleteConversation } from '../../lib/queries'
 import { useRepo } from '../../lib/repo'
 import { repoPath } from '../../lib/repoPages'
 
+// Is repo ke saare saved conversations, naye pehle. Click karke purani baat dobara khol sakte ho;
+// delete do-step mein hota hai (pehle "Delete", phir confirm), taaki galti se na mite.
 export function History() {
   const repo = useRepo()
   const conversations = useConversations(repo.id)

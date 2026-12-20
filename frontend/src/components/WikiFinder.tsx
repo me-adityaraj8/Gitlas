@@ -13,11 +13,15 @@ import { inputClass } from '../lib/styles'
 import { parseRepoInput, publicWikiPath } from '../lib/wiki'
 import { Button } from './ui'
 
+// Landing page ka box: "owner/name" ya GitHub link daalo aur us repo ki public wiki kholo. Galat
+// input pe neeche laal hint dikhata hai.
 export function WikiFinder() {
   const [value, setValue] = useState('')
   const [invalid, setInvalid] = useState(false)
   const navigate = useNavigate()
 
+  // Input ko parseRepoInput se padhta hai; sahi ho toh /owner/name pe le jaata hai, warna invalid
+  // hint dikhata hai.
   function submit(event: FormEvent) {
     event.preventDefault()
     const repo = parseRepoInput(value)
@@ -64,6 +68,8 @@ export function WikiFinder() {
   )
 }
 
+// Haal hi mein bani 6 wikis ke cards dikhata hai. Hover ya focus pe wiki pehle se load ho jaati
+// hai, taaki click pe turant khule.
 export function RecentWikis() {
   const wikis = usePublicWikis()
   const prefetch = usePrefetchPublicWiki()

@@ -11,6 +11,9 @@ import { AuthContext } from '../lib/auth'
 import type { AuthState } from '../lib/auth'
 import type { AuthResponse, User } from '../lib/types'
 
+// Poore app ko signed-in user deta hai. Token ho toh /api/auth/me se account laata hai;
+// signIn/signUp mein token save karke purana cache saaf karta hai (doosre account ka data na
+// dikhe), aur signOut ya 401 pe token bhool jaata hai.
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
   const [token, setTokenState] = useState(getToken)
@@ -23,6 +26,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     staleTime: Infinity,
   })
 
+  // Login ya sign up ke baad ka common kaam: token save, purana saara cache saaf, naya user cache
+  // mein, aur state update taaki app turant signed-in dikhe.
   const finish = useCallback(
     (response: AuthResponse) => {
       setToken(response.token)
@@ -33,6 +38,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [queryClient],
   )
 
+  // Email/password se /api/auth/login call karke finish chalata hai. AuthPage ka "Sign in" isi ko
+  // use karta hai.
   const signIn = useCallback(
     async (email: string, password: string) => {
       const body = { email, password }
@@ -41,6 +48,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [finish],
   )
 
+  // Naya account banane ke liye /api/auth/register call karke finish chalata hai.
   const signUp = useCallback(
     async (email: string, password: string) => {
       const body = { email, password }
@@ -49,6 +57,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [finish],
   )
 
+  // Server pe session mitata hai (fail ho toh bhi aage badhta hai), phir token aur cache saaf karke
+  // user ko signed out kar deta hai.
   const signOut = useCallback(async () => {
     await api('/api/auth/logout', { method: 'POST' }).catch(() => undefined)
     setToken(null)

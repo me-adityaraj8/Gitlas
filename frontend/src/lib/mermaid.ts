@@ -15,6 +15,8 @@ export const drawnDiagrams = new Map<string, string>()
 let library: Promise<Mermaid> | null = null
 let counter = 0
 
+// Mermaid library ko sirf zarurat pe ek hi baar download karta hai aur app ke rangon aur sabse
+// strict security ke saath set karta hai. Library badi hai, isliye main bundle mein nahi rakhi.
 export function loadMermaid(): Promise<Mermaid> {
   library ??= import('mermaid').then(async ({ default: mermaid }) => {
     mermaid.initialize({
@@ -45,6 +47,8 @@ export function loadMermaid(): Promise<Mermaid> {
   return library
 }
 
+// Diagram ke text ko check karke SVG banata hai aur cache mein rakhta hai, taaki page pe wapas aane
+// pe diagram turant dikhe. Text galat ho toh reject karta hai, phir UI code dikha deta hai.
 /** Draw a diagram to SVG markup. Rejects when the text isn't a valid diagram. */
 export async function drawDiagram(code: string): Promise<string> {
   const mermaid = await loadMermaid()

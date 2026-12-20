@@ -20,6 +20,8 @@ type Command = {
   to: string
 }
 
+// Cmd+K wala palette: type karo aur repo ke page, file, doosre repo, ya "search/ask" pe seedha jao.
+// Har render pe typed text se commands ki list banti hai aur keyboard se chuni ja sakti hai.
 export function CommandPalette({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate()
   const match = useMatch('/repos/:repoId/*')
@@ -32,6 +34,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
 
   const text = query.trim()
   const commands: Command[] = []
+  // Ek command list mein jodta hai (group, label, icon aur kahan le jaana hai).
   const add = (group: string, label: string, icon: LucideIcon, to: string) =>
     commands.push({ id: `${group}:${label}`, group, label, icon, to })
 
@@ -62,12 +65,15 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
 
   const selected = Math.min(active, Math.max(commands.length - 1, 0))
 
+  // Chuni hui command chalata hai: palette band karke us page pe navigate karta hai.
   function run(command: Command | undefined) {
     if (!command) return
     onClose()
     navigate(command.to)
   }
 
+  // Keyboard se palette chalata hai: upar/neeche arrow se chunna (list ke aakhir se ghoom ke shuru
+  // pe), Enter se chalana, Escape se band.
   function onKeyDown(event: KeyboardEvent) {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()

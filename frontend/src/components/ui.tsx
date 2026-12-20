@@ -8,6 +8,8 @@ import { buttonClass } from '../lib/styles'
 import type { Variant } from '../lib/styles'
 import type { RepoStatus } from '../lib/types'
 
+// App ka standard button, variant ke hisaab se style. type="button" default hai, taaki form ke
+// andar galti se submit na ho.
 export function Button({
   variant = 'secondary',
   className = '',
@@ -16,6 +18,8 @@ export function Button({
   return <button type="button" className={buttonClass(variant, className)} {...props} />
 }
 
+// Button jaisa dikhne wala link (React Router Link). Navigation ke liye link hi sahi hai, button
+// nahi.
 export function ButtonLink({
   variant = 'secondary',
   className = '',
@@ -24,10 +28,14 @@ export function ButtonLink({
   return <Link className={buttonClass(variant, className)} {...props} />
 }
 
+// Ghoomta hua loading icon. Screen readers ke liye chhupa hai, kyunki saath ka text hi batata hai
+// ki kya load ho raha hai.
 export function Spinner({ className = 'size-4' }: { className?: string }) {
   return <LoaderCircle className={`animate-spin ${className}`} aria-hidden="true" />
 }
 
+// Poore page ya section ka loading state: spinner aur label. role="status" se screen reader bhi
+// bolta hai.
 export function PageLoader({ label = 'Loading' }: { label?: string }) {
   return (
     <div className="grid min-h-60 place-items-center text-mist-muted" role="status">
@@ -54,6 +62,8 @@ const ICON_COLORS: Record<Tone, string> = {
   success: 'text-ready',
 }
 
+// Rangeen message box (info, warning, error, success) icon ke saath, aur chahiye toh ek action
+// button. Error tone pe role="alert" lagta hai taaki screen reader turant bole.
 export function Notice({
   tone = 'info',
   children,
@@ -78,6 +88,8 @@ export function Notice({
   )
 }
 
+// Kisi bhi error ka saaf message dikhata hai, aur onRetry ho toh "Try again" button bhi. Har page
+// ke failed request isi se dikhte hain.
 export function ErrorNotice({
   error,
   onRetry,
@@ -104,6 +116,8 @@ export function ErrorNotice({
   )
 }
 
+// Jab dikhane ko kuch na ho (koi repo nahi, koi result nahi) tab ka box: kya hua aur aage kya karna
+// hai.
 export function EmptyState({
   icon,
   title,
@@ -132,6 +146,7 @@ const STATUS: Record<RepoStatus, { dot: string; label: string }> = {
   failed: { dot: 'bg-failed', label: 'Failed' },
 }
 
+// Repo ke status ka chhota rangeen dot (ready hara, indexing chalta hua, failed laal).
 export function StatusDot({ status }: { status: RepoStatus }) {
   return (
     <span
@@ -141,6 +156,7 @@ export function StatusDot({ status }: { status: RepoStatus }) {
   )
 }
 
+// Status dot ke saath status ka naam, jaise "Indexing".
 export function StatusLabel({ status }: { status: RepoStatus }) {
   return (
     <span className="inline-flex items-center gap-1.5 text-[13px] text-mist-muted">
@@ -150,6 +166,8 @@ export function StatusLabel({ status }: { status: RepoStatus }) {
   )
 }
 
+// Indexing ka progress bar, 0 se 1 ki value se. aria attributes se screen reader ko bhi percent
+// pata chalta hai; kam se kam 3% dikhta hai taaki shuru mein bhi bar nazar aaye.
 export function ProgressBar({ value, label }: { value: number; label: string }) {
   const percent = Math.round(Math.max(0, Math.min(1, value)) * 100)
   return (
@@ -169,6 +187,7 @@ export function ProgressBar({ value, label }: { value: number; label: string }) 
   )
 }
 
+// Keyboard shortcut (jaise ⌘K) ko key jaisa dikhata hai.
 export function Kbd({ children }: { children: ReactNode }) {
   return (
     <kbd className="rounded border border-hairline-strong bg-slate-raised px-1.5 py-px font-mono text-[11px] text-mist-muted">
@@ -177,6 +196,7 @@ export function Kbd({ children }: { children: ReactNode }) {
   )
 }
 
+// File path dikhata hai jisme folder halka aur file ka naam gehra ho, taaki naam turant padh sako.
 /** A file path with the folder dimmed, so the file name stands out. */
 export function PathLabel({ path, className = '' }: { path: string; className?: string }) {
   const slash = path.lastIndexOf('/')
@@ -188,6 +208,7 @@ export function PathLabel({ path, className = '' }: { path: string; className?: 
   )
 }
 
+// Har page ke upar ka heading block: title, chhota description aur right side pe actions.
 /** A heading block that starts each page. */
 export function PageHeader({
   title,
@@ -209,6 +230,7 @@ export function PageHeader({
   )
 }
 
+// Page ke andar section ka title, saath mein right side pe chhoti si extra jaankari.
 /** A section title inside a page. */
 export function SectionTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (

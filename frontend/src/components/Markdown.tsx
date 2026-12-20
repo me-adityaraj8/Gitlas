@@ -16,6 +16,8 @@ import type { Citation } from '../lib/types'
 import { CodeView } from './CodeView'
 import { MermaidDiagram } from './MermaidDiagram'
 
+// [S1] jaise citation ko chhota numbered button banata hai; hover pe file aur lines dikhti hain,
+// click pe woh code khulta hai.
 export function CitationChip({
   citation,
   onSelect,
@@ -39,6 +41,9 @@ export function CitationChip({
   )
 }
 
+// Model ka likha Markdown (answers, guide, wiki) render karta hai. Raw HTML render nahi hota
+// (safety), links naye tab mein khulte hain, [S1] citation chip ya custom link ban jaata hai, code
+// blocks highlight hote hain aur ```mermaid diagram ban jaata hai.
 export function Markdown({
   children,
   citations = [],

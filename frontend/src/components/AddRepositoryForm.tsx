@@ -8,6 +8,9 @@ import { Button, ErrorNotice, Spinner } from './ui'
 
 const EXAMPLES = ['expressjs/express', 'pallets/flask', 'sindresorhus/ky']
 
+// GitHub link ya owner/name daal ke repo add karne ka form. Submit pe indexing shuru karta hai aur
+// repo ke page pe le jaata hai; examples pe click karke field bhar sakte ho. Kuch bhi tab tak shuru
+// nahi hota jab tak user submit na kare.
 /**
  * Paste a GitHub link (or owner/name), start indexing, then open the repository.
  * initialUrl fills the field (a public wiki's "Index" link passes one); nothing
@@ -24,6 +27,8 @@ export function AddRepositoryForm({
   const add = useAddRepository()
   const navigate = useNavigate()
 
+  // Form submit pe page reload rokta hai, khaali value ya chal rahi request ho toh kuch nahi karta,
+  // warna repo add karke uske page pe navigate karta hai.
   function submit(event: FormEvent) {
     event.preventDefault()
     const value = url.trim()

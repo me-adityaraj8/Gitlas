@@ -10,6 +10,8 @@ const WHAT_HAPPENS = [
   'Very large repositories are indexed in part. The overview lists what was skipped and why.',
 ]
 
+// /repos/new page: repo add karne ka form aur saaf list ki index hone pe kya hoga. URL mein ?url=
+// ho (public wiki ke "Index" link se) toh field pehle se bhara milta hai.
 export function AddRepository() {
   // /repos/new?url=... (from a public wiki's "Index" link) fills in the field.
   const [params] = useSearchParams()

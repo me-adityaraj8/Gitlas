@@ -13,9 +13,12 @@ import { usePrefetchRepoWiki, useRepository } from '../../lib/queries'
 import { REPO_PAGES, repoPath } from '../../lib/repoPages'
 import type { RepositoryDetail } from '../../lib/types'
 
+// Repo ke pages ki side bar (Overview, Wiki, Files, Search, Ask...) status, commit aur GitHub link
+// ke saath. Wiki link pe hover ya focus hote hi wiki pehle se load hone lagti hai.
 function RepoRail({ repo }: { repo: RepositoryDetail }) {
   // The wiki is the biggest page to load: start when the pointer heads for its link.
   const prefetchWiki = usePrefetchRepoWiki()
+  // Is repo ki wiki pehle se laa leta hai (prefetch), taaki Wiki tab turant khule.
   const warmUp = () => prefetchWiki(repo.id)
 
   return (
@@ -73,6 +76,8 @@ function RepoRail({ repo }: { repo: RepositoryDetail }) {
   )
 }
 
+// Ek repo ke saare pages ka frame. Repo yahin ek baar load hota hai aur Outlet context se har page
+// ko milta hai (useRepo); repo na mile ya user ka na ho toh saaf message dikhata hai.
 export function RepoLayout() {
   const id = Number(useParams().repoId)
   const repo = useRepository(id)

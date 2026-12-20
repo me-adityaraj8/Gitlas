@@ -71,6 +71,8 @@ const PRISM_LANGUAGES: Record<string, string> = {
   protobuf: 'clike',
 }
 
+// Hamari language ke naam (aur .tsx/.jsx path) ko Prism ki grammar ke naam mein badalta hai. Syntax
+// highlighting sahi rang isi se lagata hai; anjaan language ho toh plain.
 export function prismLanguage(language: string, path = ''): string {
   if (path.endsWith('.tsx')) return 'tsx'
   if (path.endsWith('.jsx')) return 'jsx'

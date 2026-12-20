@@ -24,6 +24,8 @@ type Props = {
   className?: string
 }
 
+// Line numbers ke saath syntax-highlighted code dikhata hai. Citation ki lines highlight karta hai,
+// search matches mark karta hai, aur chahe toh highlight wali line tak khud scroll kar deta hai.
 export function CodeView({
   code,
   language,

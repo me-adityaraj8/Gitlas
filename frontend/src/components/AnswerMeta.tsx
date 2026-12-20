@@ -13,6 +13,8 @@ const EVIDENCE: Record<Evidence, { label: string; className: string; icon: typeo
   },
 }
 
+// Jawab code se kitna supported hai (poora, aadha, ya nahi) uska icon aur label dikhata hai. Isse
+// user ko pata chalta hai ki jawab pe kitna bharosa karna hai.
 export function EvidenceLabel({ evidence }: { evidence: Evidence | null }) {
   if (!evidence) return null
   const { label, className, icon: Icon } = EVIDENCE[evidence]
@@ -24,6 +26,7 @@ export function EvidenceLabel({ evidence }: { evidence: Evidence | null }) {
   )
 }
 
+// Jawab kis model ne diya, kitne tokens lage aur kitna time laga, yeh chhote text mein dikhata hai.
 export function UsageMeta({
   model,
   inputTokens,

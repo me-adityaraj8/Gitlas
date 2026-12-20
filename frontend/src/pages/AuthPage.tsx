@@ -8,6 +8,8 @@ import { errorText } from '../lib/api'
 import { safeNextPath, useAuth } from '../lib/auth'
 import { inputClass } from '../lib/styles'
 
+// Sign in aur sign up dono ka ek hi page (`mode` se farak). User pehle se signed in ho toh `next`
+// wale page pe bhej deta hai, jo safeNextPath se sirf isi site ka hota hai.
 export function AuthPage({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   const { user, signIn, signUp } = useAuth()
   const [params] = useSearchParams()
@@ -21,6 +23,8 @@ export function AuthPage({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   // Signing in updates `user`, which re-renders this page into a redirect.
   if (user) return <Navigate to={next} replace />
 
+  // Form submit pe signIn ya signUp chalata hai. Kaamyaab hone pe `user` badalta hai aur page khud
+  // redirect ho jaata hai; fail ho toh error dikhata hai aur button phir se chalu.
   async function submit(event: FormEvent) {
     event.preventDefault()
     setBusy(true)

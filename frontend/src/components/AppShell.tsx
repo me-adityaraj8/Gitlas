@@ -11,12 +11,15 @@ import { Button, Kbd } from './ui'
 
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent)
 
+// Har signed-in page ka frame: upar ki bar (logo, "Go to a file" search, email, sign out) aur
+// command palette. Pages iske andar `children` ki jagah dikhte hain.
 export function AppShell({ children }: { children: ReactNode }) {
   const { user, signOut } = useAuth()
   const [paletteOpen, setPaletteOpen] = useState(false)
 
   // Cmd+K (or Ctrl+K) opens the palette from anywhere.
   useEffect(() => {
+    // Cmd+K ya Ctrl+K dabane pe command palette khulta ya band hota hai, app mein kahin se bhi.
     function onKeyDown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()

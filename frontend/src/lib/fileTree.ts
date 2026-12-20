@@ -7,6 +7,8 @@ export type TreeNode = {
   isFolder: boolean
 }
 
+// API ki flat paths list ("a/b/c.py") ko folders aur files ke tree mein badalta hai. File explorer
+// ka sidebar isi tree se banta hai.
 export function buildTree(paths: string[]): TreeNode[] {
   const root: TreeNode = { name: '', path: '', children: [], isFolder: true }
   for (const path of paths) {
@@ -27,6 +29,8 @@ export function buildTree(paths: string[]): TreeNode[] {
   return root.children
 }
 
+// Tree ko sort karta hai: pehle folders, phir files, dono alphabetical (case ka farak nahi). Har
+// level pe khud ko dobara call karta hai.
 /** Folders first, then files, each alphabetically (case-insensitive). */
 function sortTree(node: TreeNode): void {
   node.children.sort((a, b) =>
@@ -39,6 +43,8 @@ function sortTree(node: TreeNode): void {
   node.children.forEach(sortTree)
 }
 
+// Ek file ke saare parent folders deta hai ("a/b/c.py" se ["a", "a/b"]). File kholte waqt tree mein
+// ye folders khol diye jaate hain, taaki file dikhe.
 /** Every folder that contains `path`, e.g. "a/b/c.py" -> ["a", "a/b"]. */
 export function ancestorFolders(path: string): string[] {
   const parts = path.split('/')

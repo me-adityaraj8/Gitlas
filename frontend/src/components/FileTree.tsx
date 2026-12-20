@@ -11,6 +11,8 @@ type Props = {
   onSelect: (path: string) => void
 }
 
+// File explorer ka khulne-band hone wala folder tree. Citation ya search result se koi file khule
+// toh uske folders apne aap khul jaate hain, taaki file dikhe.
 export function FileTree({ paths, selected, onSelect }: Props) {
   const tree = useMemo(() => buildTree(paths), [paths])
   const [open, setOpen] = useState<Set<string>>(() => new Set())
@@ -23,6 +25,7 @@ export function FileTree({ paths, selected, onSelect }: Props) {
     setOpen((current) => new Set([...current, ...ancestorFolders(selected)]))
   }
 
+  // Folder ko khola ho toh band, band ho toh khol deta hai (open folders ka set update karke).
   function toggle(path: string) {
     setOpen((current) => {
       const next = new Set(current)
@@ -32,6 +35,8 @@ export function FileTree({ paths, selected, onSelect }: Props) {
     })
   }
 
+  // Tree ko recursively render karta hai: folder ke liye khulne wala button aur uske bachche, file
+  // ke liye select karne wala button. depth se har level thoda andar dikhta hai.
   function renderNodes(nodes: TreeNode[], depth: number) {
     return nodes.map((node) => {
       const indent = { paddingLeft: `${depth * 14 + 8}px` }

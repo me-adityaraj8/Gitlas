@@ -17,6 +17,8 @@ import { usePublicWiki } from '../lib/queries'
 import type { Wiki } from '../lib/types'
 import { findPage, isWriting, publicWikiPath, writtenPages } from '../lib/wiki'
 
+// Public wiki ki upar ki bar: logo, aur signed in ho toh "Your repositories", warna "Sign in".
+// Email yahan nahi dikhta.
 function PublicHeader() {
   const { user, loading } = useAuth()
   return (
@@ -40,6 +42,8 @@ function PublicHeader() {
   )
 }
 
+// Wiki ke upar repo ki jaankari: naam, description, stars, kis commit se likhi gayi, kab likhi
+// gayi, aur GitHub link.
 function RepositoryBar({ wiki }: { wiki: Wiki }) {
   const repo = wiki.repository
   return (
@@ -75,6 +79,8 @@ function RepositoryBar({ wiki }: { wiki: Wiki }) {
   )
 }
 
+// Wiki na mile tab dikhta hai: ya toh URL GitHub repo jaisa nahi hai, ya us repo ki wiki abhi bani
+// nahi; doosre case mein "Index owner/name" button deta hai.
 function Missing({ owner, name, invalid }: { owner: string; name: string; invalid: boolean }) {
   const githubUrl = `https://github.com/${owner}/${name}`
   return (
@@ -102,6 +108,9 @@ function Missing({ owner, name, invalid }: { owner: string; name: string; invali
   )
 }
 
+// /owner/name page: bina sign in kisi bhi repo ki wiki. Loading, error, wiki nahi mili, aur likhi
+// ja rahi wiki (progress ke saath) sab states sambhalta hai, aur browser tab ka title page ke naam
+// pe rakhta hai.
 export function PublicWiki() {
   const { owner = '', repo: name = '', slug } = useParams()
   const wiki = usePublicWiki(owner, name)

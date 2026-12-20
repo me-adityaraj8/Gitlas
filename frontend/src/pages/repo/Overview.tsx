@@ -11,6 +11,9 @@ import { useDeleteRepository, useReindex } from '../../lib/queries'
 import { STAGES, indexingProgress, isWorking, useRepo } from '../../lib/repo'
 import type { Repository } from '../../lib/types'
 
+// Indexing ke time har stage ki list (ho gaya, chal raha, baaki) progress bar ke saath, aur
+// processing/embedding mein files ya chunks ki ginti. Batata hai ki page chhod sakte ho, kaam
+// server pe chalta rahega.
 function IndexingProgress({ repo }: { repo: Repository }) {
   const current = STAGES.findIndex((stage) => stage.id === repo.stage)
   return (
@@ -60,6 +63,9 @@ function IndexingProgress({ repo }: { repo: Repository }) {
   )
 }
 
+// Repo delete karne ka button do-step mein: pehle click pe confirm poochta hai (conversations aur
+// notes bhi jayenge), confirm pe delete karke dashboard pe le jaata hai. Indexing chalte waqt band
+// rehta hai.
 function DeleteButton({ repo }: { repo: Repository }) {
   const [confirming, setConfirming] = useState(false)
   const remove = useDeleteRepository()
@@ -91,6 +97,8 @@ function DeleteButton({ repo }: { repo: Repository }) {
   )
 }
 
+// Repo ka home page: naam, stars, files, re-index aur delete; indexing chal rahi ho toh progress,
+// fail hui ho toh error aur "Try again", aur ready ho toh guide aur insights.
 export function Overview() {
   const repo = useRepo()
   const reindex = useReindex(repo.id)

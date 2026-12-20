@@ -21,10 +21,13 @@ export const REPO_PAGES = [
   { path: 'history', label: 'History', icon: History },
 ] as const
 
+// Repo ke kisi page ka URL banata hai, jaise /repos/3/files. Saare links ek hi jagah se bante hain.
 export function repoPath(repoId: number, page = ''): string {
   return page ? `/repos/${repoId}/${page}` : `/repos/${repoId}`
 }
 
+// File explorer mein file kholne ka link banata hai, chahe toh lines highlight karne ke saath
+// (?lines=12-20). Citations aur search results isi se file pe le jaate hain.
 /** Link to a file in the explorer, optionally with a highlighted line range. */
 export function fileLink(repoId: number, path: string, start?: number, end?: number): string {
   const params = new URLSearchParams({ path })
@@ -32,6 +35,8 @@ export function fileLink(repoId: number, path: string, start?: number, end?: num
   return `${repoPath(repoId, 'files')}?${params}`
 }
 
+// URL ke "12-20" ya "7" ko {start, end} mein badalta hai; galat value ho toh null, taaki galat URL
+// se page na toote.
 /** "12-20" -> {start: 12, end: 20}; "7" -> {start: 7, end: 7}; anything else -> null. */
 export function parseLines(value: string | null): { start: number; end: number } | null {
   const match = /^(\d+)(?:-(\d+))?$/.exec(value ?? '')

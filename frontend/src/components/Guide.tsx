@@ -11,6 +11,9 @@ import { EvidenceLabel, UsageMeta } from './AnswerMeta'
 import { Markdown } from './Markdown'
 import { Button, EmptyState, ErrorNotice, Notice, PageLoader, Spinner } from './ui'
 
+// Repo ka onboarding guide dikhata hai, aur na ho toh "Write the guide" button. Likhte waqt timer
+// dikhata hai, aur repo naye commit pe re-index ho toh guide ko outdated batake dobara likhne ka
+// option deta hai.
 export function Guide({ repo }: { repo: Repository }) {
   const guide = useGuide(repo.id)
   const generate = useGenerateGuide(repo.id)
@@ -19,6 +22,7 @@ export function Guide({ repo }: { repo: Repository }) {
   const elapsed = useElapsed(generate.isPending)
   const assistantOff = health.data?.assistant === false
 
+  // Guide ke citation pe click karne pe file explorer mein woh file un lines ke saath kholta hai.
   const openCitation = (citation: Citation) =>
     navigate(fileLink(repo.id, citation.path, citation.start_line, citation.end_line))
 

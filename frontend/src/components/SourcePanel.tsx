@@ -12,6 +12,8 @@ import { ErrorNotice, PageLoader, PathLabel } from './ui'
 const iconLink =
   'grid size-8 place-items-center rounded-md text-mist-faint transition-colors hover:bg-slate-raised hover:text-mist'
 
+// Citation wali file ka code dikhata hai, cite ki gayi lines highlight karke wahan tak scroll ke
+// saath. Upar se file explorer ya GitHub pe usi lines pe ja sakte ho.
 export function SourcePanel({
   repo,
   citation,

@@ -22,6 +22,8 @@ import { useElapsed } from '../../lib/useElapsed'
 /** A selected reference remembers which answer it came from. */
 type Selection = { messageId: number; citation: Citation }
 
+// Ek jawab dikhata hai: Markdown with citations, cite ki gayi files ke buttons, evidence label aur
+// model/tokens/time. Citation pe click karne se right side mein woh code khulta hai.
 function Answer({
   message,
   selected,
@@ -31,6 +33,8 @@ function Answer({
   selected: Selection | null
   onSelect: (selection: Selection) => void
 }) {
+  // Citation chunne pe yaad rakhta hai ki woh kis jawab ki hai (messageId ke saath), taaki sahi
+  // jawab ka chip active dikhe.
   const select = (citation: Citation) => onSelect({ messageId: message.id, citation })
   const active = selected?.messageId === message.id ? selected.citation.id : null
   const files = citedFiles(message.citations)
@@ -71,6 +75,8 @@ function Answer({
   )
 }
 
+// Jab koi citation chuni na ho, right side pe dikhta hai: aakhri jawab likhne ke liye kaunse code
+// pieces padhe gaye (best match pehle). Kuch na ho toh chhota sa explanation.
 /** Before a reference is picked: the code that was read to write the latest answer. */
 function SourcesRead({ answer, onSelect }: { answer?: Message; onSelect: (selection: Selection) => void }) {
   const sources = answer?.retrieval?.sources ?? []
@@ -114,6 +120,8 @@ function SourcesRead({ answer, onSelect }: { answer?: Message; onSelect: (select
   )
 }
 
+// Neeche ka sawaal likhne ka box aur "Ask" button. Box text ke saath badhta hai aur 2000 characters
+// tak leta hai.
 function Composer({
   value,
   onChange,
@@ -125,6 +133,8 @@ function Composer({
   onSubmit: () => void
   disabled: boolean
 }) {
+  // Enter dabane pe sawaal bhejta hai, Shift+Enter pe nayi line. IME se typing (jaise
+  // Hindi/Japanese keyboard) chal rahi ho toh Enter ko submit nahi maanta.
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     // Enter asks; Shift+Enter adds a line. Ignore Enter while an IME is composing.
     if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -169,6 +179,9 @@ function Composer({
   )
 }
 
+// Assistant ki poori screen: left mein conversation (suggestions, sawaal-jawab, loading timer),
+// right mein cite kiya code. Conversation id URL mein ?c= se rehti hai, isliye refresh ya link
+// share karne pe wahi baat khulti hai.
 function AssistantReady({ repo }: { repo: RepositoryDetail }) {
   const [params, setParams] = useSearchParams()
   const conversationId = Number(params.get('c')) || null
@@ -195,6 +208,9 @@ function AssistantReady({ repo }: { repo: RepositoryDetail }) {
     if (thread.current) thread.current.scrollTop = thread.current.scrollHeight
   }, [messages.length, pending])
 
+  // Sawaal bhejta hai: turant screen pe dikhata hai, jawab aane pe pehli citation khol deta hai aur
+  // nayi conversation ho toh URL mein uski id daal deta hai. Fail ho toh sawaal box mein wapas aa
+  // jaata hai, taaki dobara type na karna pade.
   function submit(question: string) {
     const text = question.trim()
     if (!text || ask.isPending) return
@@ -214,6 +230,7 @@ function AssistantReady({ repo }: { repo: RepositoryDetail }) {
     )
   }
 
+  // Nayi conversation shuru karta hai: purani error, chuni citation aur URL ki id saaf karke.
   function startNew() {
     ask.reset()
     setSelected(null)
@@ -341,6 +358,7 @@ function AssistantReady({ repo }: { repo: RepositoryDetail }) {
   )
 }
 
+// Ask tab ka entry: repo ready ho toh AssistantReady, warna NotReady.
 export function Assistant() {
   const repo = useRepo()
   return repo.status === 'ready' ? <AssistantReady repo={repo} /> : <NotReady repo={repo} />

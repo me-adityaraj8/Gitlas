@@ -46,6 +46,9 @@ const EXAMPLE_ANSWER =
   'turns an expired signature into a 401 [S1]. The secret and the 30-minute lifetime come from ' +
   'settings [S2].'
 
+// Landing page ka chalta-phirta example: ek jawab jisme [S1] [S2] pe click karne se neeche woh code
+// khulta hai. Sign up se pehle hi samajh aa jaata hai ki cited answer kaisa hota hai; isme data
+// banaya hua hai, koi API call nahi.
 function AnswerExample() {
   const [active, setActive] = useState<Citation>(EXAMPLE_CITATIONS[0])
   const file = EXAMPLE_FILES[active.path]
@@ -128,6 +131,9 @@ const FEATURES = [
   },
 ]
 
+// Public front page ("/"): product kya karta hai, cited answer ka example, wiki kholne ka box,
+// kaise kaam karta hai, features, aur neeche API/DB ka live status. Signed in ho toh buttons seedha
+// repos pe le jaate hain.
 export function Landing() {
   const { user } = useAuth()
   return (

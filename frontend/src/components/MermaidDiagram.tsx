@@ -8,6 +8,9 @@ import { useEffect, useState } from 'react'
 import { drawDiagram, drawnDiagrams } from '../lib/mermaid'
 import { CodeView } from './CodeView'
 
+// Mermaid text se diagram banata hai. Pehle se bana ho toh cache se turant dikhata hai, banne tak
+// "Drawing the diagram", aur text galat ho toh diagram ki jagah uska code. `current` flag purane
+// diagram ka late result naye pe chadhne se rokta hai.
 export function MermaidDiagram({ code }: { code: string }) {
   // The last result: its source, and its SVG (null when it couldn't be drawn).
   const [result, setResult] = useState<{ code: string; svg: string | null } | null>(null)

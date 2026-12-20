@@ -20,12 +20,18 @@ const MODES: { id: SearchMode; label: string; hint: string }[] = [
   { id: 'semantic', label: 'Semantic', hint: 'Describe what the code does in plain words' },
 ]
 
+// URL ke `mode` ko sahi search mode mein badalta hai; galat ya khaali ho toh "hybrid", jo sabse
+// achha default hai.
 function readMode(value: string | null): SearchMode {
   return MODES.find((mode) => mode.id === value)?.id ?? 'hybrid'
 }
 
+// Search ka input aur button. Apna text khud rakhta hai, aur `key={query}` se URL badalne pe naye
+// query se dobara shuru hota hai.
 function SearchBox({ initial, onSearch }: { initial: string; onSearch: (query: string) => void }) {
   const [text, setText] = useState(initial)
+  // Form submit pe page reload rokta hai aur khaali na ho toh trim kiya text search ke liye bhejta
+  // hai.
   function submit(event: FormEvent) {
     event.preventDefault()
     if (text.trim()) onSearch(text.trim())
@@ -54,6 +60,8 @@ function SearchBox({ initial, onSearch }: { initial: string; onSearch: (query: s
   )
 }
 
+// Ek search result: file path, symbol aur lines ka link (file explorer mein wahi lines kholta hai),
+// neeche code snippet jisme match wali lines mark hoti hain.
 function Result({ repoId, result }: { repoId: number; result: SearchResult }) {
   return (
     <li className="overflow-hidden rounded-lg border border-hairline">
@@ -81,6 +89,9 @@ function Result({ repoId, result }: { repoId: number; result: SearchResult }) {
   )
 }
 
+// Search ki poori screen: box, mode chunna (hybrid, keyword, semantic), aur results. Query aur mode
+// URL mein rehte hain, taaki back button aur shared links kaam karein; embeddings na hon toh batata
+// hai ki keyword results aa rahe hain.
 function SearchReady({ repo }: { repo: RepositoryDetail }) {
   const [params, setParams] = useSearchParams()
   const query = params.get('q') ?? ''
@@ -88,6 +99,8 @@ function SearchReady({ repo }: { repo: RepositoryDetail }) {
   const search = useSearch(repo.id, query, mode)
   const noEmbeddings = repo.chunks_embedded === 0
 
+  // Naya search URL mein likhta hai (q aur mode). URL badalte hi useSearch khud nayi request bhejta
+  // hai.
   const go = (q: string, m: SearchMode) => setParams(q ? { q, mode: m } : { mode: m })
 
   return (
@@ -187,6 +200,7 @@ function SearchReady({ repo }: { repo: RepositoryDetail }) {
   )
 }
 
+// Search tab ka entry: repo ready ho toh SearchReady, warna NotReady.
 export function Search() {
   const repo = useRepo()
   return repo.status === 'ready' ? <SearchReady repo={repo} /> : <NotReady repo={repo} />

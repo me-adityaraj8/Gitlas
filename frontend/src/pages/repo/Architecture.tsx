@@ -11,6 +11,9 @@ import { useRepo } from '../../lib/repo'
 import { fileLink } from '../../lib/repoPages'
 import type { RepositoryDetail } from '../../lib/types'
 
+// Index ho chuke repo ka architecture dikhata hai: sabse zyada import hone wali files, folders
+// aapas mein kaise jude hain, folders ka size aur bahar ke packages. Yeh sab import statements
+// parse karke nikla hai, model se nahi.
 function ArchitectureReady({ repo }: { repo: RepositoryDetail }) {
   const architecture = useArchitecture(repo.id)
 
@@ -112,6 +115,8 @@ function ArchitectureReady({ repo }: { repo: RepositoryDetail }) {
   )
 }
 
+// Architecture tab ka entry: repo ready ho toh ArchitectureReady, warna NotReady (progress ya
+// error).
 export function Architecture() {
   const repo = useRepo()
   return repo.status === 'ready' ? <ArchitectureReady repo={repo} /> : <NotReady repo={repo} />

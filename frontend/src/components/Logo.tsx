@@ -1,3 +1,5 @@
+// Gitlas ka logo SVG mein: ek mudi hui map (atlas) jisme beech mein ek highlighted code line.
+// currentColor se text ka rang leta hai.
 /**
  * The Gitlas mark: a folded map, the atlas, with one highlighted line of code on its
  * middle panel (same as public/favicon.svg).
@@ -20,6 +22,7 @@ export function Logo({ className = 'size-5' }: { className?: string }) {
   )
 }
 
+// Logo aur "Gitlas" naam saath mein, top bar aur landing page ke liye.
 export function Wordmark() {
   return (
     <span className="inline-flex items-center gap-2 text-[15px] font-semibold tracking-tight">

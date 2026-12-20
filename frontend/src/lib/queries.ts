@@ -23,8 +23,13 @@ import type {
 } from './types'
 import { isWriting } from './wiki'
 
+// Batata hai ki repo abhi queue mein hai ya index ho raha hai. Isi se decide hota hai ki data baar
+// baar poll karna hai ya nahi.
 const isWorking = (repo?: Repository) => repo?.status === 'queued' || repo?.status === 'indexing'
 
+// /api/health ko har 30 second check karta hai: API chal raha hai, DB up hai, aur kaunse AI
+// features on hain. 503 ko error nahi, "degraded" state maanta hai, taaki UI saaf message dikha
+// sake.
 /** Is the API up, and which AI features does the server have keys for? */
 export function useHealth() {
   return useQuery({
@@ -45,6 +50,8 @@ export function useHealth() {
   })
 }
 
+// User ke saare repos laata hai. Koi repo index ho raha ho toh har 2 second dobara laata hai, taaki
+// dashboard pe progress live dikhe.
 export function useRepositories() {
   return useQuery({
     queryKey: ['repositories'],
@@ -54,6 +61,8 @@ export function useRepositories() {
   })
 }
 
+// Ek repo ki poori details laata hai, aur indexing chal rahi ho toh har 1.5 second poll karta hai.
+// Galat id pe request hi nahi bhejta.
 export function useRepository(id: number) {
   return useQuery({
     queryKey: ['repository', id],
@@ -63,6 +72,8 @@ export function useRepository(id: number) {
   })
 }
 
+// Naya repo add karne ki mutation. Kaamyaab hone pe repos aur usage ka cache purana (invalidate)
+// karta hai, taaki list aur limits turant update hon.
 export function useAddRepository() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -75,6 +86,7 @@ export function useAddRepository() {
   })
 }
 
+// Repo ko dobara index karne ki mutation; baad mein us repo aur list ka cache refresh karwata hai.
 export function useReindex(id: number) {
   const queryClient = useQueryClient()
   return useMutation({
@@ -86,6 +98,7 @@ export function useReindex(id: number) {
   })
 }
 
+// Repo delete karne ki mutation; baad mein list aur usage refresh karwata hai.
 export function useDeleteRepository() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -97,6 +110,8 @@ export function useDeleteRepository() {
   })
 }
 
+// Repo ke notes save karne ki mutation. Server ka lautaya repo seedha cache mein daal deta hai,
+// dobara fetch ki zarurat nahi.
 export function useSaveNotes(id: number) {
   const queryClient = useQueryClient()
   return useMutation({
@@ -106,6 +121,8 @@ export function useSaveNotes(id: number) {
   })
 }
 
+// Repo ki files ki list laata hai (1 minute tak fresh maani jaati hai). File explorer ka tree isi
+// se banta hai.
 export function useFiles(repoId: number, enabled = true) {
   return useQuery({
     queryKey: ['files', repoId],
@@ -115,6 +132,7 @@ export function useFiles(repoId: number, enabled = true) {
   })
 }
 
+// Ek file ka content, imports aur GitHub link laata hai. Path na ho toh request nahi bhejta.
 export function useFile(repoId: number, path: string | null) {
   return useQuery({
     queryKey: ['file', repoId, path],
@@ -127,6 +145,7 @@ export function useFile(repoId: number, path: string | null) {
   })
 }
 
+// Architecture page ka data laata hai: most imported files, folder links aur packages.
 export function useArchitecture(repoId: number, enabled = true) {
   return useQuery({
     queryKey: ['architecture', repoId],
@@ -135,6 +154,8 @@ export function useArchitecture(repoId: number, enabled = true) {
   })
 }
 
+// Search ki request bhejta hai jab query khaali na ho. Nayi search chalte waqt purane results
+// dikhte rehte hain (keepPreviousData), taaki screen jhapke nahi.
 export function useSearch(repoId: number, query: string, mode: SearchMode) {
   const params = new URLSearchParams({ q: query, mode })
   return useQuery({
@@ -145,6 +166,7 @@ export function useSearch(repoId: number, query: string, mode: SearchMode) {
   })
 }
 
+// Repo ka onboarding guide laata hai; abhi bana na ho (404) toh error ki jagah null deta hai.
 export function useGuide(repoId: number, enabled = true) {
   return useQuery({
     queryKey: ['guide', repoId],
@@ -160,6 +182,8 @@ export function useGuide(repoId: number, enabled = true) {
   })
 }
 
+// Model se guide likhwane ki mutation; naya guide cache mein daalta hai aur usage refresh karta hai
+// kyunki ek sawaal kharch hua.
 export function useGenerateGuide(repoId: number) {
   const queryClient = useQueryClient()
   return useMutation({
@@ -171,6 +195,7 @@ export function useGenerateGuide(repoId: number) {
   })
 }
 
+// Assistant ke shuruaati sawaal laata hai.
 export function useSuggestions(repoId: number, enabled = true) {
   return useQuery({
     queryKey: ['suggestions', repoId],
@@ -179,10 +204,12 @@ export function useSuggestions(repoId: number, enabled = true) {
   })
 }
 
+// Aaj ke sawaal aur repo limits laata hai, dashboard pe dikhane ke liye.
 export function useUsage() {
   return useQuery({ queryKey: ['usage'], queryFn: () => api<Usage>('/api/usage') })
 }
 
+// Ek repo ki saari conversations ki list laata hai, History page ke liye.
 export function useConversations(repoId: number) {
   return useQuery({
     queryKey: ['conversations', repoId],
@@ -190,6 +217,7 @@ export function useConversations(repoId: number) {
   })
 }
 
+// Ek conversation aur uske messages laata hai; id na ho toh kuch nahi.
 export function useConversation(id: number | null) {
   return useQuery({
     queryKey: ['conversation', id],
@@ -198,6 +226,8 @@ export function useConversation(id: number | null) {
   })
 }
 
+// Sawaal bhejne ki mutation: pehla sawaal ho toh nayi conversation banata hai, warna follow-up.
+// Jawab aate hi sawaal aur jawab cache mein jod deta hai, taaki chat turant dikhe.
 /** Ask a question: starts a conversation when there is none yet. */
 export function useAsk(repoId: number) {
   const queryClient = useQueryClient()
@@ -223,6 +253,7 @@ export function useAsk(repoId: number) {
   })
 }
 
+// Conversation delete karne ki mutation; baad mein us repo ki list refresh karta hai.
 export function useDeleteConversation(repoId: number) {
   const queryClient = useQueryClient()
   return useMutation({
@@ -231,6 +262,7 @@ export function useDeleteConversation(repoId: number) {
   })
 }
 
+// Wiki laata hai; 404 ho toh null (matlab abhi wiki nahi bani), baaki errors aage bhejta hai.
 /** A wiki, or null when there is none (the API answers 404). */
 async function wikiOrNull(path: string): Promise<Wiki | null> {
   try {
@@ -241,12 +273,16 @@ async function wikiOrNull(path: string): Promise<Wiki | null> {
   }
 }
 
+// Repo ki wiki ki query settings ek jagah: key, fetch function aur staleTime. useRepoWiki aur
+// prefetch dono yahi use karte hain, taaki cache ek hi rahe.
 const repoWikiQuery = (repoId: number) => ({
   queryKey: ['wiki', repoId],
   queryFn: () => wikiOrNull(`/api/repositories/${repoId}/wiki`),
   staleTime: 30_000,
 })
 
+// Repo ki apni wiki laata hai, aur jab tak likhi ja rahi hai har 2 second poll karta hai, taaki
+// pages bharte hue dikhein.
 /** The repository's own wiki. Polled while it is being written, so pages appear live. */
 export function useRepoWiki(repoId: number) {
   return useQuery({
@@ -255,12 +291,15 @@ export function useRepoWiki(repoId: number) {
   })
 }
 
+// Wiki tab pe hover ya focus hote hi wiki pehle se laa leta hai, taaki click karte hi turant khule.
 /** Load the wiki before its tab is opened (on hover or focus), so it shows at once. */
 export function usePrefetchRepoWiki() {
   const queryClient = useQueryClient()
   return (repoId: number) => void queryClient.prefetchQuery(repoWikiQuery(repoId))
 }
 
+// Wiki likhna shuru karne ki mutation; server ka lautaya wiki (queued) cache mein daalta hai, phir
+// useRepoWiki poll karta hai.
 export function useWriteWiki(repoId: number) {
   const queryClient = useQueryClient()
   return useMutation({
@@ -269,12 +308,16 @@ export function useWriteWiki(repoId: number) {
   })
 }
 
+// Public wiki ki query settings ek jagah: owner/name lowercase key mein, taaki "Express" aur
+// "express" ek hi cache use karein.
 const publicWikiQuery = (owner: string, name: string) => ({
   queryKey: ['public-wiki', owner.toLowerCase(), name.toLowerCase()],
   queryFn: () => wikiOrNull(`/api/wikis/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`),
   staleTime: 60_000,
 })
 
+// Kisi ki bhi wiki owner/name se laata hai. Poori wiki ek response mein aati hai, isliye pages
+// badalne pe koi request nahi jaati; likhi ja rahi ho toh har 3 second poll.
 /**
  * Anyone's wiki, by GitHub name. The whole wiki comes in one response, so moving
  * between its pages needs no request at all.
@@ -286,6 +329,8 @@ export function usePublicWiki(owner: string, name: string) {
   })
 }
 
+// Public wiki ke link pe hover ya focus hote hi wiki pehle se laa leta hai, taaki click pe page
+// turant khule.
 /** Load a public wiki before its link is clicked (on hover or focus). */
 export function usePrefetchPublicWiki() {
   const queryClient = useQueryClient()
@@ -293,6 +338,7 @@ export function usePrefetchPublicWiki() {
     void queryClient.prefetchQuery(publicWikiQuery(owner, name))
 }
 
+// Haal hi mein bani public wikis ki list laata hai, landing page ke liye.
 export function usePublicWikis() {
   return useQuery({
     queryKey: ['wikis'],

@@ -8,6 +8,7 @@ import type { Insights as InsightsData } from '../lib/types'
 import { BarList } from './BarList'
 import { PathLabel, SectionTitle } from './ui'
 
+// "At a glance" list ki ek line: label aur uski value (dt/dd).
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
@@ -17,6 +18,9 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
+// Indexing ke time nikle repo ke facts dikhata hai: totals, languages, padhna kahan se shuru
+// karein, scripts, dependencies, bade folders aur skip hui files. Inme model nahi lagta, isliye yeh
+// hamesha sahi aur free hain.
 export function Insights({ repoId, insights }: { repoId: number; insights: InsightsData }) {
   const { totals, signals } = insights
   const scripts = insights.manifests.flatMap((manifest) =>

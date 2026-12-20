@@ -13,6 +13,8 @@ const BUTTON_VARIANTS: Record<Variant, string> = {
   danger: 'border border-failed/40 text-failed hover:bg-failed/10',
 }
 
+// Button ki Tailwind classes variant (primary, secondary, ghost, danger) ke hisaab se deta hai,
+// taaki link aur button ek jaise dikhein.
 export function buttonClass(variant: Variant = 'secondary', extra = ''): string {
   return `${BUTTON_BASE} ${BUTTON_VARIANTS[variant]} ${extra}`
 }

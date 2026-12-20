@@ -16,6 +16,8 @@ import { useRepositories, useUsage } from '../lib/queries'
 import { indexingProgress, isWorking, stageLabel } from '../lib/repo'
 import type { Repository } from '../lib/types'
 
+// Dashboard pe ek repo ki row: status dot, naam, description, top 3 languages, aur indexing chal
+// rahi ho toh progress bar. Poori row repo ke page ka link hai.
 function RepositoryRow({ repo }: { repo: Repository }) {
   const languages = Object.entries(repo.languages)
     .sort((a, b) => b[1] - a[1])
@@ -61,6 +63,8 @@ function RepositoryRow({ repo }: { repo: Repository }) {
   )
 }
 
+// /repos page: user ke saare repos aur aaj ki limits. Koi repo na ho toh seedha add karne ka form
+// dikhata hai, taaki naya user turant shuru kar sake.
 export function Dashboard() {
   const repos = useRepositories()
   const usage = useUsage()

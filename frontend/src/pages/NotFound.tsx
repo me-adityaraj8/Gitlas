@@ -1,6 +1,7 @@
 import { Wordmark } from '../components/Logo'
 import { ButtonLink } from '../components/ui'
 
+// Galat URL pe dikhne wala 404 page, home page ke link ke saath.
 export function NotFound() {
   return (
     <div className="page-glow grid min-h-dvh place-items-center px-6">

@@ -94,7 +94,7 @@ def create_wiki(
     if wiki is not None and wiki.status in WRITING:
         raise HTTPException(status.HTTP_409_CONFLICT, "The wiki is already being written.")
     if wiki is not None and wiki.status == "ready" and wiki.commit_sha == repo.commit_sha:
-        # Writing it again only helps if some page is missing (a free tier may have refused it).
+        # There is something left to write only if a page failed (a free tier may have refused it).
         failed = db.scalar(
             select(func.count())
             .select_from(WikiPage)

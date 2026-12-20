@@ -115,8 +115,13 @@ function WikiReady({ repo }: { repo: RepositoryDetail }) {
   }
 
   const current = wiki.data
-  const failedPages = current.pages.filter((page) => page.status === 'failed').length
-  const canRewrite = current.status === 'failed' || current.outdated || failedPages > 0
+  const written = writtenPages(current)
+  const missing = current.pages.length - written
+  const canRewrite = current.status === 'failed' || current.outdated || missing > 0
+  // At the same commit the server keeps the finished pages and writes only the missing ones.
+  let rewriteLabel = 'Write it again'
+  if (current.outdated) rewriteLabel = 'Rewrite for the new commit'
+  else if (written > 0) rewriteLabel = missing === 1 ? 'Write the missing page' : 'Write the missing pages'
   const publicPath = publicWikiPath(current.repository.owner, current.repository.name)
   const rewrite = (
     <Button
@@ -125,7 +130,7 @@ function WikiReady({ repo }: { repo: RepositoryDetail }) {
       className="h-8"
     >
       <RefreshCw className="size-3.5" aria-hidden="true" />
-      {current.outdated ? 'Rewrite for the new commit' : 'Write it again'}
+      {rewriteLabel}
     </Button>
   )
 
@@ -168,10 +173,9 @@ function WikiReady({ repo }: { repo: RepositoryDetail }) {
             The repository was re-indexed at a newer commit, so some references may have moved.
           </Notice>
         )}
-        {current.status === 'ready' && failedPages > 0 && (
+        {current.status === 'ready' && missing > 0 && (
           <Notice tone="warning">
-            {failedPages === 1 ? 'One page' : `${failedPages} pages`} couldn&apos;t be written.
-            Write the wiki again to fill {failedPages === 1 ? 'it' : 'them'} in.
+            {missing === 1 ? 'One page' : `${missing} pages`} couldn&apos;t be written. {current.error}
           </Notice>
         )}
         {canRewrite && modelOff && (

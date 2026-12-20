@@ -351,7 +351,7 @@ export function WikiView({
             )}
             {page.status === 'failed' && (
               <Notice tone="warning">
-                The model couldn&apos;t write this page. Writing the wiki again gives it another try.
+                The model couldn&apos;t write this page.
               </Notice>
             )}
           </div>

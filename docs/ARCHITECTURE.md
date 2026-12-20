@@ -182,7 +182,8 @@ explain a repository. `wiki.py` writes it in the background in two steps:
    chunks, taken in turns, plus search hits for its topic, numbered `[S1]`...
    like an answer. Each page is saved as soon as it is written. Pages that
    fail get one more try, one at a time, since free tiers often turn away
-   requests sent together.
+   requests sent together. If some are still missing, writing the wiki again
+   keeps the outline and the finished pages and writes only the missing ones.
 
 Only the model calls run in threads; the database is used from one thread.
 When the server has a model key, the wiki is queued right after indexing:

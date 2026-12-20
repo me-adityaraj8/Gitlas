@@ -8,7 +8,7 @@ import pytest
 
 from app.llm import LLMError, LLMResult
 from app.main import app
-from app.models import Wiki
+from app.models import Wiki, WikiPage
 from app.providers import get_embedder, get_github_client, get_llm
 from app.wiki import MAX_PAGES, read_outline, recover_interrupted_wikis
 from tests.conftest import register
@@ -156,21 +156,30 @@ def test_an_unreadable_outline_falls_back_to_the_folders(client, auth_headers, a
     assert wiki["status"] == "ready"
 
 
-def test_a_page_that_keeps_failing_is_marked_failed(client, auth_headers, add_repo):
+def test_only_the_missing_pages_are_written_again(client, auth_headers, add_repo):
     repo_id = add_repo(FakeWikiLLM(fail_titles=("Web client",)))
+    wiki_url = f"/api/repositories/{repo_id}/wiki"
 
-    wiki = client.get(f"/api/repositories/{repo_id}/wiki", headers=auth_headers).json()
+    first = client.get(wiki_url, headers=auth_headers).json()
 
-    assert wiki["status"] == "ready"
-    assert [page["status"] for page in wiki["pages"]] == ["ready", "ready", "failed"]
+    assert first["status"] == "ready"
+    assert [page["status"] for page in first["pages"]] == ["ready", "ready", "failed"]
+    assert "rate limit" in first["error"]  # says why a page is missing
 
-    # A wiki with a missing page can be written again at the same commit.
-    app.dependency_overrides[get_llm] = lambda: FakeWikiLLM()
-    again = client.post(f"/api/repositories/{repo_id}/wiki", headers=auth_headers)
-    wiki = client.get(f"/api/repositories/{repo_id}/wiki", headers=auth_headers).json()
+    # Free tiers allow few requests a day, so the second try plans nothing and keeps
+    # the pages that are already written.
+    llm = FakeWikiLLM()
+    app.dependency_overrides[get_llm] = lambda: llm
+    again = client.post(wiki_url, headers=auth_headers)
+    second = client.get(wiki_url, headers=auth_headers).json()
 
     assert again.status_code == 202
-    assert [page["status"] for page in wiki["pages"]] == ["ready", "ready", "ready"]
+    assert [page["status"] for page in second["pages"]] == ["ready", "ready", "ready"]
+    assert second["pages"][:2] == first["pages"][:2]
+    assert second["error"] is None
+    assert len(llm.calls) == 1
+    assert 'Write the wiki page "2 Web client"' in llm.calls[0]["prompt"]
+    assert second["input_tokens"] == first["input_tokens"] + 1000
 
 
 def test_the_wiki_fails_when_no_page_can_be_written(client, auth_headers, add_repo):
@@ -238,6 +247,24 @@ def test_interrupted_wikis_are_marked_failed(add_repo, db):
     db.refresh(wiki)
     assert wiki.status == "failed"
     assert "restarted" in wiki.error
+
+
+def test_an_interrupted_wiki_continues_where_it_stopped(client, auth_headers, add_repo, db):
+    repo_id = add_repo(FakeWikiLLM())
+    wiki = db.query(Wiki).filter_by(repository_id=repo_id).one()
+    wiki.status = "failed"
+    last_page = db.query(WikiPage).filter_by(wiki_id=wiki.id, title="Web client").one()
+    last_page.status, last_page.content = "pending", ""
+    db.commit()
+
+    llm = FakeWikiLLM()
+    app.dependency_overrides[get_llm] = lambda: llm
+    client.post(f"/api/repositories/{repo_id}/wiki", headers=auth_headers)
+    after = client.get(f"/api/repositories/{repo_id}/wiki", headers=auth_headers).json()
+
+    assert after["status"] == "ready"
+    assert all(page["status"] == "ready" for page in after["pages"])
+    assert len(llm.calls) == 1
 
 
 def test_outlines_are_capped_and_slugs_stay_unique():

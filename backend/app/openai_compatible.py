@@ -146,6 +146,12 @@ class OpenAICompatibleLLM:
                 "Ask about something narrower."
             )
         if status == 429:
+            # The error text names the limit, for example "requests per day".
+            if re.search(r"per ?day", response.text, re.IGNORECASE):
+                return LLMError(
+                    f"{self.label}'s daily limit for this model was reached. Try again after it "
+                    "resets, or choose another model with LLM_MODEL."
+                )
             return LLMError(
                 f"{self.label}'s rate limit was reached. Free tiers allow only a few "
                 "requests a minute, so try again shortly."

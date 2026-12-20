@@ -79,8 +79,8 @@ describe('Wiki tab', () => {
     )
     expect(screen.getByRole('link', { name: /Public page/ })).toHaveAttribute('href', '/octo/shop')
     expect(screen.getByRole('button', { name: 'Copy public link' })).toBeInTheDocument()
-    // One page failed, so writing it again is offered.
+    // One page failed, so writing just that page is offered.
     expect(screen.getByText(/One page couldn.t be written/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Write it again' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Write the missing page' })).toBeInTheDocument()
   })
 })

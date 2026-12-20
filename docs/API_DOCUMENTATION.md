@@ -362,15 +362,16 @@ The values above show the shape only. `status` is `queued`, `planning`,
 `writing`, `ready` or `failed` (see `error`). While it is being written, pages
 appear with `status: "pending"` and fill in one by one; poll this endpoint to
 follow along. A page the model couldn't write after a retry has
-`status: "failed"`. `outdated` is true when the repository was re-indexed at a
-newer commit.
+`status: "failed"`, and `error` on the ready wiki says why. `outdated` is true
+when the repository was re-indexed at a newer commit.
 
 ### `POST /api/repositories/{id}/wiki`
 
 Start writing the wiki in the background. `202` with the wiki in `queued`
 state. `503` without a model key, `409` if the repository isn't ready, the wiki
 is already being written, or it already describes the indexed commit with
-every page written. (A wiki with a failed page can always be written again.)
+every page written. If pages are missing at the same commit, the outline and the
+finished pages are kept and only the missing pages are written.
 
 ### `GET /api/wikis/{owner}/{name}`
 

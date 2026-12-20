@@ -64,6 +64,21 @@ def test_sends_a_chat_completion_and_reads_the_answer():
     assert body["reasoning_effort"] == "low"
 
 
+@pytest.mark.parametrize(
+    ("body", "message"),
+    [
+        # Shortened from a real reply of Gemini's free tier.
+        ("Quota exceeded, limit: 20. Generate content requests per day limit exceeded", "daily"),
+        ("Too many requests", "a few requests a minute"),
+    ],
+)
+def test_rate_limit_errors_say_which_limit_was_reached(body, message):
+    refusal = httpx.Response(429, text=body, headers={"retry-after": "3600"})
+
+    with pytest.raises(LLMError, match=message):
+        make_llm(refusal).complete("rules", [{"role": "user", "content": "question"}])
+
+
 def test_replies_are_capped_at_the_providers_output_limit():
     seen: list[httpx.Request] = []
     llm = make_llm(httpx.Response(200, json=reply()), seen=seen)

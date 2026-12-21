@@ -239,3 +239,9 @@ export type WikiSummary = {
   pages: number
   finished_at: string | null
 }
+
+export type FileRole = 'routes' | 'components' | 'library' | 'config' | 'tests' | 'examples'
+
+export type GraphFile = { path: string; role: FileRole; imports: string[] }
+
+export type Graph = { commit_sha: string | null; files: GraphFile[] }

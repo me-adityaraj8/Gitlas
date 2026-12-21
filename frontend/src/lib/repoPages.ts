@@ -8,12 +8,14 @@ import {
   Network,
   NotebookPen,
   Search,
+  Waypoints,
 } from 'lucide-react'
 
 export const REPO_PAGES = [
   { path: '', label: 'Overview', icon: LayoutDashboard },
   { path: 'wiki', label: 'Wiki', icon: BookOpenText },
   { path: 'files', label: 'Files', icon: FolderTree },
+  { path: 'map', label: 'Map', icon: Waypoints },
   { path: 'search', label: 'Search', icon: Search },
   { path: 'ask', label: 'Ask', icon: MessageSquareText },
   { path: 'architecture', label: 'Architecture', icon: Network },

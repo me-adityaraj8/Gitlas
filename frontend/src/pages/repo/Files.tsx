@@ -1,5 +1,5 @@
 /** File explorer: a tree of indexed files and a viewer with imports and line links. */
-import { ExternalLink, MessageSquareText } from 'lucide-react'
+import { ExternalLink, MessageSquareText, Waypoints } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import type { MouseEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
@@ -115,6 +115,14 @@ function FileViewer({ repo, path, lines }: { repo: RepositoryDetail; path: strin
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <ButtonLink
+              to={`${repoPath(repo.id, 'map')}?${new URLSearchParams({ path: data.path, view: 'impact' })}`}
+              variant="ghost"
+              className="h-8"
+            >
+              <Waypoints className="size-4" aria-hidden="true" />
+              Impact
+            </ButtonLink>
             <ButtonLink to={`${repoPath(repo.id, 'ask')}?q=${question}`} variant="ghost" className="h-8">
               <MessageSquareText className="size-4" aria-hidden="true" />
               Ask about this file

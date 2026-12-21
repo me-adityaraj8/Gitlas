@@ -6,6 +6,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { ApiError, api } from './api'
 import type {
   Architecture,
+  Graph,
   Conversation,
   ConversationSummary,
   Exchange,
@@ -151,6 +152,17 @@ export function useArchitecture(repoId: number, enabled = true) {
     queryKey: ['architecture', repoId],
     queryFn: () => api<Architecture>(`/api/repositories/${repoId}/architecture`),
     enabled,
+  })
+}
+
+// Map page ka poora import graph ek request mein laata hai. Key mein commit hai, isliye re-index ke
+// baad naya graph aata hai; ussi commit ke liye dobara fetch ki zarurat nahi.
+export function useGraph(repoId: number, commitSha: string | null, enabled = true) {
+  return useQuery({
+    queryKey: ['graph', repoId, commitSha],
+    queryFn: () => api<Graph>(`/api/repositories/${repoId}/graph`),
+    enabled,
+    staleTime: Infinity,
   })
 }
 

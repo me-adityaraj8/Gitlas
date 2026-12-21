@@ -26,6 +26,7 @@ import { Architecture } from './pages/repo/Architecture'
 import { Assistant } from './pages/repo/Assistant'
 import { Files } from './pages/repo/Files'
 import { History } from './pages/repo/History'
+import { DependencyMap } from './pages/repo/Map'
 import { Notes } from './pages/repo/Notes'
 import { Overview } from './pages/repo/Overview'
 import { RepoLayout } from './pages/repo/RepoLayout'
@@ -94,6 +95,7 @@ const router = createBrowserRouter([
               { index: true, element: <Overview /> },
               { path: 'wiki/:slug?', element: <Wiki /> },
               { path: 'files', element: <Files /> },
+              { path: 'map', element: <DependencyMap /> },
               { path: 'search', element: <Search /> },
               { path: 'ask', element: <Assistant /> },
               { path: 'architecture', element: <Architecture /> },

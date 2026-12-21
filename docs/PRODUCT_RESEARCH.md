@@ -142,4 +142,3 @@ Gitlas maps Python as well as JavaScript and TypeScript. The whole graph comes i
 Left out: storm's Free and Pro plans and checkout. Gitlas keeps its single repository limit per account.
 
 On expressjs/express (commit 43fca52), the map holds 142 code files. Changing `lib/utils.js` may reach 12 of them: 7 directly and 5 further down the chain, 6 of them tests.
-

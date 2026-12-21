@@ -97,15 +97,17 @@ Measured on 21 December 2026 on the development machine, with a real wiki of exp
 
 **Writing.** The wiki was written twice, the second time with a corrected prompt: the first had told the model to mention gaps in its sources, so one page talked about "the provided sources".
 
-| Measure | First run | Second run |
-|---|---|---|
-| Pages written | 8 of 8 | 7 of 9; the last two hit the free tier's limit of 20 requests a day |
-| Time | 147 s | 172 s |
-| Tokens | 51,390 in, 11,548 out | 46,143 in, 10,647 out |
-| Citations that point at indexed files and valid lines | 79 of 79 | 75 of 75 |
-| Diagrams that drew | 8 of 8 | 7 of 8; an invalid class diagram was shown as its source |
+| Measure | First run | Second run | Filling in the second run |
+|---|---|---|---|
+| Pages written | 8 of 8 | 7 of 9; the last two hit the free tier's limit of 20 requests a day | 1 of the 2 missing; Gemini was overloaded for the other |
+| Time | 147 s | 172 s | 153 s |
+| Tokens | 51,390 in, 11,548 out | 46,143 in, 10,647 out | 5,197 in, 1,255 out |
+| Citations that point at indexed files and valid lines | 79 of 79 | 75 of 75 | 7 of 7 (82 of 82 in the wiki now) |
+| Diagrams that drew | 8 of 8 | 7 of 8; an invalid class diagram was shown as its source | 1 of 1 (8 of 9 in the wiki now) |
 
-Valid line numbers don't prove that the lines support the claim, so we also read several pages beside the code they cite. The claims we spot-checked held, apart from one imprecise step in a diagram. Some citations were weaker than they could be: in the second wiki, 31 of 75 point at tests and 6 at the changelog, where the code itself would often be the better source.
+**Filling in.** Writing a wiki again at the same commit keeps the finished pages and writes only the missing ones. The fill-in ran at 13:47 IST, after the daily limit had reset, and sent 11 requests to Gemini. One wrote page 3. Nine got `503` because the model was "experiencing high demand", and one got `429` and was asked to wait 27 s. The backend's retries gave up on page 4, so the wiki has 8 of 9 pages until that page is written again.
+
+Valid line numbers don't prove that the lines support the claim, so we also read several pages beside the code they cite. The claims we spot-checked held, apart from one imprecise step in a diagram. Some citations were weaker than they could be: in the second wiki, 31 of 75 point at tests and 6 at the changelog, where the code itself would often be the better source. Page 3 from the fill-in held up against all 7 of its citations; its one weak spot is a code sample taken from a test helper without saying so.
 
 **Reading.** The second wiki, with the production build (`vite preview`) and the API running locally.
 

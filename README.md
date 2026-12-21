@@ -109,7 +109,8 @@ rest, edit `backend/.env`:
   the provider may use what Gitlas sends (public code and your questions) to
   improve its products. Free tiers are small: Gemini's allowed 20 requests a
   day for the default model on 21 December 2026, and a wiki takes one request
-  per page plus one for its outline. For Claude, sign in with `ant auth login`
+  per page plus one for its outline, more when the model is busy and Gitlas
+  retries. For Claude, sign in with `ant auth login`
   (a Claude Console account; no key to copy) or set `ANTHROPIC_API_KEY`.
 - **Semantic and hybrid search.** Set `VOYAGE_API_KEY` from
   [Voyage AI](https://dash.voyageai.com), then re-index.

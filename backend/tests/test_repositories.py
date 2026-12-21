@@ -87,6 +87,18 @@ def test_files_list_and_content_with_imports(client, auth_headers, github):
     assert auth["github_url"] == f"https://github.com/octo/shop/blob/{SHA}/app/auth.py"
 
 
+def test_graph_lists_code_files_with_roles_and_imports(client, auth_headers, github):
+    repo_id = add_repo(client, auth_headers).json()["id"]
+
+    graph = client.get(f"/api/repositories/{repo_id}/graph", headers=auth_headers).json()
+
+    files = {file["path"]: file for file in graph["files"]}
+    assert graph["commit_sha"] == SHA
+    assert files["app/main.py"]["imports"] == ["app/auth.py", "app/db.py"]
+    assert files["app/main.py"]["role"] == "library"
+    assert all(path.endswith((".py", ".ts", ".tsx", ".js")) for path in files)
+
+
 def test_unknown_file_paths_are_404(client, auth_headers, github):
     repo_id = add_repo(client, auth_headers).json()["id"]
 
@@ -184,6 +196,7 @@ def test_users_cannot_see_each_others_repositories(client, auth_headers, github)
         f"/api/repositories/{repo_id}",
         f"/api/repositories/{repo_id}/files",
         f"/api/repositories/{repo_id}/architecture",
+        f"/api/repositories/{repo_id}/graph",
     ]:
         assert client.get(url, headers=other).status_code == 404
     assert client.delete(f"/api/repositories/{repo_id}", headers=other).status_code == 404

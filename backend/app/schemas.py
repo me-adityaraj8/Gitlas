@@ -126,6 +126,17 @@ class ArchitectureOut(BaseModel):
     edges: int
 
 
+class GraphFileOut(BaseModel):
+    path: str
+    role: str  # tests, examples, routes, components, config or library (see code_graph.file_role)
+    imports: list[str]  # files in this repository that this file imports
+
+
+class GraphOut(BaseModel):
+    commit_sha: str | None
+    files: list[GraphFileOut]
+
+
 class NotesIn(BaseModel):
     notes: str = Field(max_length=20_000)
 

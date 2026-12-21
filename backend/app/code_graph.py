@@ -49,6 +49,10 @@ class PathIndex:
                     self.python_modules.setdefault(name, []).append(path)
 
 
+# Languages whose imports we can read; the map shows files in these only.
+IMPORT_LANGUAGES = ("python", "javascript", "typescript")
+
+
 # Ek file ke imports nikaalta hai aur unhe do hisson mein baantta hai: repo ki apni files aur bahar
 # ke packages. Architecture view aur "most imported files" isi data se bante hain.
 def extract_imports(path: str, text: str, language: str, index: PathIndex) -> FileImports:
@@ -294,6 +298,33 @@ def is_example_path(path: str) -> bool:
         part in ("example", "examples", "demo", "demos", "sample", "samples", "docs")
         for part in folders
     )
+
+
+# Map page ke liye file ka role batata hai (tests, examples, routes, components, config ya
+# library), taaki explorer mein files Storm jaise groups mein dikhein. Sirf path dekhta hai, file
+# kholta nahi.
+def file_role(path: str) -> str:
+    """Group a file for the map, from its path alone."""
+    if is_test_path(path):
+        return "tests"
+    if is_example_path(path):
+        return "examples"
+    name = path.rsplit("/", 1)[-1].lower()
+    stem = name.split(".", 1)[0]
+    folders = [part.lower() for part in path.split("/")[:-1]]
+    if stem in ("page", "layout", "route") or any(part in ROUTE_FOLDERS for part in folders):
+        return "routes"
+    if any(part in ("components", "widgets") for part in folders) or name.endswith(
+        (".tsx", ".jsx", ".vue", ".svelte")
+    ):
+        return "components"
+    if ".config." in name or stem in CONFIG_NAMES:
+        return "config"
+    return "library"
+
+
+ROUTE_FOLDERS = {"pages", "routes", "views", "controllers", "handlers", "endpoints", "api"}
+CONFIG_NAMES = {"config", "settings", "setup", "conftest", "constants", "env"}
 
 
 # File ka folder deta hai, utni depth tak jitni grouping chahiye. Folder-to-folder links isi se

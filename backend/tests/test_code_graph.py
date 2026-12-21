@@ -137,3 +137,17 @@ def test_insights_find_languages_entry_points_manifests_and_signals():
         "license": "LICENSE",
     }
     assert insights["skipped"] == {"unsupported file type": 3}
+
+
+def test_file_roles_group_files_for_the_map():
+    from app.code_graph import file_role
+
+    assert file_role("tests/test_auth.py") == "tests"
+    assert file_role("src/cart.test.ts") == "tests"
+    assert file_role("examples/hello/index.js") == "examples"
+    assert file_role("app/checkout/page.tsx") == "routes"
+    assert file_role("backend/app/routes/auth.py") == "routes"
+    assert file_role("src/components/ProductCard.tsx") == "components"
+    assert file_role("vite.config.ts") == "config"
+    assert file_role("backend/app/config.py") == "config"
+    assert file_role("lib/router.js") == "library"

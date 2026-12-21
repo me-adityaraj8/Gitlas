@@ -9,7 +9,7 @@ from typing import Annotated
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response, status
 from sqlalchemy import func, select
 
-from app.code_graph import graph_summary
+from app.code_graph import IMPORT_LANGUAGES, file_role, graph_summary
 from app.config import settings
 from app.deps import CurrentUser, DbSession
 from app.embeddings import Embedder
@@ -22,6 +22,7 @@ from app.schemas import (
     ArchitectureOut,
     FileContentOut,
     FileOut,
+    GraphOut,
     NotesIn,
     RepositoryDetailOut,
     RepositoryIn,
@@ -262,3 +263,24 @@ def get_architecture(repository_id: int, db: DbSession, user: CurrentUser) -> Ar
     )
     folders = (repo.insights or {}).get("folders", [])
     return ArchitectureOut(folders=folders, **summary)
+
+
+# GET /api/repositories/{id}/graph: Map page ke liye poora import graph ek hi response mein: har
+# code file ka path, role aur woh kin files ko import karti hai. Browser isi se "kaun kise import
+# karta hai" aur "kya badlega" (direct aur indirect) khud nikaal leta hai; har click pe request
+# nahi jaati.
+@router.get("/{repository_id}/graph", response_model=GraphOut)
+def get_graph(repository_id: int, db: DbSession, user: CurrentUser) -> GraphOut:
+    repo = get_owned_repository(db, user, repository_id)
+    rows = db.execute(
+        select(RepoFile.path, RepoFile.imports)
+        .where(
+            RepoFile.repository_id == repository_id,
+            RepoFile.language.in_(IMPORT_LANGUAGES),
+        )
+        .order_by(RepoFile.path)
+    ).all()
+    files = [
+        {"path": row.path, "role": file_role(row.path), "imports": row.imports} for row in rows
+    ]
+    return GraphOut(commit_sha=repo.commit_sha, files=files)

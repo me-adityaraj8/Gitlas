@@ -1,6 +1,6 @@
 # Product research
 
-Two public products shaped Gitlas: [repolens.live](https://www.repolens.live/) (repository workspace and chat) and [DeepWiki](https://deepwiki.com/) (generated wikis). Both were studied on 19 December 2026 from their public pages only. Nothing here is copied: each section records which ideas we took into our own design, which we left out, and why.
+Three public products shaped Gitlas: [repolens.live](https://www.repolens.live/) (repository workspace and chat), [DeepWiki](https://deepwiki.com/) (generated wikis) and [storm](https://stormxyz.vercel.app/) (dependency maps). The first two were studied on 19 December 2026 and storm on 21 December, from their public pages only. Nothing here is copied: each section records which ideas we took into our own design, which we left out, and why.
 
 ## 1. repolens.live
 
@@ -121,3 +121,25 @@ Valid line numbers don't prove that the lines support the claim, so we also read
 | Mermaid, first flowchart (measured 19 December) | 35 files, 193,897 bytes transferred (471,308 decoded) |
 
 The first class diagram loaded 9 more Mermaid files; later diagrams loaded none. The page-change times were taken in the desktop app's built-in browser, which slows its frame rate while it isn't in front, so the time to the next painted frame isn't reported. The click-to-DOM time doesn't depend on frames. These numbers are local, so they aren't comparable with DeepWiki's first-view numbers over the internet; those can be measured once Gitlas is deployed.
+
+## 3. storm
+
+[storm](https://stormxyz.vercel.app/) turns a public GitHub repository into a map of its JavaScript and TypeScript imports. We read its landing page only; we didn't sign in or import a repository.
+
+What we took:
+
+| storm | In Gitlas |
+|---|---|
+| A workspace that groups files (pages, components, libraries) | The Map tab groups code files by role (routes and pages, components, libraries, config, tests, examples), worked out from paths alone. |
+| One file read two ways: what it imports, and what imports it | Dependencies view: importers on the left, imports on the right, then the files further down the chain. |
+| "Change rehearsal": which files a change could reach, direct and indirect | Impact view: every file that imports the chosen one, directly or through others, with the step it came through and the tests among them. |
+| A dependency is a lead to investigate, not proof | The Impact view says the same, and that only imports Gitlas can read are counted. |
+| Open the file at the analyzed revision | Read the file in the explorer, or on GitHub at the indexed commit. |
+| What it reads and how it handles data, plus an FAQ | A "What Gitlas reads" section and questions on the landing page. |
+
+Gitlas maps Python as well as JavaScript and TypeScript. The whole graph comes in one request (`GET /api/repositories/{id}/graph`) and the browser follows the links, so choosing files and switching views makes no further requests.
+
+Left out: storm's Free and Pro plans and checkout. Gitlas keeps its single repository limit per account.
+
+On expressjs/express (commit 43fca52), the map holds 142 code files. Changing `lib/utils.js` may reach 12 of them: 7 directly and 5 further down the chain, 6 of them tests.
+

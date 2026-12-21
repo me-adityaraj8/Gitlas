@@ -1,5 +1,13 @@
 /** The public front page. Its centrepiece is a working example of a cited answer. */
-import { Boxes, FileSearch, MessageSquareText, Network, NotebookPen, ScrollText } from 'lucide-react'
+import {
+  Boxes,
+  FileSearch,
+  MessageSquareText,
+  Network,
+  NotebookPen,
+  ScrollText,
+  Waypoints,
+} from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
@@ -94,7 +102,37 @@ const STEPS = [
   },
   {
     title: 'Read, search and ask',
-    text: 'Read the wiki written for it, find code by name or by meaning, and ask questions answered with file and line references.',
+    text: 'Read the wiki written for it, follow its imports on the map, find code by name or by meaning, and ask questions answered with file and line references.',
+  },
+]
+
+const READS = [
+  'Public GitHub repositories only, one snapshot of the default branch at its latest commit. No GitHub connection or write permission is needed.',
+  'Gitlas reads the files; it never installs or runs the repository’s code. Maps and architecture come from import statements it can parse, not from running the app.',
+  'Dependencies, build output, binaries and anything that looks like a secrets file are skipped, and secret-looking values in other files are redacted before indexing.',
+  'Your repositories, conversations and notes are private to your account. Wikis describe public code, so anyone with the link can read them.',
+]
+
+const FAQ = [
+  {
+    question: 'Which repositories can I index?',
+    answer: 'Public GitHub repositories. Paste a link or owner/name; branches and file links work too.',
+  },
+  {
+    question: 'Which languages does the map understand?',
+    answer: 'Imports in Python, JavaScript and TypeScript. Search, the file explorer and the assistant work on every indexed file.',
+  },
+  {
+    question: 'Does Impact prove that a change will break something?',
+    answer: 'No. It lists the files that import the one you picked, directly or through others. Treat each one as a lead to check, along with things imports don’t show, such as config or runtime lookups.',
+  },
+  {
+    question: 'How many repositories can I add?',
+    answer: 'Each account has a small limit, shown on your dashboard. Deleting a repository frees its place.',
+  },
+  {
+    question: 'What happens when the repository changes?',
+    answer: 'Re-index it from its overview. Gitlas reads the latest commit, and the guide and wiki say when they were written for an older one.',
   },
 ]
 
@@ -113,6 +151,11 @@ const FEATURES = [
     icon: ScrollText,
     title: 'A guide for newcomers',
     text: 'A short tour of what the project does, how it’s organized and where to start reading, with references.',
+  },
+  {
+    icon: Waypoints,
+    title: 'A map you can read both ways',
+    text: 'Pick a file to see what it imports and what imports it, then switch to Impact: every file a change could reach, direct or further down the chain, with the tests to rerun.',
   },
   {
     icon: Network,
@@ -228,6 +271,36 @@ export function Landing() {
               </li>
             ))}
           </ul>
+        </section>
+        <section className="grid gap-12 border-t border-hairline py-16 lg:grid-cols-2">
+          <div>
+            <h2 className="text-xl">What Gitlas reads</h2>
+            <p className="mt-3 text-[15px] text-mist-muted">Public source. Nothing runs.</p>
+            <ul className="mt-6 space-y-4">
+              {READS.map((line) => (
+                <li key={line} className="flex gap-3 text-[15px] text-mist-muted">
+                  <span className="mt-2.5 size-1 shrink-0 rounded-full bg-mist-faint" aria-hidden="true" />
+                  {line}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h2 className="text-xl">Questions</h2>
+            <div className="mt-5 divide-y divide-hairline border-y border-hairline">
+              {FAQ.map((item) => (
+                <details key={item.question} className="group py-3">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[15px] [&::-webkit-details-marker]:hidden">
+                    {item.question}
+                    <span className="text-mist-faint transition-transform group-open:rotate-45" aria-hidden="true">
+                      +
+                    </span>
+                  </summary>
+                  <p className="mt-2 text-[15px] text-mist-muted">{item.answer}</p>
+                </details>
+              ))}
+            </div>
+          </div>
         </section>
       </main>
 

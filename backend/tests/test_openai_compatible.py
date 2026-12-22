@@ -1,4 +1,4 @@
-"""The Gemini/Groq client and provider selection, run against canned HTTP responses."""
+"""The Groq/Gemini client and provider selection, run against canned HTTP responses."""
 
 import json
 
@@ -7,7 +7,7 @@ import pytest
 
 from app import providers
 from app.llm import ClaudeLLM, LLMError
-from app.openai_compatible import OpenAICompatibleLLM, retry_delay
+from app.openai_compatible import OpenAICompatibleLLM
 
 
 def reply(text: str = "Answer [S1]", finish_reason: str = "stop") -> dict:
@@ -20,7 +20,7 @@ def reply(text: str = "Answer [S1]", finish_reason: str = "stop") -> dict:
     }
 
 
-def make_llm(*responses: httpx.Response, seen: list | None = None, waits: list | None = None):
+def make_llm(*responses: httpx.Response, seen: list | None = None):
     queue = list(responses)
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -38,7 +38,6 @@ def make_llm(*responses: httpx.Response, seen: list | None = None, waits: list |
         context_chars=40_000,
         max_parallel=3,
         http_client=httpx.Client(transport=httpx.MockTransport(handler)),
-        sleep=(waits.append if waits is not None else lambda seconds: None),
     )
 
 
@@ -94,28 +93,21 @@ def test_a_length_stop_marks_the_answer_truncated():
     assert llm.complete("s", [{"role": "user", "content": "q"}]).truncated is True
 
 
-def test_rate_limits_are_retried_after_the_servers_delay():
-    waits: list[float] = []
-    llm = make_llm(
-        httpx.Response(429, headers={"retry-after": "7"}, json={"error": "slow down"}),
-        httpx.Response(200, json=reply("Second try")),
-        waits=waits,
-    )
-
-    assert llm.complete("s", [{"role": "user", "content": "q"}]).text == "Second try"
-    assert waits == [7.0]
-
-
-def test_long_waits_give_up_with_a_clear_message():
-    llm = make_llm(httpx.Response(429, headers={"retry-after": "120"}, json={}))
-    with pytest.raises(LLMError, match="rate limit"):
-        llm.complete("s", [{"role": "user", "content": "q"}])
-
-
-def test_gemini_retry_delay_is_read_from_the_body():
-    body = '[{"error": {"details": [{"retryDelay": "37s"}]}}]'
-    assert retry_delay(httpx.Response(429, text=body), attempt=0) == 37.0
-    assert retry_delay(httpx.Response(503, text="busy"), attempt=1) == 4.0
+@pytest.mark.parametrize(
+    ("response", "seconds"),
+    [
+        (httpx.Response(429, headers={"retry-after": "7"}, text="slow down"), 7),  # Groq
+        (httpx.Response(429, text='[{"error": {"details": [{"retryDelay": "37s"}]}}]'), 37),
+        (httpx.Response(503, text="high demand"), 60),  # no hint
+        (httpx.Response(429, headers={"retry-after": "5"}, text="requests per day"), 1_800),
+        (httpx.Response(404, text="no such model"), 3_600),
+        (httpx.Response(400, text="bad request"), 0),  # the question's fault, not the model's
+    ],
+)
+def test_errors_say_how_long_to_leave_the_model_alone(response, seconds):
+    with pytest.raises(LLMError) as error:
+        make_llm(response).complete("s", [{"role": "user", "content": "q"}])
+    assert error.value.retry_after == seconds
 
 
 @pytest.mark.parametrize(
@@ -129,8 +121,7 @@ def test_gemini_retry_delay_is_read_from_the_body():
     ],
 )
 def test_errors_become_messages_users_can_act_on(status, message):
-    responses = [httpx.Response(status, json={"error": "nope"}) for _ in range(3)]
-    llm = make_llm(*responses)
+    llm = make_llm(httpx.Response(status, json={"error": "nope"}))
     with pytest.raises(LLMError, match=message):
         llm.complete("s", [{"role": "user", "content": "q"}])
 
@@ -141,6 +132,11 @@ def test_errors_become_messages_users_can_act_on(status, message):
         ("It reads the log【S3†L1-L5】.", "It reads the log[S3]."),
         ("Both【S1】 and 【S2†L1-L9, S4†L3】", "Both[S1] and [S2][S4]"),
         ("Set up [`S1`][`S4`], then [`S2`, `S3†L4`]", "Set up [S1][S4], then [S2][S3]"),
+        (
+            "Both are empty [**S1**][**S2**], see [**S3, S4**]",
+            "Both are empty [S1][S2], see [S3][S4]",
+        ),
+        ("Run it [\u200bS3\u200b].", "Run it [S3]."),
         ("const s = [S3Client, S3]", "const s = [S3Client, S3]"),
         ("hooks/band\u2011import.js [S1]", "hooks/band-import.js [S1]"),
         ("Other text【note】stays", "Other text【note】stays"),
@@ -185,30 +181,50 @@ def test_no_key_means_no_assistant(keys):
     assert providers.get_llm() is None
 
 
-def test_the_first_provider_with_a_key_is_used(keys, monkeypatch):
+def models_of(llm) -> list[str]:
+    return [model.model for model in llm.models]
+
+
+def test_every_free_model_with_a_key_backs_up_the_first(keys, monkeypatch):
+    monkeypatch.setattr(keys, "gemini_api_key", "gemini-key")
     monkeypatch.setattr(keys, "groq_api_key", "groq-key")
-    monkeypatch.setattr(keys, "anthropic_api_key", "claude-key")
+    monkeypatch.setattr(keys, "anthropic_api_key", "claude-key")  # costs money, so not used
 
     llm = providers.get_llm()
 
-    assert isinstance(llm, OpenAICompatibleLLM)
-    assert (llm.label, llm.model) == ("Groq", "openai/gpt-oss-120b")
-    assert (llm.context_chars, llm.max_output_tokens) == (10_000, 3_500)
+    groq, gemini = providers.PROVIDERS["groq"].models, providers.PROVIDERS["gemini"].models
+    assert models_of(llm) == [*groq, *gemini]
+    assert llm.context_chars == 10_000  # small enough for every model in the list
+    assert providers.get_llm() is llm  # the same one, so it remembers which models rest
+
+    monkeypatch.setattr(keys, "llm_provider", "gemini")
+    assert models_of(providers.get_llm()) == [*gemini, *groq]
 
 
-def test_llm_provider_and_model_override_the_defaults(keys, monkeypatch):
-    monkeypatch.setattr(keys, "gemini_api_key", "gemini-key")
+def test_llm_model_goes_first(keys, monkeypatch):
+    monkeypatch.setattr(keys, "groq_api_key", "groq-key")
+    monkeypatch.setattr(keys, "llm_model", "openai/gpt-oss-20b")
+
+    models = models_of(providers.get_llm())
+
+    assert models == ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "qwen/qwen3.8-27b"]
+
+
+def test_claude_is_used_when_chosen_or_alone(keys, monkeypatch):
     monkeypatch.setattr(keys, "anthropic_api_key", "claude-key")
-    monkeypatch.setattr(keys, "llm_provider", "claude")
     monkeypatch.setattr(keys, "llm_model", "claude-sonnet-5-5")
 
-    llm = providers.get_llm()
+    alone = providers.get_llm()
 
-    assert isinstance(llm, ClaudeLLM)
-    assert llm.model == "claude-sonnet-5-5"
+    assert isinstance(alone, ClaudeLLM)
+    assert alone.model == "claude-sonnet-5-5"
+
+    monkeypatch.setattr(keys, "groq_api_key", "groq-key")
+    monkeypatch.setattr(keys, "llm_provider", "claude")
+    assert models_of(providers.get_llm())[:2] == ["claude-sonnet-5-5", "openai/gpt-oss-120b"]
 
 
-def test_a_chosen_provider_without_a_key_turns_the_assistant_off(keys, monkeypatch):
+def test_another_free_provider_steps_in_when_the_chosen_one_has_no_key(keys, monkeypatch):
     monkeypatch.setattr(keys, "gemini_api_key", "gemini-key")
     monkeypatch.setattr(keys, "llm_provider", "groq")
-    assert providers.get_llm() is None
+    assert models_of(providers.get_llm()) == [*providers.PROVIDERS["gemini"].models]

@@ -278,3 +278,19 @@ def test_outlines_are_capped_and_slugs_stay_unique():
         read_outline("not json at all", set())
     with pytest.raises(ValueError):
         read_outline('{"pages": []}', set())
+
+
+def test_the_wiki_waits_out_a_short_limit_but_not_a_daily_one(monkeypatch):
+    from app import wiki
+    from tests.fakes import FakeLLM
+
+    sleeps: list[float] = []
+    monkeypatch.setattr(wiki.time, "sleep", sleeps.append)
+
+    with pytest.raises(LLMError):
+        wiki.complete_patiently(FakeLLM(error=LLMError("busy", retry_after=20)), "page", 100)
+    assert sleeps == [20, 20, 20]
+
+    with pytest.raises(LLMError):
+        wiki.complete_patiently(FakeLLM(error=LLMError("daily", retry_after=1_800)), "page", 100)
+    assert len(sleeps) == 3

@@ -158,6 +158,10 @@ Ideas:
   The plan is checked before use: pydantic validates its shape, and files
   the model names must exist in the repository.
 
+- **Fallback**: free models are often busy. `FallbackLLM` asks the next one
+  and lets the failed one rest, and it looks like a single model to the rest
+  of the code because it implements the same `LLM` interface.
+
 Answer out loud:
 
 1. Draw the pipeline for one question, from the HTTP request to the saved

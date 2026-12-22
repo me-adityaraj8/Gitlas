@@ -44,6 +44,8 @@ MAX_PAGES = 12
 FILES_PER_PAGE = 6
 SOURCES_PER_PAGE = 14
 PAGE_MAX_TOKENS = 8_000
+MODEL_TRIES = 4  # for each page; free limits usually free up within a minute
+MODEL_MAX_WAIT = 90.0  # seconds; a longer wait means a daily limit, so give up
 README_CHARS = 6_000
 WRITING = ("queued", "planning", "writing")  # statuses of a wiki that isn't finished
 
@@ -298,12 +300,28 @@ def readme_text(db: Session, repo: Repository, limit: int) -> str:
     return (content or "")[:limit].replace("</readme", "<\\/readme")
 
 
+# Model se text likhwata hai, aur saare models busy hon toh ruk ke dobara poochta hai. Sawaal ke
+# jawab ke liye koi screen pe wait kar raha hota hai, lekin wiki background mein banti hai, isliye
+# yahan rukna theek hai.
+def complete_patiently(llm: LLM, prompt: str, max_tokens: int) -> LLMResult:
+    """Ask the model, waiting out per-minute limits: nobody is watching a wiki being written."""
+    messages = [{"role": "user", "content": prompt}]
+    for _ in range(MODEL_TRIES - 1):
+        try:
+            return llm.complete(SYSTEM_PROMPT, messages, max_tokens=max_tokens)
+        except LLMError as exc:
+            if not 0 < exc.retry_after <= MODEL_MAX_WAIT:
+                raise
+            time.sleep(exc.retry_after)
+    return llm.complete(SYSTEM_PROMPT, messages, max_tokens=max_tokens)
+
+
 # Wiki ka step 1: facts, README aur file list ke saath model se outline mangta hai. Outline kharab
 # ho toh fallback_outline, taaki wiki likhna kabhi yahan na ruke.
 def plan_wiki(db: Session, repo: Repository, llm: LLM) -> tuple[list[PagePlan], LLMResult]:
     files = ranked_files(db, repo)
     readme = readme_text(db, repo, min(README_CHARS, llm.context_chars // 3))
-    facts = repository_facts(repo)
+    facts = repository_facts(db, repo, llm.context_chars // 3)
     budget = max(2_000, llm.context_chars - len(readme) - len(facts))
     prompt = (
         f"<repository_facts>\n{facts}\n</repository_facts>\n\n"
@@ -311,7 +329,7 @@ def plan_wiki(db: Session, repo: Repository, llm: LLM) -> tuple[list[PagePlan], 
         f"<file_list>\n{file_list(files, budget)}\n</file_list>\n\n"
         f"<request>\n{PLAN_REQUEST}\n</request>"
     )
-    result = llm.complete(SYSTEM_PROMPT, [{"role": "user", "content": prompt}], max_tokens=4_000)
+    result = complete_patiently(llm, prompt, max_tokens=4_000)
     paths = [path for path, _ in files]
     try:
         return read_outline(result.text, set(paths)), result
@@ -408,8 +426,7 @@ def _write_pages(db: Session, wiki: Wiki, jobs: list[PageJob], llm: LLM) -> str 
     # Ek page ke liye model ko call karta hai. Sirf yahi threads mein chalta hai; DB ka kaam main
     # thread pe hi hota hai.
     def call(job: PageJob) -> LLMResult:
-        messages = [{"role": "user", "content": job.prompt}]
-        return llm.complete(SYSTEM_PROMPT, messages, max_tokens=PAGE_MAX_TOKENS)
+        return complete_patiently(llm, job.prompt, max_tokens=PAGE_MAX_TOKENS)
 
     retry: list[PageJob] = []
     # Only the model calls run in threads; the database is used from this thread only.
@@ -522,7 +539,7 @@ def _write(db: Session, wiki: Wiki, llm: LLM, embedder: Embedder | None) -> None
     db.commit()
 
     outline = outline_text(pages)
-    facts = repository_facts(repo)
+    facts = repository_facts(db, repo, llm.context_chars // 3)
     # The sources get what is left of the model's budget after the rest of the prompt.
     budget = max(4_000, llm.context_chars - len(facts) - len(outline) - 1_500)
     jobs = []

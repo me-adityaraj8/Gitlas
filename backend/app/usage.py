@@ -1,7 +1,7 @@
 """Per-user daily question limit.
 
-Every answer and every generated guide counts as one question. The count
-resets at midnight UTC. It is computed from stored rows, so it survives
+Every answer a model wrote and every generated guide counts as one question. The
+count resets at midnight UTC. It is computed from stored rows, so it survives
 restarts and needs no extra table.
 """
 
@@ -20,8 +20,8 @@ def start_of_today() -> datetime:
     return datetime.combine(datetime.now(UTC).date(), time.min, tzinfo=UTC)
 
 
-# User ne aaj kitne sawaal pooche, woh ginta hai: assistant ke answers plus banaye gaye guides. Alag
-# counter table nahi chahiye, saved rows se hi count ho jaata hai.
+# User ne aaj kitne sawaal pooche, woh ginta hai: model ke likhe answers plus banaye gaye guides.
+# Model na chala ho (model khaali) toh woh jawab nahi gina jaata. Alag counter table nahi chahiye.
 def questions_today(db: Session, user: User) -> int:
     since = start_of_today()
     answers = db.scalar(
@@ -31,6 +31,7 @@ def questions_today(db: Session, user: User) -> int:
         .where(
             Conversation.user_id == user.id,
             Message.role == "assistant",
+            Message.model.is_not(None),  # answers no model wrote are free
             Message.created_at >= since,
         )
     )

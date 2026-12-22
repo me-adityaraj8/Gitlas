@@ -62,6 +62,12 @@ LANGUAGE_BY_FILENAME = {
     "Makefile": "makefile",
     "Gemfile": "ruby",
     "Rakefile": "ruby",
+    # These list a project's dependencies.
+    "go.mod": "text",
+    "Pipfile": "toml",
+    "pom.xml": "text",
+    "build.gradle": "text",
+    "build.gradle.kts": "text",
 }
 
 # Folders that hold dependencies, build output, caches or editor settings.

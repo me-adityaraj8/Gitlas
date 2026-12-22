@@ -1,10 +1,11 @@
 """The model interface every AI feature uses, and its Claude implementation.
 
 `LLM` is the interface: one method, `complete`, sends a system prompt and
-messages and returns the text with token usage and latency. Two classes
-implement it: ClaudeLLM here (the official Anthropic SDK) and
-OpenAICompatibleLLM in app/openai_compatible.py (Gemini and Groq).
-app/providers.py picks one from the settings.
+messages and returns the text with token usage and latency. Three classes
+implement it: ClaudeLLM here (the official Anthropic SDK), OpenAICompatibleLLM
+in app/openai_compatible.py (Groq and Gemini), and FallbackLLM in
+app/fallback.py, which tries several of the others in order.
+app/providers.py builds them from the settings.
 
 Details worth knowing about ClaudeLLM:
 
@@ -37,6 +38,12 @@ FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
 class LLMError(Exception):
     """The model call failed. The message is safe to show to users."""
+
+    # Error ke saath yeh bhi yaad rakhta hai ki model ko kitni der baad dobara try karna hai. 0 ka
+    # matlab: dikkat sirf isi sawaal mein thi, model theek hai.
+    def __init__(self, message: str, retry_after: float = 0.0) -> None:
+        super().__init__(message)
+        self.retry_after = retry_after  # seconds the model should be left alone
 
 
 @dataclass
@@ -115,12 +122,14 @@ class ClaudeLLM:
         except anthropic.NotFoundError as exc:
             raise LLMError("The configured Claude model wasn't found. Check LLM_MODEL.") from exc
         except anthropic.RateLimitError as exc:
-            raise LLMError("Claude is limiting requests right now. Try again in a minute.") from exc
+            message = "Claude is limiting requests right now. Try again in a minute."
+            raise LLMError(message, retry_after=60) from exc
         except anthropic.BadRequestError as exc:
             logger.warning("Claude rejected a request: %s", exc)
             raise LLMError("Claude couldn't process this request.") from exc
         except anthropic.APIStatusError as exc:
-            raise LLMError("Claude is having problems right now. Try again shortly.") from exc
+            message = "Claude is having problems right now. Try again shortly."
+            raise LLMError(message, retry_after=60) from exc
         except anthropic.APIConnectionError as exc:  # includes timeouts
             raise LLMError("Couldn't reach Claude. Try again.") from exc
 

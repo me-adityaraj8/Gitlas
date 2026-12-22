@@ -37,10 +37,10 @@ class Settings(BaseSettings):
     # Roughly how many tokens to send per embedding request. Keep it under your
     # Voyage tokens-per-minute limit (about 10,000 without a payment method).
     embedding_batch_tokens: int = 8_000
-    # Which model writes answers, guides and wikis: gemini, groq or claude. Left empty,
-    # the first of those with a key is used. See app/providers.py for each one's defaults.
+    # Whose models write answers, guides and wikis first: groq, gemini or claude. The free ones
+    # with a key back each other up. See app/providers.py for the models and their order.
     llm_provider: str = ""
-    # Empty means the provider's default model and effort (how hard it thinks).
+    # The first model to try and its effort (how hard it thinks). Empty means the default.
     llm_model: str = ""
     llm_effort: str = ""
     # Write a repository's wiki as soon as it is indexed (needs a model key).

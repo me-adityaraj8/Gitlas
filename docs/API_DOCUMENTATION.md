@@ -293,8 +293,10 @@ chunk given to the model, cited or not. User messages have only `id`,
 `role`, `content` and `created_at` filled in.
 
 Every endpoint that asks the AI model returns `503` when the server has no
-model key, `409` when the repository isn't ready, `429` when today's
-questions are used up, and `502` if the model call fails (nothing is saved).
+model key, `409` when the repository isn't ready and `429` when today's
+questions are used up. When every model is busy, a question is answered with
+the matching code (`model` and `evidence` are `null`, and it isn't counted);
+the guide, which can't be written without a model, returns `502`.
 
 ### `POST /api/conversations`
 

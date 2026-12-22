@@ -110,14 +110,14 @@ Open http://localhost:5173, create an account and add a repository.
 Without any keys, indexing, browsing and keyword search work. To turn on the
 rest, edit `backend/.env`:
 
-- **Answers, guides and wikis.** Set one AI model key. `GEMINI_API_KEY`
-  ([Google AI Studio](https://aistudio.google.com/apikey)) and `GROQ_API_KEY`
-  ([GroqCloud](https://console.groq.com/keys)) have free tiers; on a free tier
-  the provider may use what Gitlas sends (public code and your questions) to
-  improve its products. Free tiers are small: Gemini's allowed 20 requests a
-  day for the default model on 21 December 2026, and a wiki takes one request
-  per page plus one for its outline, more when the model is busy and Gitlas
-  retries. For Claude, sign in with `ant auth login`
+- **Answers, guides and wikis.** Set `GROQ_API_KEY`
+  ([GroqCloud](https://console.groq.com/keys)), `GEMINI_API_KEY`
+  ([Google AI Studio](https://aistudio.google.com/apikey)) or, best, both: each
+  has three free models with their own limits, and when one is busy Gitlas asks
+  the next. On a free tier the provider may use what Gitlas sends (public code
+  and your questions) to improve its products. Free tiers are small: Groq's
+  allowed 100 requests a day for each model on 22 December 2026, and a wiki
+  takes one request per page plus one for its outline. For Claude, sign in with `ant auth login`
   (a Claude Console account; no key to copy) or set `ANTHROPIC_API_KEY`.
 - **Semantic and hybrid search.** Set `VOYAGE_API_KEY` from
   [Voyage AI](https://dash.voyageai.com), then re-index.

@@ -68,9 +68,6 @@ function Answer({
           latencyMs={message.latency_ms}
         />
       </div>
-      {message.retrieval?.notice && (
-        <p className="mt-2 text-[13px] text-ink-faint">{message.retrieval.notice}</p>
-      )}
     </div>
   )
 }

@@ -1,3 +1,5 @@
+import re
+
 import pytest
 
 from app.config import settings
@@ -87,15 +89,28 @@ def test_no_matching_code_means_no_model_call(client, auth_headers, repo_id, llm
     assert llm.calls == []
 
 
-def test_model_errors_return_502_and_save_nothing(client, auth_headers, repo_id):
-    app.dependency_overrides[get_llm] = lambda: FakeLLM(error=LLMError("Claude is busy."))
+def test_the_matching_code_is_shown_when_no_model_can_answer(client, auth_headers, repo_id):
+    app.dependency_overrides[get_llm] = lambda: FakeLLM(error=LLMError("Every model is busy."))
 
     response = start(client, auth_headers, repo_id)
 
-    assert response.status_code == 502
-    assert response.json()["detail"] == "Claude is busy."
-    conversations = client.get("/api/conversations", headers=auth_headers).json()
-    assert conversations == []
+    assert response.status_code == 201
+    answer = response.json()["answer"]
+    assert "Every model is busy." not in answer["content"]
+    assert "def verify_token" in answer["content"]  # the code itself, with its reference
+    assert "[S1]" in answer["content"]
+    assert answer["citations"][0]["path"] == "app/auth.py"
+    assert (answer["model"], answer["evidence"]) == (None, None)
+    usage = client.get("/api/usage", headers=auth_headers).json()
+    assert usage["questions_today"] == 0  # it doesn't use up a question
+
+
+def test_project_questions_get_the_facts_when_no_model_can_answer(client, auth_headers, repo_id):
+    app.dependency_overrides[get_llm] = lambda: FakeLLM(error=LLMError("Every model is busy."))
+
+    answer = start(client, auth_headers, repo_id, question="What are its dependencies?").json()
+
+    assert "- requirements.txt: dependencies: fastapi, pyjwt" in answer["answer"]["content"]
 
 
 def test_assistant_is_off_without_credentials(client, auth_headers, repo_id):
@@ -197,3 +212,82 @@ def test_history_keeps_the_newest_turns_that_fit_the_budget():
     turns = history_messages(previous, budget=100)
 
     assert [turn["content"] for turn in turns] == ["second question", "second answer"]
+
+
+# ---------------------------------------------------------------- questions about the whole project
+
+PLAIN_FILES = {
+    "README.md": "# Quill\n\nA writing tool.\n",
+    "INSTALL.md": "# Install this project\n\nTell all your friends how to install and run it.\n",
+    "package.json": '{"name": "quill", "scripts": {"test": "node --test"}, "dependencies": {}}\n',
+    "src/index.js": "import { h } from 'preact'\n\nexport const app = () => h('main')\n",
+    "tests/app.test.js": "import request from 'supertest'\n\nrequest('/')\n",
+}
+
+
+def ask_plain(client, headers, llm, *questions):
+    """Index PLAIN_FILES, ask the questions in one conversation, return the last prompt."""
+    app.dependency_overrides[get_github_client] = lambda: FakeGitHub(PLAIN_FILES)
+    repo = client.post("/api/repositories", json={"url": "octo/shop"}, headers=headers).json()
+    first = start(client, headers, repo["id"], question=questions[0]).json()
+    for question in questions[1:]:
+        client.post(
+            f"/api/conversations/{first['conversation']['id']}/messages",
+            json={"question": question},
+            headers=headers,
+        )
+    return llm.calls[-1]["messages"][-1]["content"]
+
+
+def test_a_dependencies_question_reads_the_manifest_first(client, auth_headers, llm):
+    prompt = ask_plain(
+        client,
+        auth_headers,
+        llm,
+        "How do I install and run this project locally?",
+        "tell me about all the dependencies used in this project",
+    )
+
+    assert '<source id="S1" path="package.json"' in prompt
+    # An empty list is an answer too, so the facts spell it out.
+    assert "package.json: dependencies: none declared" in prompt
+    assert re.search(r"Largest files: .*README\.md \(\d+ lines\)", prompt)
+    assert "Outside packages imported by the code: preact (1 file)" in prompt
+    assert "Outside packages imported only by tests or examples: supertest (1 file)" in prompt
+
+
+def test_what_does_this_do_reads_only_the_manifest_and_readme(client, auth_headers, llm):
+    prompt = ask_plain(client, auth_headers, llm, "what does this do")
+
+    assert re.findall(r'<source id="S\d+" path="([^"]+)"', prompt) == ["package.json", "README.md"]
+
+
+def test_only_follow_ups_search_with_the_question_before():
+    from app.models import Message
+    from app.rag import search_query
+
+    previous = [Message(role="user", content="How do I install it?", citations=[])]
+
+    assert search_query("What does the ledger store?", previous) == "What does the ledger store?"
+    assert search_query("what is in this project", previous) == "what is in this project"
+    assert "install" in search_query("Where is it called?", previous)
+    assert "install" in search_query("what does this do", previous)
+    assert "install" in search_query("why?", previous)
+
+
+@pytest.mark.parametrize(
+    ("question", "expected"),
+    [
+        ("tell me about all the dependencies used in this project", True),
+        ("which libraries does it use?", True),
+        ("How do I run it locally?", True),
+        ("what does this do", True),
+        ("what is this repo", True),
+        ("How does verify_token work?", False),
+        ("Where are orders stored?", False),
+    ],
+)
+def test_questions_about_the_whole_project_are_recognized(question, expected):
+    from app.rag import is_project_question
+
+    assert is_project_question(question) is expected

@@ -140,8 +140,8 @@ Backend (Render, or `backend/.env` locally):
 | `GEMINI_API_KEY` | empty | Gemini, for answers, guides and wikis (free tier available) |
 | `GROQ_API_KEY` | empty | Groq, the same features (free tier available) |
 | `ANTHROPIC_API_KEY` | empty | Claude, the same features |
-| `LLM_PROVIDER` | empty | `gemini`, `groq` or `claude`. Empty uses the first of those with a key |
-| `LLM_MODEL` | provider default | `gemini-3.8-flash`, `openai/gpt-oss-120b` or `claude-opus-5-5` |
+| `LLM_PROVIDER` | empty | Whose models go first: `groq`, `gemini` or `claude`. The free ones with a key back each other up; empty means Groq, then Gemini |
+| `LLM_MODEL` | provider default | The first model to try, from that provider: `openai/gpt-oss-120b`, `gemini-4-hydrogen` or `claude-opus-5-5` |
 | `LLM_EFFORT` | provider default | How hard the model thinks: `low` for Gemini and Groq, `medium` for Claude |
 | `WIKI_AUTO` | `true` | Write each repository's wiki as soon as it is indexed. A wiki takes one model request for its outline and one per page, so set `false` to save a small daily limit for questions |
 | `MAX_REPO_FILES` | `1500` | Files indexed per repository |
@@ -169,7 +169,7 @@ Frontend (Vercel, or `frontend/.env.local` locally):
 | Every page after a reload is a 404 | Vercel's root directory isn't `frontend`, so `vercel.json` isn't used |
 | Requests go to the Vercel domain and fail | `VITE_API_URL` wasn't set before the build. Set it and redeploy |
 | A repository shows "interrupted by a server restart" | The free instance slept or restarted mid-job. Re-index it |
-| A wiki has missing pages, or an answer says a daily limit was reached | Free tiers cap requests per day: on 21 December 2026, Gemini's allowed 20 for `gemini-3.8-flash`. Gemini's [limits reset](https://ai.google.dev/gemini-api/docs/rate-limits) at midnight Pacific time; then use "Write the missing pages" in the Wiki tab. Or choose another model with `LLM_MODEL` |
+| A wiki has missing pages, or answers show only code | Every free model is out of requests. Groq's limits free up within the minute or the day, and Gemini's [reset](https://ai.google.dev/gemini-api/docs/rate-limits) at midnight Pacific time; then use "Write the missing pages" in the Wiki tab. Setting both `GROQ_API_KEY` and `GEMINI_API_KEY` doubles the models available |
 | Indexing warns that embeddings hit a rate limit | Voyage AI's free tier is small. Add a payment method, then raise `EMBEDDING_BATCH_TOKENS` |
 
 Secrets live only in the Render and Vercel dashboards and in your local

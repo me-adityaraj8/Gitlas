@@ -107,12 +107,15 @@ def evaluate_answers(db, repo: Repository, questions: list[dict], llm, embedder)
     rows = []
     for item in questions:
         answer = answer_question(db, repo, item["question"], [], llm, embedder)
+        if answer.model is None and answer.evidence is None:  # only the matching code
+            raise SystemExit("Every AI model is busy or out of requests. Run this again later.")
         cited = {citation["path"] for citation in answer.citations}
         relevant = set(item["relevant"])
         rows.append(
             {
                 "id": item["id"],
                 "question": item["question"],
+                "model": answer.model,
                 "answer": answer.text,
                 "evidence": answer.evidence,
                 "cited_files": sorted(cited),
@@ -137,7 +140,7 @@ def evaluate_answers(db, repo: Repository, questions: list[dict], llm, embedder)
         "latency_ms_p95": percentile(latencies, 0.95),
         "input_tokens_avg": round(statistics.mean(r["input_tokens"] for r in rows)),
         "output_tokens_avg": round(statistics.mean(r["output_tokens"] for r in rows)),
-        "model": getattr(llm, "model", None),
+        "models": sorted({row["model"] for row in rows if row["model"]}),
         "answers": rows,
     }
 

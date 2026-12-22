@@ -12,7 +12,7 @@
 import re
 from dataclasses import dataclass, field
 
-from sqlalchemy import or_, select
+from sqlalchemy import desc, false, or_, select
 from sqlalchemy.orm import Session
 
 from app.code_graph import is_example_path, is_test_path
@@ -21,6 +21,7 @@ from app.models import Chunk, RepoFile
 
 RRF_K = 60  # the standard constant from the original RRF paper
 CANDIDATES = 400  # keyword candidates fetched before ranking
+NAMED_FILE_BONUS = 100  # puts files named in the query above any other keyword match
 
 
 @dataclass
@@ -84,12 +85,19 @@ def query_terms(query: str) -> list[str]:
     return terms[:8]
 
 
+# Sawaal mein likhe file names nikaalta hai, jaise "src/index.js" ya "config.py". Inke chunks sabse
+# upar aate hain, kyunki user ne khud bata diya ki kaunsi file dekhni hai.
+def file_names(query: str) -> list[str]:
+    """File names and paths written in the query: words with an extension."""
+    return re.findall(r"[\w@./-]*\w\.[A-Za-z]\w*", query)[:4]
+
+
 # Word ko SQL LIKE pattern banata hai, aur "_" ya "%" ko escape karta hai taaki woh wildcard ki
 # tarah kaam na karein.
-def _like(term: str) -> str:
+def _like(term: str, before: str = "%", after: str = "%") -> str:
     # "_" and "%" are wildcards in LIKE patterns; escape them to match literally.
     escaped = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-    return f"%{escaped}%"
+    return f"{before}{escaped}{after}"
 
 
 # Jin chunks ke code, symbol ya path mein query ke words hain, unhe DB se laata hai aur
@@ -106,16 +114,26 @@ def keyword_search(db: Session, repository_id: int, query: str, limit: int = 20)
             Chunk.symbol.ilike(pattern, escape="\\"),
             Chunk.path.ilike(pattern, escape="\\"),
         ]
-    chunks = db.scalars(
-        select(Chunk)
-        .where(Chunk.repository_id == repository_id, or_(*conditions))
+    # "index.js" names src/index.js as well as index.js; "src/index.js" names only the first.
+    named = or_(
+        false(),
+        *(
+            Chunk.path.ilike(_like(name, before, after=""), escape="\\")
+            for name in file_names(query)
+            for before in ("", "%/")
+        ),
+    )
+    rows = db.execute(
+        select(Chunk, named.label("named"))
+        .where(Chunk.repository_id == repository_id, or_(named, *conditions))
+        .order_by(desc("named"), Chunk.id)  # so the limit never drops a file the query names
         .limit(CANDIDATES)
     ).all()
 
     phrase = query.strip().lower()
     hits = []
-    for chunk in chunks:
-        score = _keyword_score(chunk, terms, phrase)
+    for chunk, is_named in rows:
+        score = _keyword_score(chunk, terms, phrase) + (NAMED_FILE_BONUS if is_named else 0)
         if score > 0:
             hits.append(_hit(chunk, score, terms))
     hits.sort(key=lambda hit: hit.score, reverse=True)

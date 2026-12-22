@@ -2,7 +2,7 @@ import pytest
 
 from app.main import app
 from app.providers import get_embedder, get_github_client
-from app.search import Hit, query_terms, reciprocal_rank_fusion
+from app.search import Hit, file_names, query_terms, reciprocal_rank_fusion
 from tests.conftest import register
 from tests.fakes import FakeEmbedder, FakeGitHub
 
@@ -32,6 +32,23 @@ def test_keyword_search_finds_symbols_and_match_lines(client, auth_headers, inde
     assert top["symbol"] == "verify_token"
     assert 6 in top["match_lines"]  # the line that defines it
     assert "def verify_token" in top["snippet"]
+
+
+@pytest.mark.parametrize("name", ["app/db.py", "db.py"])
+def test_a_file_named_in_the_question_comes_first(client, auth_headers, indexed, name):
+    # The other words match app/auth.py much better.
+    question = f"How does {name} verify_token decode the token?"
+
+    body = search(client, auth_headers, indexed, question, mode="keyword").json()
+
+    assert body["results"][0]["path"] == "app/db.py"
+    assert "app/auth.py" in [result["path"] for result in body["results"]]
+
+
+def test_file_names_are_read_from_a_question():
+    assert file_names("What happens when pi-extension/index.js runs?") == ["pi-extension/index.js"]
+    assert file_names("Compare db.py and auth.py.") == ["db.py", "auth.py"]
+    assert file_names("How does routing work?") == []
 
 
 def test_keyword_search_treats_underscores_literally(client, auth_headers, indexed):

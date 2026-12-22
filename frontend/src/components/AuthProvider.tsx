@@ -9,6 +9,7 @@ import type { ReactNode } from 'react'
 import { api, getToken, onUnauthorized, setToken } from '../lib/api'
 import { AuthContext } from '../lib/auth'
 import type { AuthState } from '../lib/auth'
+import type { OAuthProvider } from '../lib/oauth'
 import type { AuthResponse, User } from '../lib/types'
 
 // Poore app ko signed-in user deta hai. Token ho toh /api/auth/me se account laata hai;
@@ -57,11 +58,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [finish],
   )
 
-  // GitHub se laaya one-time code API ko deta hai; aage sab kuch email sign in jaisa hi hai.
-  const signInWithGitHub = useCallback(
-    async (code: string, verifier: string) => {
+  // GitHub ya Google se laaya one-time code API ko deta hai; aage sab kuch email sign in jaisa hi hai.
+  const signInWithProvider = useCallback(
+    async (provider: OAuthProvider, code: string, verifier: string) => {
       const body = { code, verifier }
-      finish(await api<AuthResponse>('/api/auth/github', { method: 'POST', body }))
+      finish(await api<AuthResponse>(`/api/auth/oauth/${provider}`, { method: 'POST', body }))
     },
     [finish],
   )
@@ -94,7 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       retry: () => void refetch(),
       signIn,
       signUp,
-      signInWithGitHub,
+      signInWithProvider,
       signOut,
     }),
     [
@@ -106,7 +107,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refetch,
       signIn,
       signUp,
-      signInWithGitHub,
+      signInWithProvider,
       signOut,
     ],
   )

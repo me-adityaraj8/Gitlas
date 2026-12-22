@@ -46,7 +46,7 @@ export function useHealth() {
             database: 'down',
             semantic_search: false,
             assistant: false,
-            github_sign_in: false,
+            sign_in_with: [],
           }
         }
         throw error

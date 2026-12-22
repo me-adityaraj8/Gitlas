@@ -1,5 +1,6 @@
 /** Who is signed in. The provider lives in components/AuthProvider.tsx. */
 import { createContext, useContext } from 'react'
+import type { OAuthProvider } from './oauth'
 import type { User } from './types'
 
 export type AuthState = {
@@ -10,7 +11,7 @@ export type AuthState = {
   retry: () => void
   signIn: (email: string, password: string) => Promise<void>
   signUp: (email: string, password: string) => Promise<void>
-  signInWithGitHub: (code: string, verifier: string) => Promise<void>
+  signInWithProvider: (provider: OAuthProvider, code: string, verifier: string) => Promise<void>
   signOut: () => Promise<void>
 }
 

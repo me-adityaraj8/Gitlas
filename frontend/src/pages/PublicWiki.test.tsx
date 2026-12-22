@@ -16,7 +16,7 @@ const SIGNED_OUT: AuthState = {
   error: null,
   retry: () => {},
   signIn: async () => {},
-  signInWithGitHub: async () => {},
+  signInWithProvider: async () => {},
   signUp: async () => {},
   signOut: async () => {},
 }

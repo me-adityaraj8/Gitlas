@@ -4,13 +4,14 @@ import { useNavigate, useSearchParams } from 'react-router'
 import { ButtonLink, Notice, PageLoader } from '../components/ui'
 import { errorText } from '../lib/api'
 import { safeNextPath, useAuth } from '../lib/auth'
-import { readGitHubReturn } from '../lib/githubSignIn'
+import { PROVIDER_LABELS, readOAuthReturn } from '../lib/oauth'
+import type { OAuthProvider } from '../lib/oauth'
 
-// /sign-in/github: GitHub user ko yahin wapas bhejta hai. Code ko session mein badal ke user ko us
-// page pe le jaata hai jahan woh jaana chahta tha. `started` isliye hai kyunki code ek hi baar
-// chalta hai aur React development mein effect do baar chalata hai.
-export function GitHubReturn() {
-  const { signInWithGitHub } = useAuth()
+// /sign-in/github aur /sign-in/google: provider user ko yahin wapas bhejta hai. Code ko session mein
+// badal ke user ko us page pe le jaata hai jahan woh jaana chahta tha. `started` isliye hai kyunki
+// code ek hi baar chalta hai aur React development mein effect do baar chalata hai.
+export function OAuthReturn({ provider }: { provider: OAuthProvider }) {
+  const { signInWithProvider } = useAuth()
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const [error, setError] = useState<string | null>(null)
@@ -22,15 +23,15 @@ export function GitHubReturn() {
     // Wapas aaye URL ko check karke sign in poora karta hai; koi bhi dikkat page pe dikhti hai.
     async function finish() {
       try {
-        const { code, verifier, next } = readGitHubReturn(params)
-        await signInWithGitHub(code, verifier)
+        const { code, verifier, next } = readOAuthReturn(provider, params)
+        await signInWithProvider(provider, code, verifier)
         navigate(safeNextPath(next), { replace: true })
       } catch (caught) {
         setError(errorText(caught))
       }
     }
     void finish()
-  }, [params, signInWithGitHub, navigate])
+  }, [provider, params, signInWithProvider, navigate])
 
   return (
     <div className="grid min-h-dvh place-items-center px-6">
@@ -40,7 +41,7 @@ export function GitHubReturn() {
           <ButtonLink to="/sign-in">Back to sign in</ButtonLink>
         </div>
       ) : (
-        <PageLoader label="Signing you in with GitHub" />
+        <PageLoader label={`Signing you in with ${PROVIDER_LABELS[provider]}`} />
       )}
     </div>
   )

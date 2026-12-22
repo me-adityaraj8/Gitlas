@@ -135,7 +135,9 @@ What we took:
 | "Change rehearsal": which files a change could reach, direct and indirect | Impact view: every file that imports the chosen one, directly or through others, with the step it came through and the tests among them. |
 | A dependency is a lead to investigate, not proof | The Impact view says the same, and that only imports Gitlas can read are counted. |
 | Open the file at the analyzed revision | Read the file in the explorer, or on GitHub at the indexed commit. |
-| What it reads and how it handles data, plus an FAQ | A "What Gitlas reads" section and questions on the landing page. |
+| What it reads and how it handles data, plus an FAQ | Answered under "Before you start" on the landing page. |
+| Moving cards, closing groups, filtering by category, a legend | The same on our map, plus arrow keys to move a card, and fit and reset buttons. |
+| An Explain tab beside the map | Explain asks our own cited assistant about the chosen file, and the conversation can be continued in Ask. |
 
 Gitlas maps Python as well as JavaScript and TypeScript. The whole graph comes in one request (`GET /api/repositories/{id}/graph`) and the browser follows the links, so choosing files and switching views makes no further requests.
 
@@ -145,6 +147,14 @@ On expressjs/express (commit 43fca52), the map holds 142 code files. Changing `l
 
 ### Design
 
-On 22 December the interface was redesigned after storm's: near-black surfaces with one gold accent, large tightly set system type, the order of the landing page's sections, and a map workspace with files on the left, a drawing in the middle and details on the right. The layout and colors follow storm closely.
+Our first redesign on 22 December followed storm's look too closely, so we replaced it the same day. What we kept from storm is what it does: dragging cards, closing folders, filtering by category, a legend, and asking about a file beside the map.
 
-The name, logo, wording, example project and artwork are Gitlas's own. The contour map (`TerrainArt.tsx`), pixel icons (`PixelIcon.tsx`) and dependency drawing (`mapLayout.ts`, `MapCanvas.tsx`) are drawn by our code, with no images or code taken from storm. storm's demo draws its map with React Flow and lets you drag cards; Gitlas places cards itself, one per folder, and doesn't support dragging.
+The look is Gitlas's own and comes from nautical charts:
+
+- a light theme of cool paper and blue-green ink, and a dark theme of near-black navy with three clear layers;
+- chart magenta as the only accent, always meaning "look here": the chosen file, its imports and cited lines;
+- contour lines (`ContourArt.tsx`), worked out in the browser from a few made-up hills;
+- the striped border of a printed chart around the example map on the front page;
+- a logo that is a G with a compass needle for its crossbar.
+
+The map is drawn by our own code (`mapLayout.ts`, `MapCanvas.tsx`), with no graph library and no code or images from storm.

@@ -18,7 +18,8 @@ relied on, and says plainly when the code doesn't settle the question.
   imports and is imported by.
 - **Map its dependencies.** Pick a file to see what it imports and what imports
   it, then switch to Impact: every file a change could reach, directly or
-  further down the chain, with the tests worth rerunning.
+  further down the chain, with the tests worth rerunning. Drag and close
+  folders, show one category, or ask about the file beside the map.
 - **Search** by keyword, by meaning (semantic), or both at once (hybrid).
 - **Ask questions.** Answers are written from retrieved code, cite
   `file:lines` you can open with one click, keep inferences labelled as

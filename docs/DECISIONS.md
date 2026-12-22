@@ -60,8 +60,8 @@ Short records of the important technical decisions: what was chosen, what else w
 **Why:** a graph built from real imports is exact, costs nothing per view and can't hallucinate an edge. The guide then cites these facts instead of guessing them.
 
 ## 14. Renamed from RepoLens to Gitlas
-**Decision:** the project, its code, docs and repository are called Gitlas (identifiers: `gitlas`), with the tagline "An atlas for Git". The logo is a folded map with one highlighted line of code on its middle panel.
-**Why:** repolens.live is a live product with the name RepoLens that does something similar. Gitlas joins Git and atlas: a map of a repository that you can browse, search and ask about. The logo's highlighted line is the same amber the app uses for cited lines, because every answer points to the lines it relied on. Before settling on Gitlas, the project was briefly called ReadTheRepo (dropped as too plain) and then GittyLens.
+**Decision:** the project, its code, docs and repository are called Gitlas (identifiers: `gitlas`), with the tagline "An atlas for Git". The logo is a G whose crossbar is a compass needle; it replaced a folded map on 22 December, which was hard to read at small sizes.
+**Why:** repolens.live is a live product with the name RepoLens that does something similar. Gitlas joins Git and atlas: a map of a repository that you can browse, search and ask about. The logo's needle is the same magenta the app uses for cited lines, because every answer points to the lines it relied on. Before settling on Gitlas, the project was briefly called ReadTheRepo (dropped as too plain) and then GittyLens.
 
 ## 15. Gemini and Groq through their OpenAI-compatible APIs, Claude through its SDK
 **Decision:** the AI model is a setting. `LLM_PROVIDER` picks Gemini, Groq or Claude; left empty, the first with a key is used, in that order. Gemini and Groq share one small client (`openai_compatible.py`) that calls their OpenAI-compatible chat completions endpoints with plain `httpx`. Claude keeps the official Anthropic SDK. Every feature calls the same `LLM` interface, so none of them knows which provider answered.

@@ -124,7 +124,7 @@ The first class diagram loaded 9 more Mermaid files; later diagrams loaded none.
 
 ## 3. storm
 
-[storm](https://stormxyz.vercel.app/) turns a public GitHub repository into a map of its JavaScript and TypeScript imports. We read its landing page only; we didn't sign in or import a repository.
+[storm](https://stormxyz.vercel.app/) turns a public GitHub repository into a map of its JavaScript and TypeScript imports. We read its landing page and its public demo workspace; we didn't sign in or import a repository.
 
 What we took:
 
@@ -142,3 +142,9 @@ Gitlas maps Python as well as JavaScript and TypeScript. The whole graph comes i
 Left out: storm's Free and Pro plans and checkout. Gitlas keeps its single repository limit per account.
 
 On expressjs/express (commit 43fca52), the map holds 142 code files. Changing `lib/utils.js` may reach 12 of them: 7 directly and 5 further down the chain, 6 of them tests.
+
+### Design
+
+On 22 December the interface was redesigned after storm's: near-black surfaces with one gold accent, large tightly set system type, the order of the landing page's sections, and a map workspace with files on the left, a drawing in the middle and details on the right. The layout and colors follow storm closely.
+
+The name, logo, wording, example project and artwork are Gitlas's own. The contour map (`TerrainArt.tsx`), pixel icons (`PixelIcon.tsx`) and dependency drawing (`mapLayout.ts`, `MapCanvas.tsx`) are drawn by our code, with no images or code taken from storm. storm's demo draws its map with React Flow and lets you drag cards; Gitlas places cards itself, one per folder, and doesn't support dragging.

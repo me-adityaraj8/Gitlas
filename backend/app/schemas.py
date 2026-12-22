@@ -18,6 +18,7 @@ class HealthOut(BaseModel):
     database: Literal["up", "down"]
     semantic_search: bool  # true when an embeddings API key is configured
     assistant: bool  # true when an LLM API key is configured
+    github_sign_in: bool  # true when a GitHub OAuth app is configured
 
 
 # ---------------------------------------------------------------- accounts
@@ -48,6 +49,17 @@ class LoginIn(BaseModel):
     @classmethod
     def normalize_email(cls, value: str) -> str:
         return value.strip().lower()
+
+
+class GitHubStartOut(BaseModel):
+    url: str
+    state: str
+    verifier: str
+
+
+class GitHubSignInIn(BaseModel):
+    code: str = Field(min_length=1, max_length=200)
+    verifier: str = Field(min_length=43, max_length=128)
 
 
 class UserOut(BaseModel):

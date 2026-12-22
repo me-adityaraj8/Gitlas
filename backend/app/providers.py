@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from app.config import settings
 from app.embeddings import Embedder, VoyageEmbedder
 from app.github_client import GitHubClient
+from app.github_oauth import GitHubOAuth
 from app.llm import LLM, ClaudeLLM, credentials_available
 from app.openai_compatible import OpenAICompatibleLLM
 
@@ -61,6 +62,18 @@ PROVIDERS = {
 # se lete hain, isliye tests isko fake client se badal sakte hain.
 def get_github_client() -> GitHubClient:
     return GitHubClient(token=settings.github_token)
+
+
+# "Continue with GitHub" ka client deta hai, ya None agar OAuth app ki id aur secret set nahi hain
+# (tab button hi nahi dikhta). GitHub user ko hamesha pehle frontend origin pe wapas bhejta hai.
+def get_github_oauth() -> GitHubOAuth | None:
+    if not (settings.github_client_id and settings.github_client_secret and settings.cors_origins):
+        return None
+    return GitHubOAuth(
+        client_id=settings.github_client_id,
+        client_secret=settings.github_client_secret,
+        redirect_uri=f"{settings.cors_origins[0].rstrip('/')}/sign-in/github",
+    )
 
 
 # Voyage key ho toh embeddings banane wala client deta hai, warna None. None ka matlab: semantic

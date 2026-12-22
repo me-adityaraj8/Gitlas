@@ -26,5 +26,9 @@ services:
         sync: false
       - key: VOYAGE_API_KEY # semantic search; leave empty for keyword search only
         sync: false
+      - key: GITHUB_CLIENT_ID # optional; "Continue with GitHub" (see docs/DEPLOYMENT.md)
+        sync: false
+      - key: GITHUB_CLIENT_SECRET
+        sync: false
       - key: GITHUB_TOKEN # optional; raises GitHub's rate limit
         sync: false

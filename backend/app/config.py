@@ -21,6 +21,9 @@ class Settings(BaseSettings):
 
     # External services (all optional; features that need a missing key are disabled)
     github_token: str | None = None
+    # A GitHub OAuth app, for "Continue with GitHub". Both are needed.
+    github_client_id: str | None = None
+    github_client_secret: str | None = None
     voyage_api_key: str | None = None
     gemini_api_key: str | None = None
     groq_api_key: str | None = None
@@ -55,6 +58,8 @@ class Settings(BaseSettings):
     # ko bhi key samjha jaata aur app bina key ke provider ko call kar deta.
     @field_validator(
         "github_token",
+        "github_client_id",
+        "github_client_secret",
         "voyage_api_key",
         "gemini_api_key",
         "groq_api_key",

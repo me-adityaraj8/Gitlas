@@ -17,6 +17,8 @@ TEST_DATABASE_URL = os.environ.get(
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 for key in (
     "GITHUB_TOKEN",
+    "GITHUB_CLIENT_ID",
+    "GITHUB_CLIENT_SECRET",
     "VOYAGE_API_KEY",
     "GEMINI_API_KEY",
     "GROQ_API_KEY",

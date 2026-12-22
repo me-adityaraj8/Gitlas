@@ -1,13 +1,17 @@
-"""Accounts: sign up, sign in, sign out, and "who am I"."""
+"""Accounts: sign up, sign in (by password or with GitHub), sign out, and "who am I"."""
 
-from fastapi import APIRouter, HTTPException, Request, status
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from app.deps import BearerToken, CurrentUser, DbSession
+from app.github_oauth import GitHubOAuth, GitHubSignInError
 from app.models import User
+from app.providers import get_github_oauth
 from app.rate_limit import RateLimiter, client_ip
-from app.schemas import AuthOut, LoginIn, RegisterIn, UserOut
+from app.schemas import AuthOut, GitHubSignInIn, GitHubStartOut, LoginIn, RegisterIn, UserOut
 from app.security import create_session, delete_session, hash_password, verify_password
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -53,6 +57,60 @@ def login(body: LoginIn, request: Request, db: DbSession) -> AuthOut:
     if not verify_password(user.password_hash if user else None, body.password):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Email or password is incorrect.")
     assert user is not None
+    token = create_session(db, user)
+    return AuthOut(token=token, user=UserOut.model_validate(user))
+
+
+# GitHub sign-in ka client deta hai; server pe OAuth app set na ho toh 503. Dono GitHub routes isi
+# dependency se guzarte hain.
+def _require_github(
+    oauth: Annotated[GitHubOAuth | None, Depends(get_github_oauth)],
+) -> GitHubOAuth:
+    if oauth is None:
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE, "Sign-in with GitHub isn't set up on this server."
+        )
+    return oauth
+
+
+GitHubSignIn = Annotated[GitHubOAuth, Depends(_require_github)]
+
+
+# GET /api/auth/github: GitHub ka link aur do random values deta hai. Browser values ko sambhal ke
+# rakhta hai aur phir us link pe chala jaata hai.
+@router.get("/github", response_model=GitHubStartOut)
+def start_github(oauth: GitHubSignIn) -> GitHubStartOut:
+    start = oauth.start()
+    return GitHubStartOut(url=start.url, state=start.state, verifier=start.verifier)
+
+
+# POST /api/auth/github: GitHub se laaye code ko account mein badalta hai aur wahi session token
+# deta hai jo email sign in deta hai. User ko email se nahi, GitHub id se pehchaante hain, kyunki
+# GitHub pe email badal sakta hai par id nahi.
+@router.post("/github", response_model=AuthOut)
+def finish_github(
+    body: GitHubSignInIn, request: Request, db: DbSession, oauth: GitHubSignIn
+) -> AuthOut:
+    _check_attempts(request)
+    try:
+        identity = oauth.identify(body.code, body.verifier)
+    except GitHubSignInError as exc:
+        raise HTTPException(exc.status_code, str(exc)) from exc
+
+    user = db.scalar(select(User).where(User.github_id == identity.id))
+    if user is None:
+        user = User(email=identity.email, github_id=identity.id)
+        db.add(user)
+        try:
+            db.commit()
+        except IntegrityError:
+            # A password account has this email. We never checked who owns that address, so joining
+            # the two could hand this person's work to whoever signed up with it first.
+            db.rollback()
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                "An account with your GitHub email already exists. Sign in with its password.",
+            ) from None
     token = create_session(db, user)
     return AuthOut(token=token, user=UserOut.model_validate(user))
 

@@ -11,8 +11,8 @@ from dataclasses import dataclass
 from app.config import settings
 from app.embeddings import Embedder, VoyageEmbedder
 from app.github_client import GitHubClient
-from app.github_oauth import GitHubOAuth
 from app.llm import LLM, ClaudeLLM, credentials_available
+from app.oauth import GitHubOAuth, GoogleOAuth, OAuthClient
 from app.openai_compatible import OpenAICompatibleLLM
 
 
@@ -64,16 +64,22 @@ def get_github_client() -> GitHubClient:
     return GitHubClient(token=settings.github_token)
 
 
-# "Continue with GitHub" ka client deta hai, ya None agar OAuth app ki id aur secret set nahi hain
-# (tab button hi nahi dikhta). GitHub user ko hamesha pehle frontend origin pe wapas bhejta hai.
-def get_github_oauth() -> GitHubOAuth | None:
-    if not (settings.github_client_id and settings.github_client_secret and settings.cors_origins):
-        return None
-    return GitHubOAuth(
-        client_id=settings.github_client_id,
-        client_secret=settings.github_client_secret,
-        redirect_uri=f"{settings.cors_origins[0].rstrip('/')}/sign-in/github",
-    )
+# "Continue with GitHub/Google" ke clients deta hai, sirf unke jinki id aur secret dono set hain
+# (baaki ka button hi nahi dikhta). User ko hamesha pehle frontend origin pe wapas bheja jaata hai.
+def get_oauth_clients() -> dict[str, OAuthClient]:
+    """The sign-in providers this server is set up for, by name."""
+    apps = {
+        "github": (GitHubOAuth, settings.github_client_id, settings.github_client_secret),
+        "google": (GoogleOAuth, settings.google_client_id, settings.google_client_secret),
+    }
+    if not settings.cors_origins:
+        return {}
+    origin = settings.cors_origins[0].rstrip("/")
+    return {
+        name: client(client_id, secret, redirect_uri=f"{origin}/sign-in/{name}")
+        for name, (client, client_id, secret) in apps.items()
+        if client_id and secret
+    }
 
 
 # Voyage key ho toh embeddings banane wala client deta hai, warna None. None ka matlab: semantic

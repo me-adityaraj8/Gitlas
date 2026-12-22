@@ -13,7 +13,7 @@ def test_health_reports_api_and_database_up(client):
         "database": "up",
         "semantic_search": False,
         "assistant": False,
-        "github_sign_in": False,
+        "sign_in_with": [],
     }
 
 

@@ -1,17 +1,18 @@
-"""Accounts: sign up, sign in (by password or with GitHub), sign out, and "who am I"."""
+"""Accounts: sign up, sign in (by password, GitHub or Google), sign out, and "who am I"."""
 
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 from app.deps import BearerToken, CurrentUser, DbSession
-from app.github_oauth import GitHubOAuth, GitHubSignInError
 from app.models import User
-from app.providers import get_github_oauth
+from app.oauth import Identity, OAuthClient, OAuthError
+from app.providers import get_oauth_clients
 from app.rate_limit import RateLimiter, client_ip
-from app.schemas import AuthOut, GitHubSignInIn, GitHubStartOut, LoginIn, RegisterIn, UserOut
+from app.schemas import AuthOut, LoginIn, OAuthSignInIn, OAuthStartOut, RegisterIn, UserOut
 from app.security import create_session, delete_session, hash_password, verify_password
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -61,58 +62,83 @@ def login(body: LoginIn, request: Request, db: DbSession) -> AuthOut:
     return AuthOut(token=token, user=UserOut.model_validate(user))
 
 
-# GitHub sign-in ka client deta hai; server pe OAuth app set na ho toh 503. Dono GitHub routes isi
-# dependency se guzarte hain.
-def _require_github(
-    oauth: Annotated[GitHubOAuth | None, Depends(get_github_oauth)],
-) -> GitHubOAuth:
-    if oauth is None:
+# URL mein likhe provider ("github" ya "google") ka client deta hai; server pe set na ho toh 404.
+# Dono OAuth routes isi dependency se guzarte hain.
+def _oauth_client(
+    provider: Literal["github", "google"],
+    clients: Annotated[dict[str, OAuthClient], Depends(get_oauth_clients)],
+) -> OAuthClient:
+    if provider not in clients:
         raise HTTPException(
-            status.HTTP_503_SERVICE_UNAVAILABLE, "Sign-in with GitHub isn't set up on this server."
+            status.HTTP_404_NOT_FOUND, f"Sign-in with {provider} isn't set up on this server."
         )
-    return oauth
+    return clients[provider]
 
 
-GitHubSignIn = Annotated[GitHubOAuth, Depends(_require_github)]
+ProviderClient = Annotated[OAuthClient, Depends(_oauth_client)]
 
 
-# GET /api/auth/github: GitHub ka link aur do random values deta hai. Browser values ko sambhal ke
-# rakhta hai aur phir us link pe chala jaata hai.
-@router.get("/github", response_model=GitHubStartOut)
-def start_github(oauth: GitHubSignIn) -> GitHubStartOut:
-    start = oauth.start()
-    return GitHubStartOut(url=start.url, state=start.state, verifier=start.verifier)
+# GET /api/auth/oauth/github (ya google): provider ka link aur do random values deta hai. Browser
+# values ko sambhal ke rakhta hai aur phir us link pe chala jaata hai.
+@router.get("/oauth/{provider}", response_model=OAuthStartOut)
+def start_oauth(client: ProviderClient) -> OAuthStartOut:
+    start = client.start()
+    return OAuthStartOut(url=start.url, state=start.state, verifier=start.verifier)
 
 
-# POST /api/auth/github: GitHub se laaye code ko account mein badalta hai aur wahi session token
-# deta hai jo email sign in deta hai. User ko email se nahi, GitHub id se pehchaante hain, kyunki
-# GitHub pe email badal sakta hai par id nahi.
-@router.post("/github", response_model=AuthOut)
-def finish_github(
-    body: GitHubSignInIn, request: Request, db: DbSession, oauth: GitHubSignIn
+# POST /api/auth/oauth/github (ya google): wahan se laaye code ko account mein badalta hai aur wahi
+# session token deta hai jo email sign in deta hai.
+@router.post("/oauth/{provider}", response_model=AuthOut)
+def finish_oauth(
+    provider: Literal["github", "google"],
+    body: OAuthSignInIn,
+    request: Request,
+    db: DbSession,
+    client: ProviderClient,
 ) -> AuthOut:
     _check_attempts(request)
     try:
-        identity = oauth.identify(body.code, body.verifier)
-    except GitHubSignInError as exc:
+        identity = client.identify(body.code, body.verifier)
+    except OAuthError as exc:
         raise HTTPException(exc.status_code, str(exc)) from exc
-
-    user = db.scalar(select(User).where(User.github_id == identity.id))
-    if user is None:
-        user = User(email=identity.email, github_id=identity.id)
-        db.add(user)
-        try:
-            db.commit()
-        except IntegrityError:
-            # A password account has this email. We never checked who owns that address, so joining
-            # the two could hand this person's work to whoever signed up with it first.
-            db.rollback()
-            raise HTTPException(
-                status.HTTP_409_CONFLICT,
-                "An account with your GitHub email already exists. Sign in with its password.",
-            ) from None
+    user = _user_for_identity(db, provider, identity)
     token = create_session(db, user)
     return AuthOut(token=token, user=UserOut.model_validate(user))
+
+
+# GitHub ya Google wale insaan ka Gitlas account dhoondhta hai, ya naya banata hai. Pehle provider
+# ki id se dekhta hai (email badal sakta hai, id nahi). Phir same email wala account jodta hai, par
+# sirf tab jab usmein password na ho: aise account ka email doosre provider ne verify kiya hota hai.
+def _user_for_identity(db: Session, provider: str, identity: Identity) -> User:
+    id_column = f"{provider}_id"  # User.github_id or User.google_id
+    user = db.scalar(select(User).where(getattr(User, id_column) == identity.id))
+    if user:
+        return user
+
+    user = db.scalar(select(User).where(User.email == identity.email))
+    # We never check who owns a password account's email, so joining one could hand this person's
+    # work to whoever signed up with their address first.
+    can_join = user and user.password_hash is None and getattr(user, id_column) is None
+    if user is None:
+        user = User(email=identity.email)
+        db.add(user)
+    elif not can_join:
+        raise _email_taken()
+    setattr(user, id_column, identity.id)
+    try:
+        db.commit()
+    except IntegrityError:  # the same person or email got there a moment earlier
+        db.rollback()
+        raise _email_taken() from None
+    return user
+
+
+# Jab email kisi aur account ka ho tab wala 409 error. Do jagah chahiye, isliye alag function.
+def _email_taken() -> HTTPException:
+    return HTTPException(
+        status.HTTP_409_CONFLICT,
+        "An account with this email already exists. Sign in the way you did before.",
+    )
 
 
 # POST /api/auth/logout: is request ka token wala session DB se mita deta hai, taaki woh token phir

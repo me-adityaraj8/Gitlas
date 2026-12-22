@@ -18,7 +18,7 @@ class HealthOut(BaseModel):
     database: Literal["up", "down"]
     semantic_search: bool  # true when an embeddings API key is configured
     assistant: bool  # true when an LLM API key is configured
-    github_sign_in: bool  # true when a GitHub OAuth app is configured
+    sign_in_with: list[str]  # "github", "google": the ones with an OAuth app configured
 
 
 # ---------------------------------------------------------------- accounts
@@ -51,14 +51,14 @@ class LoginIn(BaseModel):
         return value.strip().lower()
 
 
-class GitHubStartOut(BaseModel):
+class OAuthStartOut(BaseModel):
     url: str
     state: str
     verifier: str
 
 
-class GitHubSignInIn(BaseModel):
-    code: str = Field(min_length=1, max_length=200)
+class OAuthSignInIn(BaseModel):
+    code: str = Field(min_length=1, max_length=512)
     verifier: str = Field(min_length=43, max_length=128)
 
 

@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     # A GitHub OAuth app, for "Continue with GitHub". Both are needed.
     github_client_id: str | None = None
     github_client_secret: str | None = None
+    # A Google OAuth client, for "Continue with Google". Both are needed.
+    google_client_id: str | None = None
+    google_client_secret: str | None = None
     voyage_api_key: str | None = None
     gemini_api_key: str | None = None
     groq_api_key: str | None = None
@@ -60,6 +63,8 @@ class Settings(BaseSettings):
         "github_token",
         "github_client_id",
         "github_client_secret",
+        "google_client_id",
+        "google_client_secret",
         "voyage_api_key",
         "gemini_api_key",
         "groq_api_key",

@@ -41,9 +41,10 @@ class User(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     email: Mapped[str] = mapped_column(String(254), unique=True)
-    # Empty for accounts that sign in with GitHub, which have no password here.
+    # Empty for accounts that sign in with GitHub or Google, which have no password here.
     password_hash: Mapped[str | None] = mapped_column(String(255))
     github_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
+    google_id: Mapped[str | None] = mapped_column(String(255), unique=True)
     created_at: Mapped[datetime] = _created_at()
 
 

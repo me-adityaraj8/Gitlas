@@ -11,8 +11,8 @@ schema at `/openapi.json`.
 production. In development the frontend calls `/api` on its own server and
 Vite forwards the request.
 
-**Signing in.** `POST /api/auth/register` or `/api/auth/login` returns a
-`token`. Send it on every other request:
+**Signing in.** `POST /api/auth/register`, `/api/auth/login` or
+`/api/auth/github` returns a `token`. Send it on every other request:
 
 ```
 Authorization: Bearer <token>
@@ -52,11 +52,12 @@ and ask 50 questions a day (generating a guide counts as one question).
 No sign-in needed. `200` when the database is reachable, `503` when it isn't.
 
 ```json
-{ "status": "ok", "database": "up", "semantic_search": true, "assistant": true }
+{ "status": "ok", "database": "up", "semantic_search": true, "assistant": true, "github_sign_in": true }
 ```
 
 `semantic_search` and `assistant` say whether the server has a Voyage AI key
-and an AI model key (Gemini, Groq or Claude).
+and an AI model key (Gemini, Groq or Claude). `github_sign_in` says whether
+it has a GitHub OAuth app; the sign-in page shows the button only then.
 
 ## Accounts
 
@@ -78,6 +79,29 @@ and an AI model key (Gemini, Groq or Claude).
 
 Same body and response as register, with status `200`. `401` "Email or
 password is incorrect." (the same message whether the email exists or not).
+
+### `GET /api/auth/github`
+
+Starts sign-in with GitHub:
+
+```json
+{ "url": "https://github.com/login/oauth/authorize?...", "state": "...", "verifier": "..." }
+```
+
+The browser keeps `state` and `verifier`, then opens `url`. GitHub returns to
+`/sign-in/github?code=...&state=...` on the frontend, which must check that
+`state` is the one it kept. `503` when no OAuth app is configured.
+
+### `POST /api/auth/github`
+
+```json
+{ "code": "from GitHub", "verifier": "from the start response" }
+```
+
+`200` with a token and the user, like login. The first time, it creates the
+account. `400` when the code has expired or the GitHub account has no verified
+primary email; `409` when a password account already uses that email; `429`
+after too many attempts; `502` when GitHub fails.
 
 ### `POST /api/auth/logout`
 

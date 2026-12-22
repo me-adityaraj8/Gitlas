@@ -32,7 +32,8 @@ conversations.
 |---|---|---|
 | `id` | integer | Primary key |
 | `email` | varchar(254) | Unique, stored lowercased |
-| `password_hash` | varchar(255) | Argon2 hash; the password itself is never stored |
+| `password_hash` | varchar(255) | Argon2 hash; the password itself is never stored. Null for accounts that sign in with GitHub |
+| `github_id` | bigint | Unique, null for password accounts. GitHub's account id, which stays the same when a username or email changes |
 | `created_at` | timestamptz | |
 
 ### auth_sessions

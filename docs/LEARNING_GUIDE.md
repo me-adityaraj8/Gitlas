@@ -49,7 +49,7 @@ Python syntax that appears everywhere here:
 ## Week 1: the API skeleton and accounts
 
 Read: `config.py`, `db.py`, `models.py`, `schemas.py`, `main.py`, `deps.py`,
-`security.py`, `rate_limit.py`, `routes/auth.py`, `routes/health.py`, then
+`security.py`, `rate_limit.py`, `github_oauth.py`, `routes/auth.py`, `routes/health.py`, then
 `tests/conftest.py` and `tests/test_auth.py`.
 
 Ideas:

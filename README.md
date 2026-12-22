@@ -118,6 +118,10 @@ rest, edit `backend/.env`:
   (a Claude Console account; no key to copy) or set `ANTHROPIC_API_KEY`.
 - **Semantic and hybrid search.** Set `VOYAGE_API_KEY` from
   [Voyage AI](https://dash.voyageai.com), then re-index.
+- **Continue with GitHub** (optional). Make an
+  [OAuth app](https://github.com/settings/developers) with the redirect URI
+  `http://localhost:5173/sign-in/github`, then set `GITHUB_CLIENT_ID` and
+  `GITHUB_CLIENT_SECRET`.
 - **Higher GitHub limits** (optional). Set `GITHUB_TOKEN` to a fine-grained
   token with read-only access to public repositories.
 

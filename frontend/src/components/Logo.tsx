@@ -17,7 +17,7 @@ export function Logo({ className = 'size-5' }: { className?: string }) {
         strokeLinejoin="round"
       />
       <path d="M11.5 5.5V23M20.5 9v17.5" stroke="currentColor" strokeWidth="1.8" />
-      <rect x="13" y="14.5" width="6" height="3" rx="1" fill="#f2b544" />
+      <rect x="13" y="14.5" width="6" height="3" rx="1" fill="#f0c764" />
     </svg>
   )
 }
@@ -25,7 +25,7 @@ export function Logo({ className = 'size-5' }: { className?: string }) {
 // Logo aur "Gitlas" naam saath mein, top bar aur landing page ke liye.
 export function Wordmark() {
   return (
-    <span className="inline-flex items-center gap-2 text-[15px] font-semibold tracking-tight">
+    <span className="inline-flex items-center gap-2 text-[17px] font-bold tracking-[-0.04em]">
       <Logo />
       Gitlas
     </span>

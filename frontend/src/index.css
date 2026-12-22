@@ -1,27 +1,27 @@
-@import '@fontsource-variable/recursive/full.css';
 @import 'tailwindcss';
 
 /*
-  Design tokens. One accent only: the highlighter amber, reserved for code that
-  is cited, matched or focused. Everything else stays in graphite and mist.
+  Design tokens: warm near-black surfaces and one gold accent. Gold marks what to
+  act on or look at: primary buttons, the chosen file, cited and matched lines.
 */
 @theme {
-  --font-sans: 'Recursive Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'Recursive Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --color-graphite: #16181d;
-  --color-slate: #1d2027;
-  --color-slate-raised: #232731;
-  --color-hairline: #2c303a;
-  --color-hairline-strong: #3a3f4b;
-  --color-mist: #e6e8ee;
-  --color-mist-muted: #a3a9b6;
-  --color-mist-faint: #6f7685;
+  --color-graphite: #080706;
+  --color-slate: #100f0c;
+  --color-slate-raised: #1b1913;
+  --color-hairline: #26231a;
+  --color-hairline-strong: #3d3625;
+  --color-mist: #f7f6f3;
+  --color-mist-muted: #b8b5ab;
+  --color-mist-faint: #8d887b;
 
-  --color-highlight: #f2b544;
-  --color-highlight-ink: #1a1405;
-  --color-ready: #6cc99e;
-  --color-working: #86b4f5;
+  --color-highlight: #f0c764;
+  --color-highlight-soft: #ffdb81;
+  --color-highlight-ink: #201903;
+  --color-ready: #7fcba0;
+  --color-working: #93b8ea;
   --color-failed: #f08a7e;
 }
 
@@ -33,15 +33,6 @@
 
   body {
     @apply min-h-dvh bg-graphite font-sans text-[15px] leading-[1.55] text-mist antialiased;
-    font-variation-settings: 'MONO' 0, 'CASL' 0;
-  }
-
-  /* The same family switches to its monospace voice for code, paths and line numbers. */
-  code,
-  pre,
-  kbd,
-  .font-mono {
-    font-variation-settings: 'MONO' 1, 'CASL' 0;
   }
 
   h1,
@@ -61,11 +52,47 @@
 }
 
 @layer components {
-  /* A faint cool glow at the top of the page: the only decorative gradient. */
+  /* A faint warm glow at the top of the sign-in pages. */
   .page-glow {
     background:
-      radial-gradient(60rem 22rem at 50% -8rem, rgb(134 180 245 / 0.09), transparent 70%),
+      radial-gradient(60rem 22rem at 50% -8rem, rgb(240 199 100 / 0.09), transparent 70%),
       var(--color-graphite);
+  }
+
+  /* The big, tightly set headlines of the landing page. */
+  .display {
+    font-size: clamp(2.5rem, 4.15vw, 3.8125rem);
+    font-weight: 650;
+    line-height: 1.06;
+    letter-spacing: -0.059em;
+    text-wrap: balance;
+  }
+
+  /* The small gold label above a landing section. */
+  .eyebrow {
+    color: var(--color-highlight);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+  }
+
+  /* The dotted paper behind the dependency map. */
+  .dot-grid {
+    background-image: radial-gradient(rgb(240 199 100 / 0.17) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+
+  /* The footer's oversized name, cut from horizontal contour lines. */
+  .contour-word {
+    background: repeating-linear-gradient(var(--color-mist) 0 3px, transparent 3px 7px);
+    background-clip: text;
+    color: transparent;
+    font-size: clamp(6rem, 25vw, 23rem);
+    font-weight: 700;
+    line-height: 0.95;
+    letter-spacing: -0.06em;
   }
 
   /* Highlighted line range in the code viewer. */
@@ -94,7 +121,7 @@
     color: var(--color-highlight);
     font-size: 11px;
     font-weight: 600;
-    font-variation-settings: 'MONO' 1, 'CASL' 0;
+    font-family: var(--font-mono);
     line-height: 1;
     vertical-align: 0.1em;
     cursor: pointer;
@@ -251,7 +278,7 @@
     border-radius: 4px;
     color: var(--color-mist-muted);
     font-size: 11.5px;
-    font-variation-settings: 'MONO' 1, 'CASL' 0;
+    font-family: var(--font-mono);
     line-height: 1;
     text-decoration: none;
     white-space: nowrap;

@@ -46,7 +46,7 @@ function RepoRail({ repo }: { repo: RepositoryDetail }) {
             className={({ isActive }) =>
               `flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm whitespace-nowrap transition-colors ${
                 isActive
-                  ? 'bg-slate-raised text-mist'
+                  ? 'bg-highlight font-semibold text-highlight-ink'
                   : 'text-mist-muted hover:bg-slate hover:text-mist'
               }`
             }

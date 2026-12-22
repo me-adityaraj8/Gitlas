@@ -61,4 +61,15 @@ describe('Map tab', () => {
     expect(screen.getAllByText(/2 steps via/).length).toBe(2)
     expect(calls.filter((call) => call.path.includes('/graph'))).toHaveLength(1)
   })
+
+  it('moves to a file clicked on the drawing', async () => {
+    mockApi({ 'GET /api/repositories/1/graph': GRAPH })
+    renderMap('/repos/1/map')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Map app/db.py' }))
+
+    const importers = screen.getByRole('region', { name: 'Imported by' })
+    expect(within(importers).getByText('orders.py')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Map app/db.py' })).toHaveAttribute('aria-current', 'true')
+  })
 })

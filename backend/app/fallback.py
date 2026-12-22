@@ -3,7 +3,8 @@
 Free tiers have small limits, but every model has its own. FallbackLLM tries its
 models in order and returns the first answer. A model that fails rests for a while
 (as long as its provider asks), so later questions skip it instead of waiting for
-it to fail again. If every model is resting, it waits once for the first to come
+it to fail again. Requests that arrive together go to different models, so the pages
+of a wiki are written side by side. If every model is resting, it waits once for the first to come
 back, when that is only a few seconds away.
 """
 
@@ -16,6 +17,7 @@ from app.llm import LLM, LLMError, LLMResult
 logger = logging.getLogger("gitlas.llm")
 
 MAX_WAIT_SECONDS = 10.0  # a person is waiting for the answer
+MAX_PARALLEL = 4  # leaves models free for questions while a wiki is written
 ALL_BUSY = "All the AI models are busy right now. Try again in a minute."
 
 
@@ -30,7 +32,8 @@ class FallbackLLM:
     ) -> None:
         self.models = models
         self.context_chars = min(model.context_chars for model in models)
-        self.max_parallel = min(model.max_parallel for model in models)
+        self.max_parallel = min(len(models), MAX_PARALLEL)
+        self._running = [0] * len(models)  # requests each model is working on now
         self._ready_at = [0.0] * len(models)  # when each model may be tried again
         self._sleep = sleep
         self._clock = clock
@@ -47,17 +50,21 @@ class FallbackLLM:
             raise LLMError(ALL_BUSY, retry_after=self._seconds_until_ready())
         return result
 
-    # Ek round: jo model aaram nahi kar raha use poochta hai. Fail hone wale ko utni der ke liye
-    # chhutti deta hai jitni uski error ne batayi.
+    # Ek round: jo model aaram nahi kar raha use poochta hai, khaali baithe model pehle. Fail hone
+    # wale ko utni der ke liye chhutti deta hai jitni uski error ne batayi.
     def _first_answer(self, system: str, messages: list[dict], max_tokens: int) -> LLMResult | None:
-        for index, model in enumerate(self.models):
+        # Sorting keeps the preferred order among models that are equally busy.
+        for index in sorted(range(len(self.models)), key=lambda i: self._running[i]):
             if self._ready_at[index] > self._clock():
                 continue
+            self._running[index] += 1
             try:
-                return model.complete(system, messages, max_tokens)
+                return self.models[index].complete(system, messages, max_tokens)
             except LLMError as exc:
                 self._ready_at[index] = self._clock() + exc.retry_after
                 logger.warning("Trying the next model (%.0f s rest): %s", exc.retry_after, exc)
+            finally:
+                self._running[index] -= 1
         return None
 
     # Sabse pehle free hone wala model kitne second mein ready hoga. Wiki isi se jaanti hai ki

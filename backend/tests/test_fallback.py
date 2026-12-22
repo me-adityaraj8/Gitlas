@@ -1,5 +1,8 @@
 """Trying the next model when one can't answer."""
 
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+
 import pytest
 
 from app.fallback import FallbackLLM
@@ -77,8 +80,25 @@ def test_a_long_wait_fails_at_once():
 
 def test_prompts_fit_the_smallest_model():
     small, large = FakeLLM(), FakeLLM()
-    small.context_chars, small.max_parallel = 10_000, 1
+    small.context_chars = 10_000
 
-    llm = FallbackLLM([large, small])
+    assert FallbackLLM([large, small]).context_chars == 10_000
 
-    assert (llm.context_chars, llm.max_parallel) == (10_000, 1)
+
+def test_requests_sent_together_go_to_different_models():
+    both_running = Barrier(2, timeout=5)  # passes only once two models work at the same time
+
+    class Slow(FakeLLM):
+        def complete(self, *args, **kwargs):
+            both_running.wait()
+            return super().complete(*args, **kwargs)
+
+    models = [Slow("First"), Slow("Second")]
+    llm = FallbackLLM(models)
+
+    assert llm.max_parallel == 2
+    with ThreadPoolExecutor() as pool:
+        answers = list(pool.map(lambda _: ask(llm), range(2)))
+
+    assert sorted(answers) == ["First", "Second"]
+    assert [len(model.calls) for model in models] == [1, 1]

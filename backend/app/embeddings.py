@@ -53,7 +53,6 @@ class VoyageEmbedder:
         self._max_retries = max_retries
         self._http = httpx.Client(
             headers={"Authorization": f"Bearer {api_key}"},
-            timeout=httpx.Timeout(60.0, connect=10.0),
             transport=transport,
         )
 
@@ -61,25 +60,30 @@ class VoyageEmbedder:
     def close(self) -> None:
         self._http.close()
 
-    # Ek request mein 1,000 tak texts ko vectors mein badalta hai. Rate limit ya server error pe
-    # rukke retry karta hai, kyunki Voyage ka free tier bahut jaldi limit pe pahunch jaata hai.
+    # Ek request mein 1,000 tak texts ko vectors mein badalta hai. Indexing ("document") rate limit
+    # pe rukke retry karti hai. Sawaal ya search ("query") turant fail hota hai, kyunki user saamne
+    # wait kar raha hai; tab search.py keyword search pe chala jaata hai.
     def embed(self, texts: list[str], input_type: str) -> list[list[float]]:
-        """Embed up to 1,000 texts in one request. input_type is "document" or "query"."""
+        """Embed up to 1,000 texts in one request. input_type is "document" (indexing, which
+        waits out rate limits) or "query" (someone is waiting, so it fails at once)."""
+        waiting = input_type == "query"
+        retries = 0 if waiting else self._max_retries
+        timeout = httpx.Timeout(10.0 if waiting else 60.0, connect=10.0)
         body = {
             "input": [text[:MAX_CHARS_PER_TEXT] for text in texts],
             "model": self.model,
             "input_type": input_type,
             "truncation": True,  # cut overlong texts instead of failing
         }
-        for attempt in range(self._max_retries + 1):
+        for attempt in range(retries + 1):
             try:
-                response = self._http.post(VOYAGE_URL, json=body)
+                response = self._http.post(VOYAGE_URL, json=body, timeout=timeout)
             except httpx.HTTPError as exc:
                 raise EmbeddingError("Couldn't reach Voyage AI.") from exc
 
             if response.status_code == 200:
                 return _vectors(response.json(), len(texts))
-            if response.status_code in (429, 500, 502, 503, 504) and attempt < self._max_retries:
+            if response.status_code in (429, 500, 502, 503, 504) and attempt < retries:
                 # Rate limited or a temporary server problem: wait, then try again.
                 retry_after = response.headers.get("retry-after", "")
                 delay = float(retry_after) if retry_after.isdigit() else min(60, 5 * 2**attempt)
@@ -89,7 +93,7 @@ class VoyageEmbedder:
             if response.status_code in (401, 403):
                 raise EmbeddingError("Voyage AI rejected the API key. Check VOYAGE_API_KEY.")
             if response.status_code == 429:
-                raise EmbeddingError("Voyage AI kept rate-limiting requests. Try again later.")
+                raise EmbeddingError("Voyage AI's rate limit was reached")
             raise EmbeddingError(f"Voyage AI returned an error ({response.status_code}).")
         raise EmbeddingError("Voyage AI didn't respond successfully.")  # not reached
 

@@ -21,7 +21,7 @@ let counter = 0
 // They match the tokens in index.css.
 const COLORS: Record<Theme, Record<string, string>> = {
   light: { canvas: '#fafcfb', box: '#ecf2f1', line: '#bfcdca', ink: '#0a2027', muted: '#435a5c' },
-  dark: { canvas: '#131a23', box: '#1f2732', line: '#384655', ink: '#f3f6f9', muted: '#adb8c5' },
+  dark: { canvas: '#242424', box: '#343434', line: '#595959', ink: '#f3f3f3', muted: '#bebebe' },
 }
 
 // Mermaid library ko sirf zarurat pe ek hi baar download karta hai. Library badi hai, isliye main

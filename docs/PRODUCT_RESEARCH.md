@@ -152,8 +152,8 @@ Our first redesign on 22 December followed storm's look too closely, so we repla
 The look is Gitlas's own and comes from nautical charts:
 
 - a colour for each main folder, as a political map tints countries, on the Map and Architecture tabs (`areas.ts`); file types use icons, so colour means one thing;
-- a light theme of cool paper and blue-green ink, and a dark theme of near-black navy with three clear layers;
-- chart magenta kept out of the folder colours, always meaning "look here": the chosen file, its imports and cited lines;
+- a light theme of cool paper and blue-green ink, and a dark theme of plain neutral greys, where the colour comes from the folders and the code;
+- one accent, chart magenta in light and blue in dark, kept out of the folder colours and always meaning "look here": the chosen file, its imports and cited lines;
 - contour lines (`ContourArt.tsx`), worked out in the browser from a few made-up hills;
 - the striped border of a printed chart around the example map on the front page;
 - a logo that is a G with a compass needle for its crossbar.

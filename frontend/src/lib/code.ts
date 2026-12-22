@@ -3,7 +3,7 @@ import type { PrismTheme } from 'prism-react-renderer'
 
 /*
   Token colours come from the --code-* variables in index.css, so code follows the
-  light or dark theme. Magenta is deliberately absent: it is reserved for
+  light or dark theme. The accent colour is deliberately absent: it is reserved for
   highlighted (cited, matched, selected) lines.
 */
 export const codeTheme: PrismTheme = {

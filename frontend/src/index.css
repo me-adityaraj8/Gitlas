@@ -4,11 +4,12 @@
 
 /*
   Design tokens, taken from nautical charts: cool paper, deep blue-green ink, and
-  the magenta that charts use for routes and warnings. Magenta is the only accent
-  and always means "look here": the chosen file, its links, cited and matched lines.
+  the magenta that charts use for routes and warnings. The accent always means "look
+  here": the chosen file, its links, cited and matched lines.
 
   These are the light values. Any element with data-theme="dark" (the whole page, or
-  one section of it) switches everything inside to the dark ones below.
+  one section of it) switches everything inside to the dark ones below: plain neutral
+  greys with no tint, so the only colour comes from folders, code and the blue accent.
 */
 @theme {
   --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
@@ -47,11 +48,13 @@
 }
 
 /*
-  Folder tints, as an atlas colours countries, and the water they sit on. Magenta stays out of
-  these, so the chosen file always stands apart. lib/areas.ts hands them out.
+  Folder tints, as an atlas colours countries, and the water they sit on. The accent stays
+  out of these, so the chosen file always stands apart. lib/areas.ts hands them out.
 */
 @layer theme {
   :root {
+    color-scheme: light; /* checkboxes and scrollbars; the dark block switches them */
+
     --sea: #e6f0f4;
     --sea-line: #d3e2e8;
     --area-1: #0e9488;
@@ -66,57 +69,56 @@
   }
 
   [data-theme='dark'] {
-    --sea: #0c1722;
-    --sea-line: #152534;
-    --area-1: #1fa898;
-    --area-2: #e2702a;
-    --area-3: #8a78f2;
-    --area-4: #b99512;
-    --area-5: #3a92e8;
-    --area-6: #62a838;
-    --area-other: #75859a;
-    --land-strength: 80%;
-    --land-ink: #04121a;
+    --sea: #151515;
+    --sea-line: #222222;
+    --area-1: #17ac9d;
+    --area-2: #e87835;
+    --area-3: #9c72de;
+    --area-4: #bf9506;
+    --area-5: #e2658d;
+    --area-6: #06aac7;
+    --area-other: #82868e;
+    --land-strength: 90%;
+    --land-ink: #0b0d12;
 
     color-scheme: dark;
 
-    --color-canvas: #090c11;
-    --color-panel: #131a23;
-    --color-raised: #1f2732;
-    --color-line: #212a36;
-    --color-line-strong: #384655;
-    --color-ink: #f3f6f9;
-    --color-ink-muted: #adb8c5;
-    --color-ink-faint: #8491a0;
+    --color-canvas: #1c1c1c;
+    --color-panel: #242424;
+    --color-raised: #343434;
+    --color-line: #373737;
+    --color-line-strong: #595959;
+    --color-ink: #f3f3f3;
+    --color-ink-muted: #bebebe;
+    --color-ink-faint: #a7a7a7;
 
-    --color-accent: #ff5ca8;
-    --color-accent-strong: #ff8cc2;
-    --color-accent-ink: #26030f;
-    --color-water: #5fb4ff;
-    --color-ready: #4fd6a0;
-    --color-working: #5fb4ff;
-    --color-warning: #f5c451;
-    --color-failed: #ff8078;
-    --color-contour: #243140;
+    --color-accent: #64a6fe;
+    --color-accent-strong: #92c1ff;
+    --color-accent-ink: #07101c;
+    --color-water: #f4bc74;
+    --color-ready: #54d795;
+    --color-working: #67c5f8;
+    --color-warning: #f2bf4e;
+    --color-failed: #fe938d;
+    --color-contour: #3d3d3d;
 
-    --code-text: #dfe5ec;
-    --code-comment: #7f8c9b;
-    --code-keyword: #c3a6ff;
-    --code-string: #8fdba6;
-    --code-function: #7dbcff;
-    --code-type: #6bd9d0;
-    --code-number: #ffac7d;
-    --code-punctuation: #93a0ae;
-    --code-tag: #ff9db0;
-    --code-property: #a8d0f5;
+    --code-text: #e4e4e4;
+    --code-comment: #9e9e9e;
+    --code-keyword: #d39ef3;
+    --code-string: #8cdd9e;
+    --code-function: #7ac2fe;
+    --code-type: #6fdcdb;
+    --code-number: #f8aa6d;
+    --code-punctuation: #aeaeae;
+    --code-tag: #f78d9b;
+    --code-property: #abd8f3;
 
-    --color-frame: #56657a;
+    --color-frame: #7a7a7a;
   }
 }
 
 @layer base {
   html {
-    color-scheme: light;
     background: var(--color-canvas);
   }
 

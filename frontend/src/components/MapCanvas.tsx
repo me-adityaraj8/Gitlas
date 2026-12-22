@@ -35,7 +35,8 @@ function clampZoom(zoom: number): number {
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom))
 }
 
-// Chuni file wali line ka rang: usse nikalne wali magenta, uspe aane wali neeli, baaki halki.
+// Chuni file wali line ka rang: jo wo import karti hai unki line accent rang ki, jo usse import
+// karte hain unki --color-water ki, baaki halki.
 function selectedColor(curve: Curve, selected: string): string {
   if (curve.ends.some(([from]) => from === selected)) return IMPORTS
   if (curve.ends.some(([, to]) => to === selected)) return IMPORTED_BY

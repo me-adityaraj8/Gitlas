@@ -1,5 +1,5 @@
 /** How well an answer is supported, and what it cost: shared by answers and the guide. */
-import { CircleAlert, CircleCheck, CircleDashed } from 'lucide-react'
+import { CircleCheck, CircleDashed } from 'lucide-react'
 
 import type { Evidence } from '../lib/types'
 
@@ -7,9 +7,9 @@ const EVIDENCE: Record<Evidence, { label: string; className: string; icon: typeo
   sufficient: { label: 'Supported by the code', className: 'text-ready', icon: CircleCheck },
   partial: { label: 'Partly supported by the code', className: 'text-ink-muted', icon: CircleDashed },
   insufficient: {
-    label: 'Not enough evidence in the indexed code',
-    className: 'text-failed',
-    icon: CircleAlert,
+    label: 'Not covered by the code',
+    className: 'text-ink-muted',
+    icon: CircleDashed,
   },
 }
 

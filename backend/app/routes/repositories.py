@@ -14,7 +14,7 @@ from app.config import settings
 from app.deps import CurrentUser, DbSession
 from app.embeddings import Embedder
 from app.github_client import GitHubClient, GitHubError, InvalidRepoUrl, parse_repo_url
-from app.indexing import index_repository
+from app.indexing import index_repository, start_embedding
 from app.llm import LLM
 from app.models import RepoFile, Repository, User, Wiki
 from app.providers import get_embedder, get_github_client, get_llm
@@ -47,15 +47,17 @@ def get_owned_repository(db: DbSession, user: User, repository_id: int) -> Repos
     return repo
 
 
-# Indexing ka background job queue karta hai, aur model key ho aur WIKI_AUTO on ho toh uske baad
-# wiki ka job. Background tasks ek ke baad ek chalte hain, isliye wiki indexing ke baad hi shuru
-# hoti hai.
+# Background jobs queue karta hai: pehle indexing, phir wiki (model key ho aur WIKI_AUTO on ho), aur
+# aakhir mein embeddings, kyunki woh sabse dheere hain. Background tasks ek ke baad ek chalte hain,
+# isliye har job ko pichhle ka kaam poora milta hai.
 def _index(background: BackgroundTasks, repo_id: int, github, embedder, llm) -> None:
-    """Queue the indexing job, then (when there is a model key and WIKI_AUTO is on) the
-    wiki. Background tasks run one after another, so the wiki starts once indexing ends."""
-    background.add_task(index_repository, repo_id, github, embedder)
+    """Queue the jobs, which run one after another: indexing, the wiki (when there is a model
+    key and WIKI_AUTO is on), then the embeddings, last because they take the longest."""
+    background.add_task(index_repository, repo_id, github)
     if llm is not None and settings.wiki_auto:
         background.add_task(write_wiki_after_indexing, repo_id, llm, embedder)
+    if embedder is not None:
+        background.add_task(start_embedding, repo_id, embedder)
 
 
 # Ek user ka ek waqt pe ek hi repo index ho sakta hai; doosra chal raha ho toh 409. Isse ek user

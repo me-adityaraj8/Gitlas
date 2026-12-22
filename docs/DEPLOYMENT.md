@@ -170,7 +170,7 @@ Frontend (Vercel, or `frontend/.env.local` locally):
 | Requests go to the Vercel domain and fail | `VITE_API_URL` wasn't set before the build. Set it and redeploy |
 | A repository shows "interrupted by a server restart" | The free instance slept or restarted mid-job. Re-index it |
 | A wiki has missing pages, or answers show only code | Every free model is out of requests. Groq's limits free up within the minute or the day, and Gemini's [reset](https://ai.google.dev/gemini-api/docs/rate-limits) at midnight Pacific time; then use "Write the missing pages" in the Wiki tab. Setting both `GROQ_API_KEY` and `GEMINI_API_KEY` doubles the models available |
-| Indexing warns that embeddings hit a rate limit | Voyage AI's free tier is small. Add a payment method, then raise `EMBEDDING_BATCH_TOKENS` |
+| Search says that search by meaning isn't ready | The vectors are still being made, or Voyage AI's limit was reached (the server log says which). Its limits are small without a payment method. Add a payment method, then raise `EMBEDDING_BATCH_TOKENS` |
 
 Secrets live only in the Render and Vercel dashboards and in your local
 `backend/.env`, which git ignores. Never commit them.

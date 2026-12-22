@@ -12,8 +12,7 @@ import { STAGES, indexingProgress, isWorking, useRepo } from '../../lib/repo'
 import type { Repository } from '../../lib/types'
 
 // Indexing ke time har stage ki list (ho gaya, chal raha, baaki) progress bar ke saath, aur
-// processing/embedding mein files ya chunks ki ginti. Batata hai ki page chhod sakte ho, kaam
-// server pe chalta rahega.
+// processing mein files ki ginti. Batata hai ki page chhod sakte ho, kaam server pe chalta rahega.
 function IndexingProgress({ repo }: { repo: Repository }) {
   const current = STAGES.findIndex((stage) => stage.id === repo.stage)
   return (
@@ -45,11 +44,6 @@ function IndexingProgress({ repo }: { repo: Repository }) {
               {stage.id === 'processing' && state !== 'later' && repo.files_total > 0 && (
                 <span className="text-ink-faint tabular-nums">
                   {formatNumber(repo.files_indexed)} of {formatNumber(repo.files_total)} files
-                </span>
-              )}
-              {stage.id === 'embedding' && state === 'now' && repo.chunks_total > 0 && (
-                <span className="text-ink-faint tabular-nums">
-                  {formatNumber(repo.chunks_embedded)} of {formatNumber(repo.chunks_total)} chunks
                 </span>
               )}
             </li>

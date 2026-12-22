@@ -71,7 +71,7 @@ each with the files that answer it. Keyword retrieval, measured on a real run:
 
 | Mode | Hit@1 | Hit@3 | Hit@5 | Hit@10 | MRR |
 |---|---|---|---|---|---|
-| Keyword | 0.65 | 0.85 | 0.92 | 1.00 | 0.771 |
+| Keyword | 0.77 | 0.88 | 0.92 | 1.00 | 0.836 |
 
 Semantic, hybrid and answer quality are measured by the same script once
 embeddings and AI model keys are configured; they haven't been run yet.

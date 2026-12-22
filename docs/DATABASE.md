@@ -62,12 +62,12 @@ is two rows, so their data stays separate.
 | `languages` | jsonb | Language → bytes, from GitHub |
 | `commit_sha` | varchar(40) | The exact commit that was indexed |
 | `status` | varchar(20) | `queued`, `indexing`, `ready` or `failed` |
-| `stage` | varchar(30) | While indexing: `fetching`, `downloading`, `processing`, `embedding` |
+| `stage` | varchar(30) | While indexing: `fetching`, `downloading` or `processing` |
 | `error` | text | Why indexing failed, safe to show |
 | `warning` | text | Problems that didn't stop indexing |
 | `files_total`, `files_indexed`, `files_skipped` | integer | Progress counters |
 | `chunks_total`, `chunks_embedded` | integer | Progress counters |
-| `insights` | jsonb | Facts computed while indexing (languages, entry points, scripts, ...) |
+| `insights` | jsonb | Facts computed while indexing (languages, entry points, scripts, ...) and details from GitHub (contributors, license, ...) |
 | `notes` | text | The user's own notes |
 | `created_at`, `updated_at`, `indexed_at` | timestamptz | |
 

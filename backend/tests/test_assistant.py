@@ -80,13 +80,27 @@ def test_follow_ups_include_history_with_resolved_citations(client, auth_headers
     assert len(history["messages"]) == 4
 
 
-def test_no_matching_code_means_no_model_call(client, auth_headers, repo_id, llm):
-    response = start(client, auth_headers, repo_id, question="zzqx")
+def test_a_question_that_matches_nothing_still_reaches_the_model(
+    client, auth_headers, repo_id, llm
+):
+    start(client, auth_headers, repo_id, question="zzqx")
 
-    answer = response.json()["answer"]
-    assert answer["evidence"] == "insufficient"
-    assert answer["citations"] == []
-    assert llm.calls == []
+    prompt = llm.calls[0]["messages"][-1]["content"]
+    assert re.findall(r'<source id="S\d+" path="([^"]+)"', prompt) == [
+        "requirements.txt",
+        "README.md",
+    ]
+    assert "Repository: octo/shop" in prompt
+
+
+def test_the_facts_cover_what_people_ask_about_a_project(client, auth_headers, repo_id, llm):
+    start(client, auth_headers, repo_id, question="who are the contributors to thius")
+
+    prompt = llm.calls[0]["messages"][-1]["content"]
+    assert "Contributors on GitHub: 2 people." in prompt
+    assert "ada (40 commits), grace (1 commit)" in prompt
+    assert "42 stars, 7 forks, created 2024-03-01, last push 2026-12-20, license MIT" in prompt
+    assert "Files: 11 in the repository, 7 of them indexed" in prompt
 
 
 def test_the_matching_code_is_shown_when_no_model_can_answer(client, auth_headers, repo_id):
@@ -294,6 +308,9 @@ def test_only_follow_ups_search_with_the_question_before():
         ("How do I run it locally?", True),
         ("what does this do", True),
         ("what is this repo", True),
+        ("what are techstack used in this project ?", True),
+        ("who are the contributors to thius", True),
+        ("who made it?", True),
         ("How does verify_token work?", False),
         ("Where are orders stored?", False),
     ],

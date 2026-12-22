@@ -145,8 +145,10 @@ A repository object (`RepositoryOut`):
 ```
 
 `status` is `queued`, `indexing`, `ready` or `failed`. While indexing,
-`stage` is `fetching`, `downloading`, `processing` or `embedding`. `error`
-says why indexing failed; `warning` lists problems that didn't stop it.
+`stage` is `fetching`, `downloading` or `processing`. `error` says why
+indexing failed; `warning` lists problems that didn't stop it.
+`chunks_embedded` keeps growing after the repository is ready, while its
+vectors are made.
 
 ### `POST /api/repositories`
 

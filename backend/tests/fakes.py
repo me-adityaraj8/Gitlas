@@ -105,6 +105,11 @@ class FakeGitHub:
             "html_url": "https://github.com/octo/shop",
             "default_branch": "main",
             "stargazers_count": 42,
+            "forks_count": 7,
+            "license": {"spdx_id": "MIT"},
+            "topics": ["shop"],
+            "created_at": "2024-03-01T10:00:00Z",
+            "pushed_at": "2026-12-20T10:00:00Z",
             "size": 10,
             "private": False,
             "visibility": "public",
@@ -112,6 +117,10 @@ class FakeGitHub:
 
     def get_languages(self, ref: RepoRef) -> dict[str, int]:
         return {"Python": 900, "TypeScript": 100}
+
+    def get_contributors(self, ref: RepoRef) -> list[dict]:
+        self._maybe_fail("get_contributors")
+        return [{"login": "ada", "commits": 40}, {"login": "grace", "commits": 1}]
 
     def get_branch_head(self, ref: RepoRef, branch: str) -> str:
         return SHA

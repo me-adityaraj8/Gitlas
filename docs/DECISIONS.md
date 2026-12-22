@@ -9,7 +9,7 @@ Short records of the important technical decisions: what was chosen, what else w
 
 ## 2. PostgreSQL + pgvector instead of a dedicated vector database
 **Decision:** store chunks and their embeddings in the same Postgres database.
-**Why:** one system to run; vectors live next to the metadata they describe, so filtering by repository and joining to files is plain SQL. A dedicated vector database pays off at far larger scale than one repository per query.
+**Why:** one system to run; vectors live next to the metadata they describe, so filtering by repository and joining to files is plain SQL. A dedicated vector database such as Qdrant pays off at far larger scale than one repository per query, and it wouldn't make Gitlas faster: finding the nearest of 685 vectors takes about 3 ms in Postgres (measured on 22 December 2026), while making the vectors and writing the answer take seconds.
 
 ## 3. Exact vector search, no approximate index
 **Decision:** semantic search scans the embeddings of one repository and sorts by cosine distance.
@@ -85,3 +85,8 @@ Short records of the important technical decisions: what was chosen, what else w
 **Decision:** `FallbackLLM` ([`fallback.py`](../backend/app/fallback.py)) holds every free model that has a key and tries them in order: Groq's three, then Gemini's three. A failed model rests for as long as its provider asks. When none can answer, the user sees the matching code and the project's facts instead of an error. Claude never steps in unless it is chosen or has the only key.
 **Considered:** waiting and retrying the same model (the first version); choosing one larger model; sending each model a prompt of its own size.
 **Why:** each free model has its own limit, so six of them allow far more questions than one, and asking the next model takes about a second where waiting took up to a minute. The order comes from asking all six the same question on 22 December 2026: Groq's answered in 1 to 3 seconds, while two of Gemini's three were overloaded and the third took 36 seconds. The cost is that prompts are sized for the smallest model (10,000 characters of code), which keeps one prompt valid for all of them.
+
+## 20. A repository is ready before its wiki and its embeddings
+**Decision:** indexing ends when the code is stored and searchable by keyword. The wiki and the embeddings are separate jobs that run afterwards. GitHub is asked for the file list, the snapshot, the languages and the contributors at the same time. Wiki pages are written up to four at a time, each by a different model. Vectors of code that was embedded before are reused.
+**Considered:** staying in the "indexing" state until everything is done (the first version).
+**Why:** reading, splitting and parsing 215 files takes a fraction of a second. The slow parts are outside services with small free limits: in over an hour, Voyage AI's free tier embedded only 685 of 1,046 chunks. Nobody should wait for that when keyword search already answers. On 22 December 2026, pallets/flask (215 files) was ready in 3.9 seconds and its 9-page wiki was finished 40 seconds later; before, the 8 pages of another repository took about 4 minutes, one after another.

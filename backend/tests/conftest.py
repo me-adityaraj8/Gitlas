@@ -74,6 +74,15 @@ def clean_database(migrated_database: None) -> None:
 
 
 @pytest.fixture(autouse=True)
+def embed_at_once(monkeypatch) -> None:
+    """Embeddings are made in a thread of their own; tests wait for them instead."""
+    from app import indexing
+    from app.routes import repositories
+
+    monkeypatch.setattr(repositories, "start_embedding", indexing.embed_repository)
+
+
+@pytest.fixture(autouse=True)
 def reset_rate_limits() -> None:
     from app.rate_limit import reset_all_limiters
 

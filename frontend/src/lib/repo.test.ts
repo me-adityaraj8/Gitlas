@@ -8,8 +8,7 @@ describe('indexing progress', () => {
   it('moves through the stages', () => {
     const at = (changes: Partial<typeof REPO>) => indexingProgress({ ...REPO, ...changes })
     expect(at({ status: 'indexing', stage: 'fetching' })).toBeCloseTo(0.04)
-    expect(at({ status: 'indexing', stage: 'processing', files_total: 10, files_indexed: 5 })).toBeCloseTo(0.45)
-    expect(at({ status: 'indexing', stage: 'embedding', chunks_total: 10, chunks_embedded: 10 })).toBeCloseTo(1)
+    expect(at({ status: 'indexing', stage: 'processing', files_total: 10, files_indexed: 5 })).toBeCloseTo(0.7)
     expect(at({ status: 'ready', stage: null })).toBe(1)
   })
 

@@ -33,7 +33,7 @@ export type Repository = {
   languages: Record<string, number>
   commit_sha: string | null
   status: RepoStatus
-  stage: 'fetching' | 'downloading' | 'processing' | 'embedding' | null
+  stage: 'fetching' | 'downloading' | 'processing' | null
   error: string | null
   warning: string | null
   files_total: number

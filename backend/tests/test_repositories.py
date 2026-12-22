@@ -1,6 +1,10 @@
+from threading import Event, current_thread
+
 import pytest
 from sqlalchemy import func, select
 
+from app import indexing
+from app.embeddings import EmbeddingError
 from app.main import app
 from app.models import Chunk, Repository
 from app.providers import get_embedder, get_github_client
@@ -42,7 +46,7 @@ def test_adding_a_repository_indexes_it_in_the_background(client, auth_headers, 
     assert repo["files_indexed"] == 7
     assert repo["files_skipped"] == 4
     assert repo["chunks_total"] > 0
-    assert "Semantic search is off" in repo["warning"]
+    assert repo["warning"] is None
     assert github.closed
     chunks = db.scalar(select(func.count()).select_from(Chunk))
     assert chunks == repo["chunks_total"]
@@ -109,6 +113,74 @@ def test_unknown_file_paths_are_404(client, auth_headers, github):
             headers=auth_headers,
         )
         assert response.status_code == 404
+
+
+def test_a_repository_is_ready_before_its_embeddings_are_made(
+    client, auth_headers, github, embedder, db
+):
+    seen = []
+    embed = embedder.embed
+
+    def embed_and_look(texts, input_type):
+        db.expire_all()
+        seen.append(db.scalar(select(Repository.status)))
+        return embed(texts, input_type)
+
+    embedder.embed = embed_and_look
+    add_repo(client, auth_headers)
+
+    assert seen
+    assert set(seen) == {"ready"}
+
+
+def test_a_long_embedding_job_never_blocks_a_restart(monkeypatch):
+    started, release, threads = Event(), Event(), []
+
+    def slow_job(repository_id, embedder):
+        threads.append(current_thread())
+        started.set()
+        release.wait(5)
+
+    monkeypatch.setattr(indexing, "embed_repository", slow_job)
+    indexing.start_embedding(1, FakeEmbedder())  # returns while the job is still running
+
+    assert started.wait(5)
+    assert threads[0].daemon  # Python doesn't wait for daemon threads when it exits
+    release.set()
+
+
+def test_failed_embeddings_dont_bother_the_reader(client, auth_headers, github, embedder):
+    def refuse(texts, input_type):
+        raise EmbeddingError("Voyage AI's rate limit was reached")
+
+    embedder.embed = refuse
+    repo_id = add_repo(client, auth_headers).json()["id"]
+
+    repo = client.get(f"/api/repositories/{repo_id}", headers=auth_headers).json()
+    assert (repo["status"], repo["warning"], repo["chunks_embedded"]) == ("ready", None, 0)
+
+
+def test_known_code_is_not_embedded_twice(client, auth_headers, github, embedder, db):
+    repo_id = add_repo(client, auth_headers).json()["id"]
+    embedder.calls.clear()
+
+    client.post(f"/api/repositories/{repo_id}/reindex", headers=auth_headers)
+    other = add_repo(client, register(client, "grace@example.com")).json()
+
+    assert embedder.calls == []  # the same code has the same vectors
+    assert db.scalar(select(func.count()).where(Chunk.embedding.is_(None))) == 0
+    copy = db.get(Repository, other["id"])
+    assert copy.chunks_embedded == copy.chunks_total
+
+
+def test_missing_contributors_dont_stop_indexing(client, auth_headers, github):
+    github.fail_at = "get_contributors"
+
+    repo_id = add_repo(client, auth_headers).json()["id"]
+
+    repo = client.get(f"/api/repositories/{repo_id}", headers=auth_headers).json()
+    assert repo["status"] == "ready"
+    assert repo["insights"]["github"]["contributors"] == []
 
 
 def test_embeddings_are_stored_when_an_embedder_is_configured(

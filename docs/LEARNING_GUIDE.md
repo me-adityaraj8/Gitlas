@@ -91,6 +91,9 @@ Ideas:
 - Chunking by structure (Python's `ast`, a column-0 rule for JavaScript,
   headings for Markdown) keeps functions whole, so search results and
   citations point at meaningful code.
+- Most of the waiting is for the network, so requests that don't depend on each
+  other run at the same time (`ThreadPoolExecutor`, like `Promise.all`), and the
+  slowest job (embeddings) runs after the repository is ready.
 - A background job writes its progress to the database, and the frontend
   polls it. Failures become a status plus a message a user can act on.
 

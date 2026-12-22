@@ -3,10 +3,10 @@
 Security rule: we never fetch the URL a user typed. We pull the owner and
 repository name out of it, validate them, and build GitHub API URLs ourselves.
 
-API calls used per indexing run (5 in total, well inside the 60/hour limit
-for unauthenticated requests):
+API calls used per indexing run (6 in total; without a token GitHub allows 60 an hour):
   GET /repos/{owner}/{repo}                       metadata and default branch
   GET /repos/{owner}/{repo}/languages             language breakdown
+  GET /repos/{owner}/{repo}/contributors          who wrote it, most commits first
   GET /repos/{owner}/{repo}/branches/{branch}     the commit to index
   GET /repos/{owner}/{repo}/git/trees/{sha}       every file path and size
   GET /repos/{owner}/{repo}/tarball/{sha}         the whole snapshot, one download
@@ -145,6 +145,18 @@ class GitHubClient:
     # isi se banta hai.
     def get_languages(self, ref: RepoRef) -> dict[str, int]:
         return self._request(f"/repos/{ref.owner}/{ref.name}/languages").json()
+
+    # Repo ke contributors (naam aur commits ki ginti) laata hai, sabse zyada commits wale pehle.
+    # "Yeh kisne banaya?" ka jawab code mein nahi hota, sirf GitHub ke paas hota hai.
+    def get_contributors(self, ref: RepoRef) -> list[dict]:
+        """Up to 100 contributors, most commits first. Empty for a repository without commits."""
+        response = self._request(
+            f"/repos/{ref.owner}/{ref.name}/contributors",
+            expected=(200, 204),  # 204: nothing to list
+            params={"per_page": "100"},
+        )
+        people = response.json() if response.status_code == 200 else []
+        return [{"login": item["login"], "commits": item["contributions"]} for item in people]
 
     # Branch abhi kis commit pe hai, uska SHA deta hai. Indexing hamesha ek fixed commit ki hoti
     # hai, taaki citations ki line numbers badal na jaayein.

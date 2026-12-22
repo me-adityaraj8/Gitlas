@@ -84,6 +84,8 @@ Each phase leaves the application runnable. A phase is done when its checklist i
 - [x] A wiki written by a real model (expressjs/express, with Gemini's free tier) and checked against the code
 - [x] Writing again fills in only the missing pages
 - [x] Free models back each other up; the matching code when none can answer
+- [x] Repositories ready in seconds: embeddings made afterwards, wiki pages written side by side
+- [x] Contributors, license and activity from GitHub in answers
 - [ ] README screenshot of a complete real wiki
 
 Ideas taken from studying similar products are listed, with reasons, in [PRODUCT_RESEARCH.md](PRODUCT_RESEARCH.md).

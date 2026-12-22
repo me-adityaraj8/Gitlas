@@ -124,6 +124,19 @@ def test_reads_metadata_branch_tree_and_languages():
     assert client.get_languages(REF) == {"Python": 12}
 
 
+def test_reads_contributors():
+    def github(response):
+        return fake_github({"api.github.com/repos/octo/demo/contributors": response})
+
+    people = [{"login": "ada", "contributions": 12}, {"login": "bot[bot]", "contributions": 3}]
+
+    assert github(httpx.Response(200, json=people)).get_contributors(REF) == [
+        {"login": "ada", "commits": 12},
+        {"login": "bot[bot]", "commits": 3},
+    ]
+    assert github(httpx.Response(204)).get_contributors(REF) == []  # no commits yet
+
+
 def test_private_repositories_look_like_missing_ones():
     client = fake_github(
         {"api.github.com/repos/octo/demo": httpx.Response(200, json={"private": True})}

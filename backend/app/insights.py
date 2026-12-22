@@ -49,6 +49,21 @@ def compute_insights(
     }
 
 
+# GitHub se mili jaankari (stars, license, tareekhein, contributors) ko chhota karke insights mein
+# rakhne layak banata hai. Yeh cheezein code mein nahi hoti, par log sabse pehle yahi poochte hain.
+def github_details(metadata: dict, contributors: list[dict]) -> dict:
+    """What only GitHub knows about a repository, as it was when it was indexed."""
+    return {
+        "stars": metadata.get("stargazers_count", 0),
+        "forks": metadata.get("forks_count", 0),
+        "created_at": (metadata.get("created_at") or "")[:10],
+        "pushed_at": (metadata.get("pushed_at") or "")[:10],
+        "license": (metadata.get("license") or {}).get("spdx_id"),
+        "topics": metadata.get("topics") or [],
+        "contributors": contributors,
+    }
+
+
 # Har language ki files aur lines ginta hai, sabse zyada lines wali pehle. Overview ka language
 # breakdown isi se banta hai.
 def _languages(files: list[IndexedFile]) -> list[dict]:

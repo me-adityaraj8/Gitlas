@@ -131,8 +131,7 @@ function SearchReady({ repo }: { repo: RepositoryDetail }) {
 
       {noEmbeddings && mode !== 'keyword' && (
         <Notice className="mt-4">
-          This repository has no embeddings, so semantic and hybrid searches return keyword
-          results.
+          Search by meaning isn't ready for this repository yet, so these are keyword results.
         </Notice>
       )}
 

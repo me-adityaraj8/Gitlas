@@ -1,24 +1,35 @@
-/** The public front page. Its centrepiece is a working example of a cited answer. */
+/**
+ * The public front page. Its examples really work: a map to click through, a
+ * change to trace, and an answer whose references open the cited lines.
+ */
 import {
-  Boxes,
+  ArrowDown,
+  ArrowRight,
+  ArrowUpRight,
+  ChevronDown,
   FileSearch,
+  Link2,
   MessageSquareText,
-  Network,
   NotebookPen,
-  ScrollText,
   Waypoints,
 } from 'lucide-react'
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import { CodeView } from '../components/CodeView'
-import { Wordmark } from '../components/Logo'
+import { Logo, Wordmark } from '../components/Logo'
+import { ImpactDemo, MapDemo } from '../components/MapDemo'
 import { Markdown } from '../components/Markdown'
+import { PixelIcon } from '../components/PixelIcon'
+import type { PixelDrawing } from '../components/PixelIcon'
 import { SystemStatus } from '../components/SystemStatus'
+import { TerrainArt } from '../components/TerrainArt'
 import { RecentWikis, WikiFinder } from '../components/WikiFinder'
 import { ButtonLink, PathLabel } from '../components/ui'
 import { useAuth } from '../lib/auth'
 import { lineRange } from '../lib/format'
+import { buttonClass } from '../lib/styles'
 import type { Citation } from '../lib/types'
 
 // A made-up example project, used only to show what an answer looks like.
@@ -61,7 +72,7 @@ function AnswerExample() {
   const [active, setActive] = useState<Citation>(EXAMPLE_CITATIONS[0])
   const file = EXAMPLE_FILES[active.path]
   return (
-    <figure className="overflow-hidden rounded-xl border border-hairline-strong bg-slate shadow-2xl shadow-black/40">
+    <figure className="overflow-hidden rounded-[20px] border border-hairline-strong bg-slate">
       <div className="border-b border-hairline px-5 py-4">
         <p className="text-[15px] font-semibold">Where are access tokens checked?</p>
         <div className="mt-3 text-[15px]">
@@ -91,26 +102,61 @@ function AnswerExample() {
   )
 }
 
+const FACTS = [
+  { label: 'Input', value: 'Public GitHub repository' },
+  { label: 'Maps', value: 'Python, JavaScript, TypeScript' },
+  { label: 'Output', value: 'Map, wiki, cited answers' },
+]
+
 const STEPS = [
   {
+    icon: Link2,
     title: 'Paste a GitHub link',
-    text: 'Any public repository. Gitlas downloads one snapshot of the default branch and never runs its code.',
+    text: 'Any public repository. Gitlas takes one snapshot of the default branch; there is no GitHub account to connect.',
   },
   {
-    title: 'Gitlas reads it',
-    text: 'Dependencies, build output and secrets files are skipped. The rest is split along functions, classes and headings, then indexed.',
+    icon: FileSearch,
+    title: 'Gitlas indexes it',
+    text: 'Dependencies, build output and secrets files are skipped. The rest is split along functions, classes and headings.',
   },
   {
-    title: 'Read, search and ask',
-    text: 'Read the wiki written for it, follow its imports on the map, find code by name or by meaning, and ask questions answered with file and line references.',
+    icon: Waypoints,
+    title: 'Pick a direction',
+    text: 'Follow imports on the map, search by name or by meaning, read the wiki, or just ask.',
   },
 ]
 
-const READS = [
-  'Public GitHub repositories only, one snapshot of the default branch at its latest commit. No GitHub connection or write permission is needed.',
-  'Gitlas reads the files; it never installs or runs the repository’s code. Maps and architecture come from import statements it can parse, not from running the app.',
-  'Dependencies, build output, binaries and anything that looks like a secrets file are skipped, and secret-looking values in other files are redacted before indexing.',
-  'Your repositories, conversations and notes are private to your account. Wikis describe public code, so anyone with the link can read them.',
+const BASICS = [
+  {
+    title: 'Search three ways',
+    text: 'By exact name, by meaning, or both at once when you only half remember it.',
+  },
+  {
+    title: 'Follow imports either way',
+    text: 'What a file needs is on its right. Whatever needs that file is on its left.',
+  },
+  {
+    title: 'Keep notes as you go',
+    text: 'Write down what you learn next to the repository, private to your account.',
+  },
+]
+
+const USES: { icon: PixelDrawing; title: string; text: string }[] = [
+  {
+    icon: 'compass',
+    title: 'Your first week on a team',
+    text: 'Read the newcomer’s guide, then start from the files everything else depends on.',
+  },
+  {
+    icon: 'pin',
+    title: 'Before you touch shared code',
+    text: 'List every file a change could reach, and the tests among them worth running again.',
+  },
+  {
+    icon: 'lens',
+    title: 'Studying open source',
+    text: 'Ask how a library does something and land on the exact lines that do it.',
+  },
 ]
 
 const FAQ = [
@@ -136,180 +182,315 @@ const FAQ = [
   },
 ]
 
-const FEATURES = [
-  {
-    icon: FileSearch,
-    title: 'Three ways to search',
-    text: 'Keyword search for exact names, semantic search for “the code that retries failed uploads”, and a hybrid of both.',
-  },
-  {
-    icon: MessageSquareText,
-    title: 'Answers that show their sources',
-    text: 'Each claim links to the lines behind it. When the indexed code doesn’t settle a question, the answer says so.',
-  },
-  {
-    icon: ScrollText,
-    title: 'A guide for newcomers',
-    text: 'A short tour of what the project does, how it’s organized and where to start reading, with references.',
-  },
-  {
-    icon: Waypoints,
-    title: 'A map you can read both ways',
-    text: 'Pick a file to see what it imports and what imports it, then switch to Impact: every file a change could reach, direct or further down the chain, with the tests to rerun.',
-  },
-  {
-    icon: Network,
-    title: 'Architecture from imports',
-    text: 'Which files everything depends on and how folders connect, worked out by parsing the code rather than guessing.',
-  },
-  {
-    icon: Boxes,
-    title: 'Insights at a glance',
-    text: 'Languages, entry points, scripts, dependencies, tests and CI, collected while indexing.',
-  },
-  {
-    icon: NotebookPen,
-    title: 'Your notes alongside',
-    text: 'Keep notes next to each repository while you learn your way around it.',
-  },
-]
+// Landing page ka ek section: poori chaudai ka background, beech mein 1200px ka content, upar patli
+// line. Saare sections isi se bante hain taaki spacing ek jaisi rahe.
+function Section({
+  id,
+  className = '',
+  children,
+}: {
+  id?: string
+  className?: string
+  children: ReactNode
+}) {
+  return (
+    <section id={id} className={`scroll-mt-4 border-t border-hairline px-6 py-20 md:py-32 ${className}`}>
+      <div className="mx-auto max-w-[1200px]">{children}</div>
+    </section>
+  )
+}
 
-// Public front page ("/"): product kya karta hai, cited answer ka example, wiki kholne ka box,
-// kaise kaam karta hai, features, aur neeche API/DB ka live status. Signed in ho toh buttons seedha
-// repos pe le jaate hain.
+// Section ka heading: chhota gold label, badi headline, aur neeche ek paragraph.
+function Heading({ label, title, children }: { label: string; title: string; children?: ReactNode }) {
+  return (
+    <div className="max-w-[34rem]">
+      <p className="eyebrow">{label}</p>
+      <h2 className="display mt-4">{title}</h2>
+      {children && <p className="mt-5 text-[17px] leading-[1.65] text-mist-muted md:text-[19px]">{children}</p>}
+    </div>
+  )
+}
+
+// Hero ke upar ki bar: boxed logo, beech mein section links, right mein account ke buttons.
+function TopBar() {
+  const { user } = useAuth()
+  return (
+    <header className="absolute inset-x-0 top-0 z-10 mx-auto flex max-w-[1360px] items-center justify-between gap-3 px-4 py-4 md:px-6">
+      <Link
+        to="/"
+        aria-label="Gitlas home"
+        className="rounded-[13px] border border-hairline-strong bg-graphite/80 px-3 py-2.5"
+      >
+        <Wordmark />
+      </Link>
+      <nav
+        aria-label="On this page"
+        className="absolute left-1/2 hidden -translate-x-1/2 gap-7 text-[14px] font-medium text-mist-muted md:flex"
+      >
+        <a href="#map" className="hover:text-mist">Map</a>
+        <a href="#how-it-works" className="hover:text-mist">How it works</a>
+        <a href="#wikis" className="hover:text-mist">Wikis</a>
+      </nav>
+      <div className="flex items-center gap-2">
+        {!user && (
+          <Link to="/sign-in" className="hidden px-4 py-2 text-[14px] font-semibold sm:block">
+            Sign in
+          </Link>
+        )}
+        <ButtonLink to={user ? '/repos' : '/sign-up'} variant="primary" className="rounded-full px-5">
+          {user ? 'Your repositories' : 'Create an account'}
+          <ArrowUpRight className="size-3.5" aria-hidden="true" />
+        </ButtonLink>
+      </div>
+    </header>
+  )
+}
+
+// Pehli screen: contour map ki pixel art ke upar headline aur do buttons, neeche teen chhote facts.
+function Hero() {
+  const { user } = useAuth()
+  return (
+    <section className="relative flex min-h-[46rem] flex-col overflow-hidden md:h-[91dvh] md:max-h-[60rem]">
+      <TerrainArt route />
+      <div
+        className="absolute inset-0 bg-[linear-gradient(to_bottom,rgb(8_7_6/0.75),transparent_22%,transparent_70%,rgb(8_7_6/0.9)),linear-gradient(to_right,rgb(8_7_6/0.95),rgb(8_7_6/0.75)_35%,transparent_65%)]"
+        aria-hidden="true"
+      />
+      <TopBar />
+      <div className="relative mx-auto mt-auto w-full max-w-[1200px] px-6 pt-32 xl:px-0">
+        <h1 className="display max-w-[35rem]">Every repository deserves an atlas.</h1>
+        <p className="mt-5 max-w-[27rem] text-[16px] leading-[1.6] text-mist">
+          Gitlas charts a public GitHub repository: how its files connect, what a change could
+          reach, and answers that point to the exact lines.
+        </p>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <ButtonLink to={user ? '/repos/new' : '/sign-up'} variant="primary" className="h-[45px] px-[18px]">
+            Index a repository
+            <ArrowRight className="size-4" aria-hidden="true" />
+          </ButtonLink>
+          <a href="#map" className={buttonClass('secondary', 'h-[45px] px-[18px]')}>
+            Click through a map
+            <ArrowDown className="size-4" aria-hidden="true" />
+          </a>
+        </div>
+        <p className="mt-4 text-[13px] text-mist-muted">Free to use. Gitlas never runs the code it reads.</p>
+        <dl className="mt-14 grid border-t border-highlight/20 font-mono text-[12px] md:grid-cols-3 md:divide-x md:divide-highlight/20">
+          {FACTS.map((fact) => (
+            <div key={fact.label} className="flex gap-2.5 py-2.5 md:justify-center md:py-3.5">
+              <dt className="text-mist-faint">{fact.label}</dt>
+              <dd>{fact.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
+  )
+}
+
+// Sabse neeche: links, live status aur contour lines se kata hua bada "Gitlas".
+function Footer() {
+  return (
+    <footer className="overflow-hidden border-t border-hairline px-6 pt-14">
+      <div className="mx-auto grid max-w-[1200px] gap-10 sm:grid-cols-2 md:grid-cols-[2fr_1fr_1fr]">
+        <div>
+          <Wordmark />
+          <p className="mt-4 max-w-64 text-[13px] text-mist-muted">
+            An atlas for Git. Public repositories only; Gitlas reads code and never runs it.
+          </p>
+        </div>
+        <nav aria-label="Footer" className="flex flex-col items-start gap-3 text-[13px] text-mist-muted">
+          <h2 className="text-[13px]">Explore</h2>
+          <a href="#map" className="hover:text-mist">Example map</a>
+          <a href="#how-it-works" className="hover:text-mist">How it works</a>
+          <a href="#wikis" className="hover:text-mist">Wikis</a>
+          <a href="#questions" className="hover:text-mist">Questions</a>
+        </nav>
+        <div>
+          <h2 className="mb-3 text-[13px]">Status</h2>
+          <SystemStatus />
+        </div>
+      </div>
+      <div className="mt-20 flex flex-col items-center" aria-hidden="true">
+        <Logo className="size-12 -rotate-6 text-highlight" />
+        <p className="contour-word -mb-[0.12em] pr-[0.06em] select-none">Gitlas</p>
+      </div>
+    </footer>
+  )
+}
+
+// Public front page ("/"): hero, chalta hua map, kaise kaam karta hai, impact ka example, cited
+// answer ka example, kab kaam aata hai, kya padha jaata hai, wikis, sawaal, aur aakhri bulawa.
+// Signed in ho toh buttons seedha repos pe le jaate hain.
 export function Landing() {
   const { user } = useAuth()
   return (
-    <div className="page-glow min-h-dvh">
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
-        <Link to="/" aria-label="Gitlas home">
-          <Wordmark />
-        </Link>
-        <nav className="flex items-center gap-2">
-          {user ? (
-            <ButtonLink to="/repos" variant="primary">
-              Open your repositories
-            </ButtonLink>
-          ) : (
-            <>
-              {/* Phones hide this one: the hero right below has its own Sign in button. */}
-              <span className="hidden sm:block">
-                <ButtonLink to="/sign-in" variant="ghost">
-                  Sign in
-                </ButtonLink>
-              </span>
-              <ButtonLink to="/sign-up" variant="primary">
-                Create an account
-              </ButtonLink>
-            </>
-          )}
-        </nav>
-      </header>
+    <div className="min-h-dvh overflow-x-clip bg-black">
+      <main>
+        <Hero />
 
-      <main className="mx-auto max-w-6xl px-6">
-        <section className="grid grid-cols-1 items-center gap-12 pt-10 pb-20 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:pt-16">
-          <div>
-            <h1 className="text-[2.6rem] leading-[1.08] font-semibold tracking-tight sm:text-[3.25rem]">
-              Ask a codebase. Get answers that point to the lines.
-            </h1>
-            <p className="mt-6 max-w-xl text-lg text-mist-muted">
-              Gitlas is an atlas for Git. It indexes a public GitHub repository so you can search it
-              by name or by meaning and ask questions about it. Every answer cites the files and
-              lines it relied on, and says plainly when the code doesn&apos;t settle the question.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <ButtonLink to={user ? '/repos/new' : '/sign-up'} variant="primary" className="h-10 px-5">
-                Index a repository
-              </ButtonLink>
-              {!user && (
-                <ButtonLink to="/sign-in" className="h-10 px-5">
-                  Sign in
-                </ButtonLink>
-              )}
-            </div>
-            <p className="mt-6 text-[13px] text-mist-faint">
-              Try the references in the example: each number opens the code behind the sentence.
-            </p>
+        <Section id="map">
+          <Heading label="The map" title="Read the shape before the code.">
+            A folder tree shows where files live, not how they work together. The map draws the
+            imports, so you can see which files matter first.
+          </Heading>
+          <div className="relative mt-14">
+            <PixelIcon name="map" className="absolute -top-8 right-6 z-10 hidden w-16 rotate-6 sm:block" />
+            <MapDemo />
           </div>
-          <AnswerExample />
-        </section>
-
-        <section className="border-t border-hairline py-16">
-          <h2 className="text-xl">Read a repository&apos;s wiki</h2>
-          <p className="mt-3 mb-6 max-w-2xl text-[15px] text-mist-muted">
-            Gitlas writes a wiki for the repositories it indexes: linked pages that explain how
-            each one works, with diagrams where they help and references to the lines they
-            describe. Anyone can read them, no account needed.
-          </p>
-          <WikiFinder />
-          <RecentWikis />
-        </section>
-
-        <section className="border-t border-hairline py-16">
-          <h2 className="text-xl">How it works</h2>
-          <ol className="mt-8 grid gap-8 md:grid-cols-3">
-            {STEPS.map((step, index) => (
-              <li key={step.title}>
-                <span className="font-mono text-[13px] text-mist-faint">{index + 1}</span>
-                <h3 className="mt-2 text-base">{step.title}</h3>
-                <p className="mt-2 text-[15px] text-mist-muted">{step.text}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section className="border-t border-hairline py-16">
-          <h2 className="text-xl">What you can do with an indexed repository</h2>
-          <ul className="mt-8 grid gap-x-10 gap-y-9 md:grid-cols-2 lg:grid-cols-3">
-            {FEATURES.map((feature) => (
-              <li key={feature.title} className="flex gap-4">
-                <feature.icon className="mt-0.5 size-5 shrink-0 text-mist-faint" aria-hidden="true" />
-                <div>
-                  <h3 className="text-base">{feature.title}</h3>
-                  <p className="mt-1.5 text-[15px] text-mist-muted">{feature.text}</p>
-                </div>
+          <ul className="mt-9 grid gap-8 md:grid-cols-3 md:gap-14">
+            {BASICS.map((item) => (
+              <li key={item.title} className="border-t border-hairline-strong pt-5">
+                <h3 className="text-[18px] font-medium">{item.title}</h3>
+                <p className="mt-2 text-[15px] leading-[1.65] text-mist-muted">{item.text}</p>
               </li>
             ))}
           </ul>
-        </section>
-        <section className="grid gap-12 border-t border-hairline py-16 lg:grid-cols-2">
-          <div>
-            <h2 className="text-xl">What Gitlas reads</h2>
-            <p className="mt-3 text-[15px] text-mist-muted">Public source. Nothing runs.</p>
-            <ul className="mt-6 space-y-4">
-              {READS.map((line) => (
-                <li key={line} className="flex gap-3 text-[15px] text-mist-muted">
-                  <span className="mt-2.5 size-1 shrink-0 rounded-full bg-mist-faint" aria-hidden="true" />
-                  {line}
+        </Section>
+
+        <Section id="how-it-works" className="bg-[#090806]">
+          <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-6">
+            <Heading label="How it works" title="One link is all it needs.">
+              Nothing to install, and nothing to set up in the repository.
+            </Heading>
+            <ol className="divide-y divide-hairline-strong border-y border-hairline-strong">
+              {STEPS.map((step, index) => (
+                <li key={step.title} className="flex gap-5 py-5">
+                  <span className="flex h-[34px] w-[56px] shrink-0 items-center justify-center gap-2 rounded-md border border-hairline-strong font-mono text-[12px] text-highlight">
+                    {index + 1}
+                    <step.icon className="size-4" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h3 className="text-[18px] font-medium">{step.title}</h3>
+                    <p className="mt-1.5 text-[15px] leading-[1.65] text-mist-muted">{step.text}</p>
+                  </div>
                 </li>
               ))}
-            </ul>
+            </ol>
           </div>
-          <div>
-            <h2 className="text-xl">Questions</h2>
-            <div className="mt-5 divide-y divide-hairline border-y border-hairline">
+        </Section>
+
+        <Section className="bg-[#0f0b04]">
+          <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-6">
+            <div>
+              <Heading label="Impact" title="Know the reach of an edit.">
+                In this example, two route files import the catalog. The app and a test sit
+                further along the chain. Choose another file and watch the list change.
+              </Heading>
+              <p className="mt-8 max-w-md border-l border-highlight/40 pl-3 text-[14px] text-mist-muted">
+                Imports tell you where to look. They can&apos;t tell you that something will fail.
+              </p>
+            </div>
+            <ImpactDemo />
+          </div>
+        </Section>
+
+        <Section>
+          <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-24">
+            <div className="min-w-0 max-lg:order-2">
+              <AnswerExample />
+            </div>
+            <div>
+              <Heading label="Cited answers" title="Ask, then check the source.">
+                Each number in an answer opens the lines behind that sentence. When the indexed code
+                doesn&apos;t settle a question, Gitlas says so.
+              </Heading>
+              <p className="mt-6 flex items-center gap-2 text-[14px] font-semibold text-highlight">
+                <MessageSquareText className="size-4" aria-hidden="true" />
+                Try the numbers in the example
+              </p>
+            </div>
+          </div>
+        </Section>
+
+        <Section className="bg-[#090806]">
+          <Heading label="Good moments for it" title="When the code is new to you." />
+          <ul className="mt-10 grid gap-4 md:grid-cols-3">
+            {USES.map((use) => (
+              <li key={use.title} className="rounded-[18px] border border-hairline-strong bg-slate p-6">
+                <div className="dot-grid grid h-[104px] place-items-center [background-size:7px_7px]">
+                  <PixelIcon name={use.icon} className="h-[72px]" />
+                </div>
+                <h3 className="mt-6 text-[18px] font-medium">{use.title}</h3>
+                <p className="mt-2 text-[15px] leading-[1.65] text-mist-muted">{use.text}</p>
+              </li>
+            ))}
+          </ul>
+        </Section>
+
+        <Section className="bg-[#0a0804]">
+          <div className="grid items-center gap-12 lg:grid-cols-[0.8fr_1fr] lg:gap-32">
+            <div className="relative grid h-72 place-items-center overflow-hidden rounded-[20px] border border-hairline-strong">
+              <TerrainArt seed={31} />
+              <PixelIcon name="map" className="relative w-36" />
+            </div>
+            <div>
+              <Heading label="What it reads" title="Public source. Nothing runs.">
+                Gitlas reads the files and never installs or starts the project. Binaries and secrets
+                files are skipped, and values that look like secrets are redacted before indexing.
+              </Heading>
+              <p className="mt-6 flex max-w-[34rem] gap-3 text-[15px] text-mist-muted">
+                <NotebookPen className="mt-1 size-4 shrink-0 text-highlight" aria-hidden="true" />
+                Your repositories, conversations and notes stay private to your account. Wikis
+                describe public code, so anyone with the link can read them.
+              </p>
+            </div>
+          </div>
+        </Section>
+
+        <Section id="wikis">
+          <Heading label="Public wikis" title="Start from a finished chapter.">
+            Gitlas can write a wiki for a repository it has indexed: linked pages with diagrams and
+            line references. Reading one needs no account.
+          </Heading>
+          <div className="mt-8">
+            <WikiFinder />
+            <RecentWikis />
+          </div>
+        </Section>
+
+        <Section id="questions">
+          <div className="grid gap-10 lg:grid-cols-[0.75fr_1fr]">
+            <Heading label="Questions" title="Good to know first." />
+            <div className="divide-y divide-hairline-strong border-y border-hairline-strong">
               {FAQ.map((item) => (
-                <details key={item.question} className="group py-3">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[15px] [&::-webkit-details-marker]:hidden">
+                <details key={item.question} className="group py-4">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[14px] font-semibold [&::-webkit-details-marker]:hidden">
                     {item.question}
-                    <span className="text-mist-faint transition-transform group-open:rotate-45" aria-hidden="true">
-                      +
-                    </span>
+                    <ChevronDown
+                      className="size-4 shrink-0 text-highlight transition-transform group-open:rotate-180"
+                      aria-hidden="true"
+                    />
                   </summary>
-                  <p className="mt-2 text-[15px] text-mist-muted">{item.answer}</p>
+                  <p className="mt-3 max-w-prose text-[15px] text-mist-muted">{item.answer}</p>
                 </details>
               ))}
             </div>
           </div>
+        </Section>
+
+        <section className="relative overflow-hidden border-t border-hairline px-6 py-32 text-center">
+          <TerrainArt seed={18} />
+          <div
+            className="absolute inset-0 bg-[radial-gradient(45rem_22rem_at_50%_50%,rgb(8_7_6/0.92),rgb(8_7_6/0.35))]"
+            aria-hidden="true"
+          />
+          <div className="relative mx-auto flex max-w-[36rem] flex-col items-center">
+            <h2 className="display">Which repository will you chart?</h2>
+            <p className="mt-5 text-[17px] text-mist-muted">
+              Paste its link, let Gitlas index it, and start with the map.
+            </p>
+            <ButtonLink
+              to={user ? '/repos/new' : '/sign-up'}
+              variant="primary"
+              className="mt-7 h-[45px] px-[18px]"
+            >
+              Index a repository
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </ButtonLink>
+          </div>
         </section>
       </main>
-
-      <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 border-t border-hairline px-6 py-8">
-        <p className="text-[13px] text-mist-faint">
-          Public repositories only. Gitlas reads code; it never runs it.
-        </p>
-        <SystemStatus />
-      </footer>
+      <Footer />
     </div>
   )
 }

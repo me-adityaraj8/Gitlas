@@ -135,6 +135,21 @@ def test_errors_become_messages_users_can_act_on(status, message):
         llm.complete("s", [{"role": "user", "content": "q"}])
 
 
+@pytest.mark.parametrize(
+    ("written", "expected"),
+    [
+        ("It reads the log【S3†L1-L5】.", "It reads the log[S3]."),
+        ("Both【S1】 and 【S2†L1-L9, S4†L3】", "Both[S1] and [S2][S4]"),
+        ("hooks/band\u2011import.js [S1]", "hooks/band-import.js [S1]"),
+        ("Other text【note】stays", "Other text【note】stays"),
+    ],
+)
+def test_gpt_oss_citations_and_hyphens_become_plain(written, expected):
+    result = make_llm(httpx.Response(200, json=reply(written))).complete("s", [])
+
+    assert result.text == expected
+
+
 def test_an_empty_answer_is_an_error():
     llm = make_llm(httpx.Response(200, json=reply(text="", finish_reason="content_filter")))
     with pytest.raises(LLMError, match="declined"):

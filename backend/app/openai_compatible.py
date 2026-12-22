@@ -48,6 +48,20 @@ def retry_delay(response: httpx.Response, attempt: int) -> float:
     return 2.0 * 2**attempt
 
 
+_WIDE_CITATION = re.compile(r"【([^】]*S\d[^】]*)】")
+
+
+# Groq ka gpt-oss model apni aadat se 【S3†L1-L5】 likhta hai, jabki poora app [S3] dhoondhta hai.
+# Yahin seedha kar dete hain, warna answers, guides aur wiki ke citations click nahi hote.
+def plain_text(text: str) -> str:
+    """Undo gpt-oss's own habits: 【S3†L1-L5】 becomes [S3], and its non-breaking hyphens
+    become normal ones, so file names in answers match the real ones."""
+    text = text.replace("\u2011", "-")
+    return _WIDE_CITATION.sub(
+        lambda match: "".join(f"[{id}]" for id in re.findall(r"\bS\d+", match.group(1))), text
+    )
+
+
 class OpenAICompatibleLLM:
     # Gemini/Groq client ki saari settings save karta hai: URL, key, model, limits. `sleep` tests ke
     # liye hai, taaki retry ke waqt sach mein wait na karna pade.
@@ -98,7 +112,7 @@ class OpenAICompatibleLLM:
             logger.warning("%s sent an unexpected response: %.300s", self.label, data)
             raise LLMError(f"{self.label} sent a response Gitlas couldn't read.") from None
 
-        text = (choice.get("message") or {}).get("content") or ""
+        text = plain_text((choice.get("message") or {}).get("content") or "")
         finish_reason = choice.get("finish_reason")
         if not text.strip():
             if finish_reason in ("content_filter", "safety"):

@@ -46,13 +46,13 @@ function Answer({
       </Markdown>
       {files.length > 0 && (
         <div className="mt-5 flex flex-wrap items-center gap-2">
-          <span className="text-[13px] text-mist-faint">Cited files</span>
+          <span className="text-[13px] text-ink-faint">Cited files</span>
           {files.map(({ path, citation }) => (
             <button
               key={path}
               type="button"
               onClick={() => select(citation)}
-              className="rounded border border-hairline px-2 py-0.5 font-mono text-[12px] text-mist-muted transition-colors hover:border-hairline-strong hover:text-mist"
+              className="rounded border border-line px-2 py-0.5 font-mono text-[12px] text-ink-muted transition-colors hover:border-line-strong hover:text-ink"
             >
               {path}
             </button>
@@ -69,7 +69,7 @@ function Answer({
         />
       </div>
       {message.retrieval?.notice && (
-        <p className="mt-2 text-[13px] text-mist-faint">{message.retrieval.notice}</p>
+        <p className="mt-2 text-[13px] text-ink-faint">{message.retrieval.notice}</p>
       )}
     </div>
   )
@@ -83,7 +83,7 @@ function SourcesRead({ answer, onSelect }: { answer?: Message; onSelect: (select
   if (!answer || sources.length === 0) {
     return (
       <div className="grid h-full place-items-center p-8 text-center">
-        <p className="max-w-xs text-sm text-mist-faint">
+        <p className="max-w-xs text-sm text-ink-faint">
           References in answers open here, next to the conversation, with the cited lines
           highlighted.
         </p>
@@ -93,7 +93,7 @@ function SourcesRead({ answer, onSelect }: { answer?: Message; onSelect: (select
   return (
     <div className="h-full overflow-y-auto p-5">
       <h2 className="text-[15px]">Code read for the latest answer</h2>
-      <p className="mt-1 text-[13px] text-mist-faint">
+      <p className="mt-1 text-[13px] text-ink-faint">
         {sources.length} pieces found by {answer.retrieval?.mode} search, best match first.
       </p>
       <ul className="mt-4 space-y-0.5">
@@ -102,12 +102,12 @@ function SourcesRead({ answer, onSelect }: { answer?: Message; onSelect: (select
             <button
               type="button"
               onClick={() => onSelect({ messageId: answer.id, citation: source })}
-              className="flex w-full items-start gap-3 rounded-md px-2.5 py-2 text-left transition-colors hover:bg-slate"
+              className="flex w-full items-start gap-3 rounded-md px-2.5 py-2 text-left transition-colors hover:bg-panel"
             >
               <span className="cite-chip mt-0.5 shrink-0">{citationNumber(source.id)}</span>
               <span className="min-w-0">
                 <PathLabel path={source.path} className="text-[13px]" />
-                <span className="block text-[12px] text-mist-faint">
+                <span className="block text-[12px] text-ink-faint">
                   {lineRange(source.start_line, source.end_line)}
                   {source.symbol ? ` in ${source.symbol}` : ''}
                 </span>
@@ -148,9 +148,9 @@ function Composer({
         event.preventDefault()
         onSubmit()
       }}
-      className="sticky bottom-0 border-t border-hairline bg-graphite px-5 pt-3 pb-2"
+      className="sticky bottom-0 border-t border-line bg-canvas px-5 pt-3 pb-2"
     >
-      <div className="mx-auto flex max-w-3xl items-end gap-2 rounded-lg border border-hairline-strong bg-slate px-3 py-2 focus-within:border-mist-faint">
+      <div className="mx-auto flex max-w-3xl items-end gap-2 rounded-lg border border-line-strong bg-panel px-3 py-2 focus-within:border-ink-faint">
         <textarea
           rows={1}
           value={value}
@@ -159,7 +159,7 @@ function Composer({
           maxLength={2000}
           placeholder="Ask how something works, where it happens, or why"
           aria-label="Your question"
-          className="field-sizing-content max-h-40 min-h-7 flex-1 resize-none bg-transparent py-1 text-[15px] text-mist placeholder:text-mist-faint focus-visible:outline-none"
+          className="field-sizing-content max-h-40 min-h-7 flex-1 resize-none bg-transparent py-1 text-[15px] text-ink placeholder:text-ink-faint focus-visible:outline-none"
         />
         <Button
           type="submit"
@@ -172,7 +172,7 @@ function Composer({
           <span className="sr-only">Ask</span>
         </Button>
       </div>
-      <p className="mx-auto mt-1.5 max-w-3xl text-[12px] text-mist-faint">
+      <p className="mx-auto mt-1.5 max-w-3xl text-[12px] text-ink-faint">
         Enter to ask, Shift+Enter for a new line.
       </p>
     </form>
@@ -240,11 +240,11 @@ function AssistantReady({ repo }: { repo: RepositoryDetail }) {
   return (
     <div className="lg:grid lg:h-[calc(100dvh-3rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)]">
       <section className="flex min-h-[calc(100dvh-3rem)] flex-col lg:h-full lg:min-h-0">
-        <header className="flex items-center justify-between gap-3 border-b border-hairline px-5 py-2.5">
+        <header className="flex items-center justify-between gap-3 border-b border-line px-5 py-2.5">
           <h1 className="truncate text-[15px]">{conversation.data?.title ?? 'New conversation'}</h1>
           <div className="flex shrink-0 items-center gap-3">
             {usage.data && (
-              <span className="text-[13px] text-mist-faint">
+              <span className="text-[13px] text-ink-faint">
                 {usage.data.questions_left} of {usage.data.questions_per_day} questions left today
               </span>
             )}
@@ -267,7 +267,7 @@ function AssistantReady({ repo }: { repo: RepositoryDetail }) {
             {messages.length === 0 && !pending && !conversation.isLoading && (
               <div className="py-6">
                 <h2 className="text-xl">Ask about {repo.full_name}</h2>
-                <p className="mt-2 max-w-2xl text-[15px] text-mist-muted">
+                <p className="mt-2 max-w-2xl text-[15px] text-ink-muted">
                   Answers are written from the indexed code. Numbered references open the lines
                   behind each claim, and the answer says when the code doesn&apos;t settle the
                   question.
@@ -287,7 +287,7 @@ function AssistantReady({ repo }: { repo: RepositoryDetail }) {
                             type="button"
                             onClick={() => submit(question)}
                             disabled={ask.isPending || outOfQuestions}
-                            className="w-full rounded-lg border border-hairline px-4 py-2.5 text-left text-[15px] text-mist-muted transition-colors hover:border-hairline-strong hover:bg-slate hover:text-mist disabled:opacity-50"
+                            className="w-full rounded-lg border border-line px-4 py-2.5 text-left text-[15px] text-ink-muted transition-colors hover:border-line-strong hover:bg-panel hover:text-ink disabled:opacity-50"
                           >
                             {question}
                           </button>
@@ -304,7 +304,7 @@ function AssistantReady({ repo }: { repo: RepositoryDetail }) {
                 <h2
                   key={message.id}
                   className={`text-[17px] leading-snug font-semibold ${
-                    index > 0 ? 'mt-10 border-t border-hairline pt-8' : ''
+                    index > 0 ? 'mt-10 border-t border-line pt-8' : ''
                   }`}
                 >
                   {message.content}
@@ -315,12 +315,12 @@ function AssistantReady({ repo }: { repo: RepositoryDetail }) {
             )}
 
             {pending && (
-              <div className={messages.length > 0 ? 'mt-10 border-t border-hairline pt-8' : ''}>
+              <div className={messages.length > 0 ? 'mt-10 border-t border-line pt-8' : ''}>
                 <h2 className="text-[17px] leading-snug font-semibold">{pending}</h2>
-                <p className="mt-4 flex items-center gap-2 text-sm text-mist-muted" role="status">
+                <p className="mt-4 flex items-center gap-2 text-sm text-ink-muted" role="status">
                   <Spinner />
                   Finding the relevant code and writing an answer
-                  <span className="tabular-nums text-mist-faint">{elapsed} s</span>
+                  <span className="tabular-nums text-ink-faint">{elapsed} s</span>
                 </p>
               </div>
             )}
@@ -330,7 +330,7 @@ function AssistantReady({ repo }: { repo: RepositoryDetail }) {
         </div>
 
         {outOfQuestions && (
-          <p className="border-t border-hairline px-5 py-2 text-center text-[13px] text-mist-muted">
+          <p className="border-t border-line px-5 py-2 text-center text-[13px] text-ink-muted">
             You&apos;ve used today&apos;s questions. The limit resets at midnight UTC.
           </p>
         )}
@@ -346,7 +346,7 @@ function AssistantReady({ repo }: { repo: RepositoryDetail }) {
         aria-label="Source code"
         className={`${
           visible ? 'fixed inset-x-0 bottom-0 z-40 flex h-[75dvh]' : 'hidden'
-        } min-h-0 flex-col border-t border-hairline-strong bg-graphite lg:static lg:z-auto lg:flex lg:h-auto lg:border-t-0 lg:border-l lg:border-hairline`}
+        } min-h-0 flex-col border-t border-line-strong bg-canvas lg:static lg:z-auto lg:flex lg:h-auto lg:border-t-0 lg:border-l lg:border-line`}
       >
         {visible ? (
           <SourcePanel repo={repo} citation={visible.citation} onClose={() => setSelected(null)} />

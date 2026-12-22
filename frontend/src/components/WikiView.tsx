@@ -116,7 +116,7 @@ const PageBody = memo(function PageBody({
 function PageMark({ status }: { status: WikiPage['status'] }) {
   if (status === 'pending') {
     return (
-      <span className="mt-1 shrink-0 text-mist-faint">
+      <span className="mt-1 shrink-0 text-ink-faint">
         <Spinner className="size-3" />
         <span className="sr-only">(being written)</span>
       </span>
@@ -146,15 +146,15 @@ function PageList({ wiki, current, base }: { wiki: Wiki; current: WikiPage; base
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className="flex w-full items-center gap-2 rounded-md border border-hairline bg-slate px-3 py-2 text-left text-sm @3xl:hidden"
+        className="flex w-full items-center gap-2 rounded-md border border-line bg-panel px-3 py-2 text-left text-sm @3xl:hidden"
       >
-        <ListTree className="size-4 shrink-0 text-mist-faint" aria-hidden="true" />
+        <ListTree className="size-4 shrink-0 text-ink-faint" aria-hidden="true" />
         <span className="min-w-0 flex-1 truncate">
-          <span className="mr-2 font-mono text-[12px] text-mist-faint">{current.number}</span>
+          <span className="mr-2 font-mono text-[12px] text-ink-faint">{current.number}</span>
           {current.title}
         </span>
         <ChevronDown
-          className={`size-4 shrink-0 text-mist-faint transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`size-4 shrink-0 text-ink-faint transition-transform ${open ? 'rotate-180' : ''}`}
           aria-hidden="true"
         />
       </button>
@@ -171,11 +171,11 @@ function PageList({ wiki, current, base }: { wiki: Wiki; current: WikiPage; base
                   page.depth > 0 ? 'pl-5' : 'pl-2'
                 } ${
                   active
-                    ? 'bg-slate-raised text-mist'
-                    : 'text-mist-muted hover:bg-slate hover:text-mist'
+                    ? 'bg-raised text-ink'
+                    : 'text-ink-muted hover:bg-panel hover:text-ink'
                 } ${page.depth === 0 && page !== wiki.pages[0] ? 'mt-2' : ''}`}
               >
-                <span className="w-7 shrink-0 font-mono text-[12px] leading-[1.6] text-mist-faint tabular-nums">
+                <span className="w-7 shrink-0 font-mono text-[12px] leading-[1.6] text-ink-faint tabular-nums">
                   {page.number}
                 </span>
                 <span className={`min-w-0 flex-1 ${page.depth === 0 ? 'font-medium' : ''}`}>
@@ -201,12 +201,12 @@ function OnThisPage({ headings }: { headings: Heading[] }) {
       className="hidden @6xl:sticky @6xl:top-16 @6xl:block @6xl:max-h-[calc(100dvh-5rem)] @6xl:self-start @6xl:overflow-y-auto"
     >
       <p className="mb-2 text-[13px] font-medium">On this page</p>
-      <ul className="border-l border-hairline text-[13px]">
+      <ul className="border-l border-line text-[13px]">
         {headings.map((heading) => (
           <li key={heading.id}>
             <Link
               to={`#${heading.id}`}
-              className={`-ml-px block border-l border-transparent py-1 leading-snug text-mist-muted transition-colors hover:border-mist-faint hover:text-mist ${
+              className={`-ml-px block border-l border-transparent py-1 leading-snug text-ink-muted transition-colors hover:border-ink-faint hover:text-ink ${
                 heading.level === 3 ? 'pl-6' : 'pl-3'
               }`}
             >
@@ -230,15 +230,15 @@ function PageNeighbours({
   base: string
 }) {
   const box =
-    'block rounded-lg border border-hairline px-4 py-3 transition-colors hover:border-hairline-strong hover:bg-slate'
+    'block rounded-lg border border-line px-4 py-3 transition-colors hover:border-line-strong hover:bg-panel'
   return (
     <nav
       aria-label="Previous and next page"
-      className="mt-12 grid gap-3 border-t border-hairline pt-6 @lg:grid-cols-2"
+      className="mt-12 grid gap-3 border-t border-line pt-6 @lg:grid-cols-2"
     >
       {previous ? (
         <Link to={`${base}/${previous.slug}`} className={box}>
-          <span className="flex items-center gap-1 text-[12px] text-mist-faint">
+          <span className="flex items-center gap-1 text-[12px] text-ink-faint">
             <ChevronLeft className="size-3.5" aria-hidden="true" />
             Previous
           </span>
@@ -249,7 +249,7 @@ function PageNeighbours({
       )}
       {next && (
         <Link to={`${base}/${next.slug}`} className={`${box} @lg:text-right`}>
-          <span className="flex items-center gap-1 text-[12px] text-mist-faint @lg:justify-end">
+          <span className="flex items-center gap-1 text-[12px] text-ink-faint @lg:justify-end">
             Next
             <ChevronRight className="size-3.5" aria-hidden="true" />
           </span>
@@ -316,27 +316,27 @@ export function WikiView({
         <article ref={articleRef} className="min-w-0 max-w-[46rem]">
           <header>
             <h1 className="text-[1.75rem] leading-tight text-balance">{page.title}</h1>
-            {page.summary && <p className="mt-2 text-mist-muted">{page.summary}</p>}
+            {page.summary && <p className="mt-2 text-ink-muted">{page.summary}</p>}
           </header>
 
           {page.files.length > 0 && (
-            <details className="group mt-5 rounded-lg border border-hairline bg-slate/50">
-              <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-sm text-mist-muted transition-colors hover:text-mist [&::-webkit-details-marker]:hidden">
+            <details className="group mt-5 rounded-lg border border-line bg-panel/50">
+              <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-sm text-ink-muted transition-colors hover:text-ink [&::-webkit-details-marker]:hidden">
                 <FileCode2 className="size-4 shrink-0" aria-hidden="true" />
                 Relevant source files
-                <span className="text-mist-faint tabular-nums">{page.files.length}</span>
+                <span className="text-ink-faint tabular-nums">{page.files.length}</span>
                 <ChevronRight
-                  className="ml-auto size-4 text-mist-faint transition-transform group-open:rotate-90"
+                  className="ml-auto size-4 text-ink-faint transition-transform group-open:rotate-90"
                   aria-hidden="true"
                 />
               </summary>
-              <ul className="space-y-1.5 border-t border-hairline px-4 py-3 text-[13px]">
+              <ul className="space-y-1.5 border-t border-line px-4 py-3 text-[13px]">
                 {page.files.map((path) => (
                   <li key={path}>
                     <SourceLink
                       sources={sources}
                       path={path}
-                      className="text-mist-muted transition-colors hover:text-mist"
+                      className="text-ink-muted transition-colors hover:text-ink"
                     >
                       <PathLabel path={path} />
                     </SourceLink>
@@ -358,7 +358,7 @@ export function WikiView({
             )}
             {page.status === 'pending' && (
               <Notice>
-                <span className="inline-flex items-center gap-2 text-mist">
+                <span className="inline-flex items-center gap-2 text-ink">
                   <Spinner /> This page is being written.
                 </span>
                 <p className="mt-1">It appears here as soon as it&apos;s done.</p>

@@ -10,7 +10,7 @@ import { CodeView } from './CodeView'
 import { ErrorNotice, PageLoader, PathLabel } from './ui'
 
 const iconLink =
-  'grid size-8 place-items-center rounded-md text-mist-faint transition-colors hover:bg-slate-raised hover:text-mist'
+  'grid size-8 place-items-center rounded-md text-ink-faint transition-colors hover:bg-raised hover:text-ink'
 
 // Citation wali file ka code dikhata hai, cite ki gayi lines highlight karke wahan tak scroll ke
 // saath. Upar se file explorer ya GitHub pe usi lines pe ja sakte ho.
@@ -28,10 +28,10 @@ export function SourcePanel({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex items-start justify-between gap-3 border-b border-hairline px-4 py-2.5">
+      <div className="flex items-start justify-between gap-3 border-b border-line px-4 py-2.5">
         <div className="min-w-0 pt-1">
           <PathLabel path={citation.path} className="text-[13px]" />
-          <div className="mt-0.5 text-[12px] text-mist-faint">
+          <div className="mt-0.5 text-[12px] text-ink-faint">
             {lineRange(citation.start_line, citation.end_line)}
             {citation.symbol ? ` in ${citation.symbol}` : ''}
           </div>

@@ -70,7 +70,7 @@ function ArchitectureReady({ repo }: { repo: RepositoryDetail }) {
                 label: (
                   <span className="inline-flex items-center gap-1.5 font-mono">
                     {link.source}
-                    <ArrowRight className="size-3 text-mist-faint" aria-label="imports from" />
+                    <ArrowRight className="size-3 text-ink-faint" aria-label="imports from" />
                     {link.target}
                   </span>
                 ),
@@ -102,9 +102,9 @@ function ArchitectureReady({ repo }: { repo: RepositoryDetail }) {
               {data.packages.map((pkg) => (
                 <li
                   key={pkg.name}
-                  className="rounded border border-hairline px-2 py-0.5 font-mono text-[12px] text-mist-muted"
+                  className="rounded border border-line px-2 py-0.5 font-mono text-[12px] text-ink-muted"
                 >
-                  {pkg.name} <span className="text-mist-faint">{pkg.files}</span>
+                  {pkg.name} <span className="text-ink-faint">{pkg.files}</span>
                 </li>
               ))}
             </ul>

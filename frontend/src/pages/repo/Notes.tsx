@@ -45,9 +45,9 @@ export function Notes() {
         maxLength={MAX_LENGTH}
         aria-label={`Notes about ${repo.full_name}`}
         placeholder="What you've learned so far, questions to come back to, files worth rereading."
-        className="mt-6 min-h-[60vh] w-full resize-y rounded-lg border border-hairline-strong bg-slate/50 p-4 font-mono text-[14px] leading-relaxed text-mist placeholder:text-mist-faint focus:border-mist-faint focus:outline-none"
+        className="mt-6 min-h-[60vh] w-full resize-y rounded-lg border border-line-strong bg-panel/50 p-4 font-mono text-[14px] leading-relaxed text-ink placeholder:text-ink-faint focus:border-ink-faint focus:outline-none"
       />
-      <div className="mt-2 flex justify-between text-[12px] text-mist-faint">
+      <div className="mt-2 flex justify-between text-[12px] text-ink-faint">
         <span role="status">{dirty ? 'Unsaved changes' : save.isSuccess ? 'Saved' : ''}</span>
         <span className="tabular-nums">
           {text.length.toLocaleString()} of {MAX_LENGTH.toLocaleString()} characters

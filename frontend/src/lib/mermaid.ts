@@ -9,51 +9,60 @@
  */
 import type { Mermaid } from 'mermaid'
 
-/** Diagram source -> its SVG markup, for diagrams already drawn. */
+import type { Theme } from './theme'
+
+/** "theme:source" -> its SVG markup, for diagrams already drawn. */
 export const drawnDiagrams = new Map<string, string>()
 
 let library: Promise<Mermaid> | null = null
 let counter = 0
 
-// Mermaid library ko sirf zarurat pe ek hi baar download karta hai aur app ke rangon aur sabse
-// strict security ke saath set karta hai. Library badi hai, isliye main bundle mein nahi rakhi.
+// Mermaid mixes its own shades from these, so it needs plain hex values rather than CSS variables.
+// They match the tokens in index.css.
+const COLORS: Record<Theme, Record<string, string>> = {
+  light: { canvas: '#fafcfb', box: '#ecf2f1', line: '#bfcdca', ink: '#0a2027', muted: '#435a5c' },
+  dark: { canvas: '#131a23', box: '#1f2732', line: '#384655', ink: '#f3f6f9', muted: '#adb8c5' },
+}
+
+// Mermaid library ko sirf zarurat pe ek hi baar download karta hai. Library badi hai, isliye main
+// bundle mein nahi rakhi. Font load hone ka bhi wait karta hai, kyunki labels usi se naape jaate hain.
 export function loadMermaid(): Promise<Mermaid> {
   library ??= import('mermaid').then(async ({ default: mermaid }) => {
-    mermaid.initialize({
-      startOnLoad: false,
-      securityLevel: 'stricter',
-      theme: 'base',
-      darkMode: true,
-      fontFamily: "-apple-system, system-ui, 'Segoe UI', Roboto, sans-serif",
-      // The app's own colors (see @theme in index.css).
-      themeVariables: {
-        background: '#100f0c',
-        primaryColor: '#1b1913',
-        primaryTextColor: '#f7f6f3',
-        primaryBorderColor: '#3d3625',
-        secondaryColor: '#100f0c',
-        tertiaryColor: '#100f0c',
-        lineColor: '#b8b5ab',
-        textColor: '#f7f6f3',
-        noteBkgColor: '#26231a',
-        noteTextColor: '#f7f6f3',
-        fontSize: '14px',
-      },
-    })
-    // Labels are measured with the page font, so wait until it has loaded.
     await document.fonts?.ready
     return mermaid
   })
   return library
 }
 
-// Diagram ke text ko check karke SVG banata hai aur cache mein rakhta hai, taaki page pe wapas aane
-// pe diagram turant dikhe. Text galat ho toh reject karta hai, phir UI code dikha deta hai.
+// Diagram ke text ko check karke chune hue theme ke rangon mein SVG banata hai aur cache mein rakhta
+// hai, taaki page pe wapas aane pe turant dikhe. Text galat ho toh reject karta hai, phir UI code
+// dikha deta hai.
 /** Draw a diagram to SVG markup. Rejects when the text isn't a valid diagram. */
-export async function drawDiagram(code: string): Promise<string> {
+export async function drawDiagram(code: string, theme: Theme): Promise<string> {
   const mermaid = await loadMermaid()
+  const color = COLORS[theme]
+  mermaid.initialize({
+    startOnLoad: false,
+    securityLevel: 'stricter',
+    theme: 'base',
+    darkMode: theme === 'dark',
+    fontFamily: "'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif",
+    themeVariables: {
+      background: color.canvas,
+      primaryColor: color.box,
+      primaryTextColor: color.ink,
+      primaryBorderColor: color.line,
+      secondaryColor: color.canvas,
+      tertiaryColor: color.canvas,
+      lineColor: color.muted,
+      textColor: color.ink,
+      noteBkgColor: color.box,
+      noteTextColor: color.ink,
+      fontSize: '14px',
+    },
+  })
   await mermaid.parse(code)
   const { svg } = await mermaid.render(`diagram-${++counter}`, code)
-  drawnDiagrams.set(code, svg)
+  drawnDiagrams.set(`${theme}:${code}`, svg)
   return svg
 }

@@ -57,14 +57,14 @@ export function AddRepositoryForm({
           Add and index
         </Button>
       </div>
-      <p className="text-[13px] text-mist-faint">
+      <p className="text-[13px] text-ink-faint">
         A link or owner/name works. Try{' '}
         {EXAMPLES.map((example, index) => (
           <span key={example}>
             <button
               type="button"
               onClick={() => setUrl(example)}
-              className="font-mono text-mist-muted underline decoration-hairline-strong underline-offset-2 hover:text-mist"
+              className="font-mono text-ink-muted underline decoration-line-strong underline-offset-2 hover:text-ink"
             >
               {example}
             </button>

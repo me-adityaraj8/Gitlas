@@ -1,110 +1,188 @@
+@import '@fontsource-variable/instrument-sans/standard.css';
+@import '@fontsource-variable/geist-mono';
 @import 'tailwindcss';
 
 /*
-  Design tokens: warm near-black surfaces and one gold accent. Gold marks what to
-  act on or look at: primary buttons, the chosen file, cited and matched lines.
+  Design tokens, taken from nautical charts: cool paper, deep blue-green ink, and
+  the magenta that charts use for routes and warnings. Magenta is the only accent
+  and always means "look here": the chosen file, its links, cited and matched lines.
+
+  These are the light values. Any element with data-theme="dark" (the whole page, or
+  one section of it) switches everything inside to the dark ones below.
 */
 @theme {
-  --font-sans: -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-graphite: #080706;
-  --color-slate: #100f0c;
-  --color-slate-raised: #1b1913;
-  --color-hairline: #26231a;
-  --color-hairline-strong: #3d3625;
-  --color-mist: #f7f6f3;
-  --color-mist-muted: #b8b5ab;
-  --color-mist-faint: #8d887b;
+  --color-canvas: #fafcfb;
+  --color-panel: #ffffff;
+  --color-raised: #ecf2f1;
+  --color-line: #dde6e4;
+  --color-line-strong: #bfcdca;
+  --color-ink: #0a2027;
+  --color-ink-muted: #435a5c;
+  --color-ink-faint: #61777a;
 
-  --color-highlight: #f0c764;
-  --color-highlight-soft: #ffdb81;
-  --color-highlight-ink: #201903;
-  --color-ready: #7fcba0;
-  --color-working: #93b8ea;
-  --color-failed: #f08a7e;
+  --color-accent: #c21a70;
+  --color-accent-strong: #9d1058;
+  --color-accent-ink: #ffffff;
+  --color-water: #1c6fa8;
+  --color-ready: #0c7a55;
+  --color-working: #1c6fa8;
+  --color-warning: #8a5a00;
+  --color-failed: #bd3327;
+  --color-contour: #b9cfcb;
+  --color-frame: #0a2027;
+
+  --color-role-routes: #7a4fd0;
+  --color-role-components: #d2691e;
+  --color-role-library: #168a86;
+  --color-role-config: #8a7a12;
+  --color-role-tests: #2f7fd1;
+  --color-role-examples: #8b9b9d;
+
+  --code-text: #17323a;
+  --code-comment: #647a7c;
+  --code-keyword: #7a3fc4;
+  --code-string: #17754a;
+  --code-function: #1b62b5;
+  --code-type: #0d7377;
+  --code-number: #b04a12;
+  --code-punctuation: #5b7073;
+  --code-tag: #a83a4c;
+  --code-property: #2d6390;
+}
+
+@layer theme {
+  [data-theme='dark'] {
+    color-scheme: dark;
+
+    --color-canvas: #090c11;
+    --color-panel: #131a23;
+    --color-raised: #1f2732;
+    --color-line: #212a36;
+    --color-line-strong: #384655;
+    --color-ink: #f3f6f9;
+    --color-ink-muted: #adb8c5;
+    --color-ink-faint: #8491a0;
+
+    --color-accent: #ff5ca8;
+    --color-accent-strong: #ff8cc2;
+    --color-accent-ink: #26030f;
+    --color-water: #5fb4ff;
+    --color-ready: #4fd6a0;
+    --color-working: #5fb4ff;
+    --color-warning: #f5c451;
+    --color-failed: #ff8078;
+    --color-contour: #243140;
+
+    --color-role-routes: #b096ff;
+    --color-role-components: #ff9f59;
+    --color-role-library: #3fd0c4;
+    --color-role-config: #e6cc4f;
+    --color-role-tests: #6fb1ff;
+    --color-role-examples: #8491a0;
+
+    --code-text: #dfe5ec;
+    --code-comment: #7f8c9b;
+    --code-keyword: #c3a6ff;
+    --code-string: #8fdba6;
+    --code-function: #7dbcff;
+    --code-type: #6bd9d0;
+    --code-number: #ffac7d;
+    --code-punctuation: #93a0ae;
+    --code-tag: #ff9db0;
+    --code-property: #a8d0f5;
+
+    --color-frame: #56657a;
+  }
 }
 
 @layer base {
   html {
-    color-scheme: dark;
-    background: var(--color-graphite);
+    color-scheme: light;
+    background: var(--color-canvas);
   }
 
   body {
-    @apply min-h-dvh bg-graphite font-sans text-[15px] leading-[1.55] text-mist antialiased;
+    @apply min-h-dvh bg-canvas font-sans text-[15px] leading-[1.55] text-ink antialiased;
   }
 
   h1,
   h2,
   h3 {
-    @apply font-semibold tracking-tight text-mist;
+    @apply font-semibold tracking-tight text-ink;
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-highlight);
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
 
   ::selection {
-    background: color-mix(in srgb, var(--color-highlight) 30%, transparent);
+    background: color-mix(in srgb, var(--color-accent) 30%, transparent);
   }
 }
 
 @layer components {
-  /* A faint warm glow at the top of the sign-in pages. */
-  .page-glow {
-    background:
-      radial-gradient(60rem 22rem at 50% -8rem, rgb(240 199 100 / 0.09), transparent 70%),
-      var(--color-graphite);
-  }
-
-  /* The big, tightly set headlines of the landing page. */
+  /* Landing headlines: a little narrower than the text, so they can run large. */
   .display {
-    font-size: clamp(2.5rem, 4.15vw, 3.8125rem);
-    font-weight: 650;
-    line-height: 1.06;
-    letter-spacing: -0.059em;
+    font-size: clamp(2.5rem, 5.4vw, 4.75rem);
+    font-weight: 600;
+    font-stretch: 88%;
+    line-height: 1;
+    letter-spacing: -0.035em;
     text-wrap: balance;
   }
 
-  /* The small gold label above a landing section. */
-  .eyebrow {
-    color: var(--color-highlight);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
+  .headline {
+    font-size: clamp(1.9rem, 3.3vw, 2.9rem);
+    font-weight: 600;
+    font-stretch: 90%;
+    line-height: 1.06;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
   }
 
-  /* The dotted paper behind the dependency map. */
-  .dot-grid {
-    background-image: radial-gradient(rgb(240 199 100 / 0.17) 1px, transparent 1px);
-    background-size: 22px 22px;
+  /*
+    The neatline: the frame of alternating dark and light bars around a printed
+    chart. Four striped strips, one along each side.
+  */
+  .neatline {
+    --bar: 48px;
+    --edge: 5px;
+    border: 1px solid var(--color-frame);
+    padding: var(--edge);
+    background:
+      repeating-linear-gradient(90deg, var(--color-frame) 0 var(--bar), transparent 0 calc(var(--bar) * 2))
+        top / 100% var(--edge) no-repeat,
+      repeating-linear-gradient(90deg, transparent 0 var(--bar), var(--color-frame) 0 calc(var(--bar) * 2))
+        bottom / 100% var(--edge) no-repeat,
+      repeating-linear-gradient(var(--color-frame) 0 var(--bar), transparent 0 calc(var(--bar) * 2))
+        left / var(--edge) 100% no-repeat,
+      repeating-linear-gradient(transparent 0 var(--bar), var(--color-frame) 0 calc(var(--bar) * 2))
+        right / var(--edge) 100% no-repeat,
+      var(--color-canvas);
   }
 
-  /* The footer's oversized name, cut from horizontal contour lines. */
-  .contour-word {
-    background: repeating-linear-gradient(var(--color-mist) 0 3px, transparent 3px 7px);
-    background-clip: text;
-    color: transparent;
-    font-size: clamp(6rem, 25vw, 23rem);
-    font-weight: 700;
-    line-height: 0.95;
-    letter-spacing: -0.06em;
+  /* The faint grid behind the dependency map. */
+  .chart-grid {
+    background-image:
+      linear-gradient(color-mix(in srgb, var(--color-line) 65%, transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in srgb, var(--color-line) 65%, transparent) 1px, transparent 1px);
+    background-size: 40px 40px;
   }
 
   /* Highlighted line range in the code viewer. */
   .line-highlight {
-    background: color-mix(in srgb, var(--color-highlight) 11%, transparent);
-    box-shadow: inset 3px 0 0 var(--color-highlight);
+    background: color-mix(in srgb, var(--color-accent) 11%, transparent);
+    box-shadow: inset 3px 0 0 var(--color-accent);
   }
 
   /* Lines that matched a search: a quieter version of the highlight. */
   .line-marked {
-    background: color-mix(in srgb, var(--color-highlight) 6%, transparent);
-    box-shadow: inset 2px 0 0 color-mix(in srgb, var(--color-highlight) 55%, transparent);
+    background: color-mix(in srgb, var(--color-accent) 6%, transparent);
+    box-shadow: inset 2px 0 0 color-mix(in srgb, var(--color-accent) 55%, transparent);
   }
 
   /* A citation like [S1] inside an answer: a small numbered key into the code. */
@@ -116,9 +194,9 @@
     height: 1.2rem;
     margin: 0 0.1rem;
     padding: 0 0.3rem;
-    border: 1px solid color-mix(in srgb, var(--color-highlight) 45%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-accent) 45%, transparent);
     border-radius: 4px;
-    color: var(--color-highlight);
+    color: var(--color-accent);
     font-size: 11px;
     font-weight: 600;
     font-family: var(--font-mono);
@@ -130,13 +208,13 @@
 
   .cite-chip:hover,
   .cite-chip-active {
-    background: var(--color-highlight);
-    color: var(--color-highlight-ink);
+    background: var(--color-accent);
+    color: var(--color-accent-ink);
   }
 
   /* Answers and guides rendered from Markdown. */
   .prose-answer {
-    color: var(--color-mist);
+    color: var(--color-ink);
     line-height: 1.7;
   }
 
@@ -188,7 +266,7 @@
   }
 
   .prose-answer li::marker {
-    color: var(--color-mist-faint);
+    color: var(--color-ink-faint);
   }
 
   .prose-answer a {
@@ -204,14 +282,14 @@
   .prose-answer :not(pre) > code {
     padding: 0.1em 0.35em;
     border-radius: 4px;
-    background: var(--color-slate-raised);
+    background: var(--color-raised);
     font-size: 0.88em;
   }
 
   .prose-answer blockquote {
     padding-left: 1em;
-    border-left: 2px solid var(--color-hairline-strong);
-    color: var(--color-mist-muted);
+    border-left: 2px solid var(--color-line-strong);
+    color: var(--color-ink-muted);
   }
 
   .prose-answer table {
@@ -224,24 +302,24 @@
   .prose-answer th,
   .prose-answer td {
     padding: 0.4em 0.8em;
-    border: 1px solid var(--color-hairline);
+    border: 1px solid var(--color-line);
     text-align: left;
   }
 
   .prose-answer th {
-    background: var(--color-slate);
+    background: var(--color-panel);
     font-weight: 600;
   }
 
   .prose-answer hr {
-    border-color: var(--color-hairline);
+    border-color: var(--color-line);
   }
 
   .code-block {
     overflow: hidden;
-    border: 1px solid var(--color-hairline);
+    border: 1px solid var(--color-line);
     border-radius: 8px;
-    background: var(--color-graphite);
+    background: var(--color-canvas);
   }
 
   /* Wiki pages: the answer styles, with more room between sections for long reading. */
@@ -252,7 +330,7 @@
   .prose-wiki h2 {
     margin-top: 2.2em;
     padding-bottom: 0.4em;
-    border-bottom: 1px solid var(--color-hairline);
+    border-bottom: 1px solid var(--color-line);
     font-size: 1.3rem;
   }
 
@@ -274,9 +352,9 @@
     height: 1.3rem;
     margin: 0 0.12rem;
     padding: 0 0.4rem;
-    border: 1px solid var(--color-hairline-strong);
+    border: 1px solid var(--color-line-strong);
     border-radius: 4px;
-    color: var(--color-mist-muted);
+    color: var(--color-ink-muted);
     font-size: 11.5px;
     font-family: var(--font-mono);
     line-height: 1;
@@ -289,8 +367,8 @@
   }
 
   .prose-answer .source-chip:hover {
-    border-color: var(--color-highlight);
-    color: var(--color-highlight);
+    border-color: var(--color-accent);
+    color: var(--color-accent);
   }
 
   /* A drawn Mermaid diagram, centered and scrollable when wider than the page. */
@@ -299,9 +377,9 @@
     justify-content: center;
     overflow-x: auto;
     padding: 1.25rem;
-    border: 1px solid var(--color-hairline);
+    border: 1px solid var(--color-line);
     border-radius: 8px;
-    background: var(--color-slate);
+    background: var(--color-panel);
   }
 
   .diagram svg {
@@ -312,21 +390,9 @@
   .diagram-loading {
     align-items: center;
     min-height: 9rem;
-    color: var(--color-mist-faint);
+    color: var(--color-ink-faint);
     font-size: 13px;
   }
-}
-
-/* The landing page example: the cited lines light up once the answer is on screen. */
-@keyframes highlight-in {
-  from {
-    background-color: transparent;
-    box-shadow: inset 3px 0 0 transparent;
-  }
-}
-
-.example-reveal .line-highlight {
-  animation: highlight-in 700ms ease-out 300ms both;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -43,11 +43,11 @@ function Relations({ repoId, file }: { repoId: number; file: FileContent }) {
             onClick={() => setOpen(open === group.id ? null : group.id)}
             className={`rounded-md border px-2.5 py-1 text-[12px] transition-colors disabled:cursor-default disabled:opacity-50 ${
               open === group.id
-                ? 'border-mist-faint bg-slate-raised text-mist'
-                : 'border-hairline text-mist-muted enabled:hover:border-hairline-strong enabled:hover:text-mist'
+                ? 'border-ink-faint bg-raised text-ink'
+                : 'border-line text-ink-muted enabled:hover:border-line-strong enabled:hover:text-ink'
             }`}
           >
-            {group.label} <span className="ml-1 tabular-nums text-mist-faint">{group.items.length}</span>
+            {group.label} <span className="ml-1 tabular-nums text-ink-faint">{group.items.length}</span>
           </button>
         ))}
       </div>
@@ -55,7 +55,7 @@ function Relations({ repoId, file }: { repoId: number; file: FileContent }) {
         <ul className="mt-2 max-h-36 space-y-1 overflow-y-auto text-[13px]">
           {current.items.map((item) =>
             current.id === 'packages' ? (
-              <li key={item} className="font-mono text-mist-muted">
+              <li key={item} className="font-mono text-ink-muted">
                 {item}
               </li>
             ) : (
@@ -101,17 +101,17 @@ function FileViewer({ repo, path, lines }: { repo: RepositoryDetail; path: strin
   const question = encodeURIComponent(`What does ${data.path} do, and how is it used?`)
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="border-b border-hairline px-5 py-3">
+      <div className="border-b border-line px-5 py-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <h1 className="text-sm font-normal">
               <PathLabel path={data.path} />
             </h1>
-            <div className="mt-1 flex flex-wrap gap-x-4 text-[12px] text-mist-faint">
+            <div className="mt-1 flex flex-wrap gap-x-4 text-[12px] text-ink-faint">
               <span>{languageLabel(data.language)}</span>
               <span>{formatNumber(data.line_count)} lines</span>
               <span>{formatBytes(data.size_bytes)}</span>
-              {lines && <span className="text-highlight">Selected {lineRange(lines.start, lines.end)}</span>}
+              {lines && <span className="text-accent">Selected {lineRange(lines.start, lines.end)}</span>}
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -162,7 +162,7 @@ function StartHere({ repo, onOpen }: { repo: RepositoryDetail; onOpen: (path: st
   return (
     <div className="mx-auto max-w-lg px-6 py-16">
       <h1 className="text-lg">Pick a file to read</h1>
-      <p className="mt-1.5 text-sm text-mist-muted">
+      <p className="mt-1.5 text-sm text-ink-muted">
         Browse the tree, filter it by name, or press Cmd+K to jump to any file.
       </p>
       {suggestions.length > 0 && (
@@ -172,10 +172,10 @@ function StartHere({ repo, onOpen }: { repo: RepositoryDetail; onOpen: (path: st
               <button
                 type="button"
                 onClick={() => onOpen(item.path)}
-                className="w-full rounded-md px-3 py-2 text-left hover:bg-slate"
+                className="w-full rounded-md px-3 py-2 text-left hover:bg-panel"
               >
                 <PathLabel path={item.path} className="text-[13px]" />
-                <span className="block text-[12px] text-mist-faint">{item.reason}</span>
+                <span className="block text-[12px] text-ink-faint">{item.reason}</span>
               </button>
             </li>
           ))}
@@ -201,7 +201,7 @@ function FilesReady({ repo }: { repo: RepositoryDetail }) {
 
   return (
     <div className="md:grid md:h-[calc(100dvh-3rem)] md:grid-cols-[17rem_minmax(0,1fr)]">
-      <div className="flex min-h-0 flex-col border-b border-hairline md:border-r md:border-b-0">
+      <div className="flex min-h-0 flex-col border-b border-line md:border-r md:border-b-0">
         <div className="p-3">
           <input
             value={filter}
@@ -219,15 +219,15 @@ function FilesReady({ repo }: { repo: RepositoryDetail }) {
           ) : filter.trim() ? (
             <ul className="font-mono">
               {matches.length === 0 && (
-                <li className="px-3 py-2 text-[13px] text-mist-faint">No file names match.</li>
+                <li className="px-3 py-2 text-[13px] text-ink-faint">No file names match.</li>
               )}
               {matches.map((file) => (
                 <li key={file.path}>
                   <button
                     type="button"
                     onClick={() => open(file.path)}
-                    className={`w-full truncate rounded px-2 py-1 text-left text-[13px] hover:bg-slate-raised ${
-                      file.path === selected ? 'bg-slate-raised text-mist' : 'text-mist-muted'
+                    className={`w-full truncate rounded px-2 py-1 text-left text-[13px] hover:bg-raised ${
+                      file.path === selected ? 'bg-raised text-ink' : 'text-ink-muted'
                     }`}
                   >
                     <PathLabel path={file.path} />
@@ -239,7 +239,7 @@ function FilesReady({ repo }: { repo: RepositoryDetail }) {
             <FileTree paths={paths} selected={selected} onSelect={open} />
           )}
         </div>
-        <div className="border-t border-hairline px-4 py-2 text-[12px] text-mist-faint">
+        <div className="border-t border-line px-4 py-2 text-[12px] text-ink-faint">
           {formatNumber(paths.length)} files indexed
         </div>
       </div>

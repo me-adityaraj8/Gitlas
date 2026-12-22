@@ -46,12 +46,12 @@ export function History() {
             Conversations are saved here, so you can come back to an answer and ask follow-ups.
           </EmptyState>
         ) : (
-          <ul className="divide-y divide-hairline rounded-lg border border-hairline">
+          <ul className="divide-y divide-line rounded-lg border border-line">
             {conversations.data.map((conversation) => (
               <li key={conversation.id} className="flex items-center gap-4 px-4 py-3">
                 <Link to={`${askPath}?c=${conversation.id}`} className="min-w-0 flex-1 hover:underline">
                   <span className="block truncate text-[15px]">{conversation.title}</span>
-                  <span className="text-[13px] text-mist-faint">
+                  <span className="text-[13px] text-ink-faint">
                     {relativeTime(conversation.updated_at)}
                   </span>
                 </Link>

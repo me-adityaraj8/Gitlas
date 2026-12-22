@@ -5,18 +5,11 @@
  * change could reach. The whole graph arrives in one request, so moving between
  * files needs no more.
  */
-import {
-  ExternalLink,
-  FolderTree,
-  GitBranch,
-  MessageSquareText,
-  Minus,
-  Plus,
-  Waypoints,
-} from 'lucide-react'
+import { ExternalLink, FolderTree, GitBranch, Waypoints } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
+import { ExplainPanel } from '../../components/ExplainPanel'
 import { MapCanvas } from '../../components/MapCanvas'
 import { NotReady } from '../../components/NotReady'
 import {
@@ -36,7 +29,7 @@ import { useGraph } from '../../lib/queries'
 import { useRepo } from '../../lib/repo'
 import { fileLink, repoPath } from '../../lib/repoPages'
 import { ROLE_COLORS, buttonClass, inputClass } from '../../lib/styles'
-import type { RepositoryDetail } from '../../lib/types'
+import type { FileRole, RepositoryDetail } from '../../lib/types'
 
 type View = 'dependencies' | 'impact'
 
@@ -61,7 +54,7 @@ function FileButton({
       onClick={() => onOpen(path)}
       aria-current={active ? 'true' : undefined}
       className={`w-full truncate rounded px-2 py-1 text-left text-[13px] transition-colors ${
-        active ? 'bg-highlight/15 text-highlight' : 'text-mist-muted hover:bg-slate-raised hover:text-mist'
+        active ? 'bg-accent/10 text-accent' : 'text-ink-muted hover:bg-raised hover:text-ink'
       } ${className}`}
     >
       <PathLabel path={path} />
@@ -69,59 +62,115 @@ function FileButton({
   )
 }
 
-// Left side ka explorer: files role ke hisaab se groups mein (routes, components, libraries...),
-// har group ki ginti ke saath, aur upar naam se filter. Storm ke "Pages / Components / Libraries"
-// jaisa.
+// Explorer ki ek category row (All files, Routes, Tests...). Click karne se list aur map dono pe
+// sirf wahi files dikhti hain.
+function RoleRow({
+  label,
+  count,
+  dot,
+  active,
+  onClick,
+}: {
+  label: string
+  count: number
+  dot: string
+  active: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      disabled={count === 0}
+      onClick={onClick}
+      className={`flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-left text-[13px] transition-colors disabled:opacity-45 ${
+        active ? 'bg-raised font-medium text-ink' : 'text-ink-muted enabled:hover:text-ink'
+      }`}
+    >
+      <span className={`size-2 rounded-[3px] ${dot}`} aria-hidden="true" />
+      <span className="flex-1">{label}</span>
+      <span className="text-[12px] text-ink-faint tabular-nums">{formatNumber(count)}</span>
+    </button>
+  )
+}
+
+// Left side ka explorer: upar categories (role ke hisaab se filter), phir naam se filter aur files ki
+// list. Category chuno toh sirf wahi group dikhta hai, map pe bhi.
 function Explorer({
   graph,
   selected,
+  role,
   onOpen,
+  onRole,
 }: {
   graph: FileGraph
   selected: string | null
+  role: FileRole | null
   onOpen: (path: string) => void
+  onRole: (role: FileRole | null) => void
 }) {
   const [filter, setFilter] = useState('')
-  const paths = [...graph.files.keys()].filter((path) => matchesQuery(path, filter.trim()))
+  const files = [...graph.files.values()]
+  const matching = files.filter((file) => matchesQuery(file.path, filter.trim()))
+  const groups = ROLES.filter((item) => !role || item.id === role)
+    .map((item) => ({
+      ...item,
+      paths: matching.filter((file) => file.role === item.id).map((file) => file.path),
+    }))
+    .filter((group) => group.paths.length > 0)
 
   return (
-    <div className="flex min-h-0 flex-col border-b border-hairline md:border-r md:border-b-0">
-      <div className="p-3">
+    <div className="flex min-h-0 flex-col border-b border-line md:border-r md:border-b-0">
+      <div role="group" aria-label="Show on the map" className="p-2">
+        <RoleRow
+          label="All files"
+          count={files.length}
+          dot="bg-ink"
+          active={role === null}
+          onClick={() => onRole(null)}
+        />
+        {ROLES.map((item) => (
+          <RoleRow
+            key={item.id}
+            label={item.label}
+            count={files.filter((file) => file.role === item.id).length}
+            dot={ROLE_COLORS[item.id]}
+            active={role === item.id}
+            onClick={() => onRole(item.id)}
+          />
+        ))}
+      </div>
+      <div className="border-t border-line p-2">
         <input
           value={filter}
           onChange={(event) => setFilter(event.target.value)}
-          placeholder="Filter files by name"
-          aria-label="Filter files by name"
+          placeholder="Find a file"
+          aria-label="Find a file by name"
           className={`${inputClass} h-8 text-[13px]`}
         />
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-1.5 pb-4 max-md:max-h-72">
-        {paths.length === 0 && <p className="px-2 py-2 text-[13px] text-mist-faint">No file names match.</p>}
-        {ROLES.map((role) => {
-          const group = paths.filter((path) => graph.files.get(path)?.role === role.id)
-          if (group.length === 0) return null
-          return (
-            <section key={role.id} className="mb-3">
-              <h2 className="flex items-center gap-2 px-2 py-1 text-[12px] font-semibold">
-                <span className={`size-1.5 rounded-full ${ROLE_COLORS[role.id]}`} aria-hidden="true" />
-                <span className="flex-1">{role.label}</span>
-                <span className="font-normal text-mist-faint tabular-nums">{formatNumber(group.length)}</span>
-              </h2>
-              <ul className="font-mono">
-                {group.slice(0, PER_GROUP).map((path) => (
-                  <li key={path}>
-                    <FileButton path={path} onOpen={onOpen} active={path === selected} />
-                  </li>
-                ))}
-              </ul>
-              {group.length > PER_GROUP && (
-                <p className="px-2 pt-1 text-[12px] text-mist-faint">
-                  {formatNumber(group.length - PER_GROUP)} more; filter by name to find them.
-                </p>
-              )}
-            </section>
-          )
-        })}
+      <div className="min-h-0 flex-1 overflow-y-auto px-1.5 pb-4 max-md:max-h-56">
+        {groups.length === 0 && <p className="px-2 py-2 text-[13px] text-ink-faint">No file names match.</p>}
+        {groups.map((group) => (
+          <section key={group.id} className="mb-3">
+            <h2 className="flex px-2 py-1 text-[12px] font-medium text-ink-faint">
+              <span className="flex-1">{group.label}</span>
+              <span className="font-normal tabular-nums">{formatNumber(group.paths.length)}</span>
+            </h2>
+            <ul className="font-mono">
+              {group.paths.slice(0, PER_GROUP).map((path) => (
+                <li key={path}>
+                  <FileButton path={path} onOpen={onOpen} active={path === selected} />
+                </li>
+              ))}
+            </ul>
+            {group.paths.length > PER_GROUP && (
+              <p className="px-2 pt-1 text-[12px] text-ink-faint">
+                {formatNumber(group.paths.length - PER_GROUP)} more; type a name to find them.
+              </p>
+            )}
+          </section>
+        ))}
       </div>
     </div>
   )
@@ -141,12 +190,12 @@ function FileSection({
   onOpen: (path: string) => void
 }) {
   return (
-    <section aria-label={label} className="border-t border-hairline pt-4">
+    <section aria-label={label} className="border-t border-line pt-4">
       <h3 className="text-[13px]">
-        {label} <span className="font-normal text-mist-faint">{formatNumber(paths.length)}</span>
+        {label} <span className="font-normal text-ink-faint">{formatNumber(paths.length)}</span>
       </h3>
       {paths.length === 0 ? (
-        <p className="pt-1.5 text-[13px] text-mist-faint">{empty}</p>
+        <p className="pt-1.5 text-[13px] text-ink-faint">{empty}</p>
       ) : (
         <ul className="-mx-2 mt-1 font-mono">
           {paths.map((path) => (
@@ -188,7 +237,7 @@ function DependencyDetails({
         onOpen={onOpen}
       />
       {further.length > 0 && (
-        <section className="border-t border-hairline pt-4">
+        <section className="border-t border-line pt-4">
           <SectionTitle aside={formatNumber(further.length)}>Further down the chain</SectionTitle>
           <ReachList items={further} onOpen={onOpen} />
         </section>
@@ -209,7 +258,7 @@ function ReachList({
   graph?: FileGraph
 }) {
   return (
-    <ul className="divide-y divide-hairline rounded-lg border border-hairline">
+    <ul className="divide-y divide-line rounded-lg border border-line">
       {items.map((item) => (
         <li key={item.path} className="px-1 py-1.5">
           <div className="font-mono">
@@ -217,9 +266,9 @@ function ReachList({
           </div>
           <div className="flex items-center gap-2 px-2">
             {graph?.files.get(item.path)?.role === 'tests' && (
-              <span className="rounded border border-hairline px-1.5 text-[11px] text-mist-muted">test</span>
+              <span className="rounded border border-line px-1.5 text-[11px] text-ink-muted">test</span>
             )}
-            <span className="text-[12px] text-mist-faint">
+            <span className="text-[12px] text-ink-faint">
               {item.depth === 1 ? 'direct' : `${item.depth} steps`}
               {item.via && (
                 <>
@@ -252,17 +301,17 @@ function ImpactDetails({
   const tests = reached.filter((item) => graph.files.get(item.path)?.role === 'tests').length
 
   return (
-    <div className="border-t border-hairline pt-4">
+    <div className="border-t border-line pt-4">
       <h3 className="text-[15px]">What if I change {path.split('/').pop()}?</h3>
       <p className="mt-3 text-3xl font-semibold tabular-nums">{formatNumber(reached.length)}</p>
-      <p className="text-sm text-mist-muted">
+      <p className="text-sm text-ink-muted">
         {reached.length === 1 ? 'file may be affected' : 'files may be affected'}: {direct} direct,{' '}
         {reached.length - direct} indirect
         {tests > 0 && `, including ${tests} ${tests === 1 ? 'test' : 'tests'} to rerun`}
       </p>
       <div className="mt-5">
         {reached.length === 0 ? (
-          <p className="text-[13px] text-mist-faint">
+          <p className="text-[13px] text-ink-faint">
             No file imports it, so a change stays inside this file (or reaches others in ways
             imports don&apos;t show, such as config or runtime lookups).
           </p>
@@ -270,7 +319,7 @@ function ImpactDetails({
           <ReachList items={reached} onOpen={onOpen} graph={graph} />
         )}
       </div>
-      <p className="mt-4 text-[13px] text-mist-faint">
+      <p className="mt-4 text-[13px] text-ink-faint">
         A direct dependent imports the file; an indirect one is further down the chain. A
         dependency is a lead to check, not proof that something will break. Only imports Gitlas
         can read are counted.
@@ -287,7 +336,7 @@ function StartDetails({ graph, onOpen }: { graph: FileGraph; onOpen: (path: stri
   return (
     <div>
       <h1 className="text-[16px]">Pick a file to map</h1>
-      <p className="mt-1.5 text-[13px] text-mist-muted">
+      <p className="mt-1.5 text-[13px] text-ink-muted">
         See what it imports and what imports it, or switch to Impact to see every file a change
         could reach.
       </p>
@@ -296,8 +345,8 @@ function StartDetails({ graph, onOpen }: { graph: FileGraph; onOpen: (path: stri
           { label: 'Files', value: graph.files.size },
           { label: 'Links', value: links },
         ].map((stat) => (
-          <div key={stat.label} className="rounded-lg border border-hairline bg-slate px-3 py-2">
-            <dt className="text-[12px] text-mist-faint">{stat.label}</dt>
+          <div key={stat.label} className="rounded-lg border border-line bg-panel px-3 py-2">
+            <dt className="text-[12px] text-ink-faint">{stat.label}</dt>
             <dd className="font-semibold tabular-nums">{formatNumber(stat.value)}</dd>
           </div>
         ))}
@@ -309,7 +358,7 @@ function StartDetails({ graph, onOpen }: { graph: FileGraph; onOpen: (path: stri
             {popular.map((item) => (
               <li key={item.path}>
                 <FileButton path={item.path} onOpen={onOpen} />
-                <span className="block px-2 pb-1 text-[12px] text-mist-faint">
+                <span className="block px-2 pb-1 text-[12px] text-ink-faint">
                   imported by {item.count}
                 </span>
               </li>
@@ -321,7 +370,7 @@ function StartDetails({ graph, onOpen }: { graph: FileGraph; onOpen: (path: stri
   )
 }
 
-// Panel jab file chuni ho: naam, role, "Read the file / Ask / GitHub" ke links, aur chune hue view ki
+// Panel jab file chuni ho: naam, role, "Read the file" aur GitHub ke links, aur chune hue view ki
 // poori jaankari.
 function FileDetails({
   repo,
@@ -336,13 +385,12 @@ function FileDetails({
   view: View
   onOpen: (path: string) => void
 }) {
-  const question = encodeURIComponent(`What could break if I change ${path}, and what should I retest?`)
   return (
     <div>
       <h1 className="text-sm font-normal">
         <PathLabel path={path} />
       </h1>
-      <p className="mt-1 text-[12px] text-mist-faint">
+      <p className="mt-1 text-[12px] text-ink-faint">
         {ROLES.find((role) => role.id === graph.files.get(path)?.role)?.label}
       </p>
       <div className="mt-4 mb-5 flex flex-wrap gap-2">
@@ -359,19 +407,15 @@ function FileDetails({
           GitHub
           <ExternalLink className="size-3.5" aria-hidden="true" />
         </a>
-        <ButtonLink to={`${repoPath(repo.id, 'ask')}?q=${question}`} className="h-8 px-2.5 text-[13px]">
-          <MessageSquareText className="size-3.5" aria-hidden="true" />
-          Ask about a change
-        </ButtonLink>
       </div>
       {view === 'dependencies' ? (
         <DependencyDetails graph={graph} path={path} onOpen={onOpen} />
       ) : (
         <ImpactDetails graph={graph} path={path} onOpen={onOpen} />
       )}
-      <p className="mt-8 text-[12px] text-mist-faint">
+      <p className="mt-8 text-[12px] text-ink-faint">
         Read from imports at commit{' '}
-        <Link to={repoPath(repo.id)} className="font-mono hover:text-mist">
+        <Link to={repoPath(repo.id)} className="font-mono hover:text-ink">
           {repo.commit_sha?.slice(0, 7)}
         </Link>
         ; nothing was run.
@@ -380,92 +424,138 @@ function FileDetails({
   )
 }
 
-const ZOOM_BUTTON =
-  'grid size-8 place-items-center rounded-md transition-colors hover:bg-slate-raised hover:text-mist'
-
 const VIEWS = [
   { id: 'dependencies', label: 'Dependencies', icon: Waypoints },
   { id: 'impact', label: 'Impact', icon: GitBranch },
 ] as const
 
-// Beech ka hissa: upar views aur zoom ke buttons, neeche map ka canvas. File chuni na ho toh poore
-// repo ki jhalak dikhata hai. Jo files map pe nahi aayi unki ginti neeche likhi hoti hai.
+const TAB_CLASS =
+  'inline-flex h-8 items-center gap-2 rounded-md px-3 text-[13px] font-medium transition-colors disabled:opacity-45'
+
+// Tab ka style: chuna hua tab uthta hua dikhta hai, baaki halke. Map ke upar aur panel ke upar dono
+// jagah yahi use hota hai.
+function tabClass(active: boolean): string {
+  return `${TAB_CLASS} ${active ? 'bg-raised text-ink' : 'text-ink-muted enabled:hover:text-ink'}`
+}
+
+// Beech ka hissa: upar views, neeche map ka canvas. File chuni na ho toh poore repo ki jhalak
+// dikhata hai. Jo files map pe nahi aayi unki ginti upar right mein likhi hoti hai.
 function MapBoard({
   graph,
   selected,
   view,
+  role,
   onOpen,
   onView,
 }: {
   graph: FileGraph
   selected: string | null
   view: View
+  role: FileRole | null
   onOpen: (path: string) => void
   onView: (view: View) => void
 }) {
-  const [zoom, setZoom] = useState(1)
   const plan = useMemo(() => {
-    if (!selected) return planOverview(graph)
-    return view === 'impact' ? planImpact(graph, selected) : planDependencies(graph, selected)
-  }, [graph, selected, view])
-  // Ek kadam zoom in ya out, 50% se 150% ke beech.
-  const changeZoom = (by: number) => setZoom((now) => Math.min(1.5, Math.max(0.5, now + by)))
+    if (!selected) return planOverview(graph, role)
+    return view === 'impact' ? planImpact(graph, selected, role) : planDependencies(graph, selected, role)
+  }, [graph, selected, view, role])
 
   return (
-    <div className="flex h-[30rem] min-w-0 flex-col border-b border-hairline xl:h-auto xl:min-h-0 xl:border-r xl:border-b-0">
-      <div className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-hairline px-3">
-        <div className="flex h-full gap-1" role="radiogroup" aria-label="Read the map">
+    <div className="flex h-[32rem] min-w-0 flex-col border-b border-line xl:h-auto xl:min-h-0 xl:border-r xl:border-b-0">
+      <div className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-line px-2">
+        <div className="flex gap-1" role="radiogroup" aria-label="Read the map">
           {VIEWS.map((option) => (
             <button
               key={option.id}
               type="button"
               role="radio"
-              aria-checked={view === option.id}
+              aria-checked={selected !== null && view === option.id}
               disabled={!selected}
               onClick={() => onView(option.id)}
-              className={`flex items-center gap-2 border-b-2 px-3 text-[13px] font-medium transition-colors disabled:opacity-50 ${
-                selected && view === option.id
-                  ? 'border-highlight text-mist'
-                  : 'border-transparent text-mist-muted enabled:hover:text-mist'
-              }`}
+              className={tabClass(selected !== null && view === option.id)}
             >
               <option.icon className="size-3.5" aria-hidden="true" />
               {option.label}
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-1 text-[12px] text-mist-muted">
-          <button type="button" className={ZOOM_BUTTON} aria-label="Zoom out" onClick={() => changeZoom(-0.25)}>
-            <Minus className="size-3.5" aria-hidden="true" />
-          </button>
-          <span className="w-9 text-center tabular-nums">{Math.round(zoom * 100)}%</span>
-          <button type="button" className={ZOOM_BUTTON} aria-label="Zoom in" onClick={() => changeZoom(0.25)}>
-            <Plus className="size-3.5" aria-hidden="true" />
-          </button>
-        </div>
+        {plan.hidden > 0 && (
+          <p className="truncate pr-2 text-[12px] text-ink-faint max-sm:hidden">
+            {selected
+              ? `${formatNumber(plan.hidden)} more in the list`
+              : `Most connected files, ${formatNumber(plan.hidden)} more in the list`}
+          </p>
+        )}
       </div>
       <MapCanvas
+        key={`${selected}|${view}|${role}`}
         plan={plan}
         graph={graph}
         selected={selected}
         onOpen={onOpen}
-        zoom={zoom}
-        className="min-h-0 flex-1 bg-black"
+        view={view}
+        wheelPans
+        className="min-h-0 flex-1"
       />
-      {plan.hidden > 0 && (
-        <p className="shrink-0 border-t border-hairline px-4 py-2 text-[12px] text-mist-faint">
-          {selected
-            ? `${formatNumber(plan.hidden)} more in the list, left off the map to keep it readable.`
-            : `The most connected files. ${formatNumber(plan.hidden)} others are in the file list.`}
-        </p>
-      )}
     </div>
   )
 }
 
+// Right side ka panel: file chuni ho toh do tabs, "Structure" (rishte aur impact) aur "Explain"
+// (us file pe sawaal). File na ho toh shuruaat ki jaankari.
+function SidePanel({
+  repo,
+  graph,
+  selected,
+  view,
+  onOpen,
+}: {
+  repo: RepositoryDetail
+  graph: FileGraph
+  selected: string | null
+  view: View
+  onOpen: (path: string) => void
+}) {
+  const [tab, setTab] = useState<'structure' | 'explain'>('structure')
+  if (!selected) {
+    return (
+      <aside aria-label="Structure" className="min-w-0 overflow-y-auto px-4 py-5">
+        <StartDetails graph={graph} onOpen={onOpen} />
+      </aside>
+    )
+  }
+  return (
+    <aside aria-label="Chosen file" className="flex min-h-0 min-w-0 flex-col">
+      <div role="radiogroup" aria-label="Panel" className="flex h-12 shrink-0 items-center gap-1 border-b border-line px-2">
+        {(['structure', 'explain'] as const).map((option) => (
+          <button
+            key={option}
+            type="button"
+            role="radio"
+            aria-checked={tab === option}
+            onClick={() => setTab(option)}
+            className={tabClass(tab === option)}
+          >
+            {option === 'structure' ? 'Structure' : 'Explain'}
+          </button>
+        ))}
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {tab === 'explain' ? (
+          <ExplainPanel key={selected} repo={repo} path={selected} />
+        ) : (
+          <div className="px-4 py-5">
+            <FileDetails repo={repo} graph={graph} path={selected} view={view} onOpen={onOpen} />
+          </div>
+        )}
+      </div>
+    </aside>
+  )
+}
+
 // Index ho chuke repo ka Map page: left mein explorer, beech mein map, right mein chuni file ki
-// jaankari. Chuni file aur view URL (?path=, ?view=) mein rehte hain, taaki link share karne pe wahi
-// dikhe.
+// jaankari. Chuni file, view aur category URL (?path=, ?view=, ?show=) mein rehte hain, taaki link
+// share karne pe wahi dikhe.
 function MapReady({ repo }: { repo: RepositoryDetail }) {
   const graphQuery = useGraph(repo.id, repo.commit_sha)
   const [params, setParams] = useSearchParams()
@@ -474,10 +564,18 @@ function MapReady({ repo }: { repo: RepositoryDetail }) {
   const selected = requested && graph?.files.has(requested) ? requested : null
   const view: View = params.get('view') === 'impact' ? 'impact' : 'dependencies'
 
-  // File chunta hai aur jo view khula tha wahi rakhta hai.
-  const open = (path: string) => setParams({ path, view })
-  // Dependencies aur Impact ke beech badalta hai, chuni file wahi rehti hai.
-  const switchView = (next: View) => selected && setParams({ path: selected, view: next })
+  const shown = params.get('show')
+  const role = ROLES.find((item) => item.id === shown)?.id ?? null
+
+  // URL mein sirf badli hui cheez likhta hai (file, view ya category), baaki waisi hi rehti hai.
+  function change(changes: { path?: string; view?: View; show?: FileRole | null }) {
+    const next = new URLSearchParams(params)
+    for (const [key, value] of Object.entries(changes)) {
+      if (value) next.set(key, value)
+      else next.delete(key)
+    }
+    setParams(next)
+  }
 
   if (graphQuery.isPending) return <PageLoader label="Loading the map" />
   if (graphQuery.isError) {
@@ -500,16 +598,29 @@ function MapReady({ repo }: { repo: RepositoryDetail }) {
 
   return (
     <div className="md:grid md:h-[calc(100dvh-3rem)] md:grid-cols-[14rem_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)]">
-      <Explorer graph={graph} selected={selected} onOpen={open} />
-      <div className="min-w-0 md:overflow-y-auto xl:grid xl:grid-cols-[minmax(0,1fr)_18rem] xl:grid-rows-[minmax(0,1fr)] xl:overflow-hidden">
-        <MapBoard graph={graph} selected={selected} view={view} onOpen={open} onView={switchView} />
-        <aside aria-label="Structure" className="min-w-0 px-4 py-5 xl:overflow-y-auto">
-          {selected ? (
-            <FileDetails repo={repo} graph={graph} path={selected} view={view} onOpen={open} />
-          ) : (
-            <StartDetails graph={graph} onOpen={open} />
-          )}
-        </aside>
+      <Explorer
+        graph={graph}
+        selected={selected}
+        role={role}
+        onOpen={(path) => change({ path })}
+        onRole={(show) => change({ show })}
+      />
+      <div className="min-w-0 md:overflow-y-auto xl:grid xl:grid-cols-[minmax(0,1fr)_20rem] xl:grid-rows-[minmax(0,1fr)] xl:overflow-hidden">
+        <MapBoard
+          graph={graph}
+          selected={selected}
+          view={view}
+          role={role}
+          onOpen={(path) => change({ path })}
+          onView={(next) => change({ view: next })}
+        />
+        <SidePanel
+          repo={repo}
+          graph={graph}
+          selected={selected}
+          view={view}
+          onOpen={(path) => change({ path })}
+        />
       </div>
     </div>
   )

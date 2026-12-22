@@ -38,7 +38,7 @@ export function Spinner({ className = 'size-4' }: { className?: string }) {
 // bolta hai.
 export function PageLoader({ label = 'Loading' }: { label?: string }) {
   return (
-    <div className="grid min-h-60 place-items-center text-mist-muted" role="status">
+    <div className="grid min-h-60 place-items-center text-ink-muted" role="status">
       <span className="inline-flex items-center gap-2 text-sm">
         <Spinner /> {label}
       </span>
@@ -49,15 +49,15 @@ export function PageLoader({ label = 'Loading' }: { label?: string }) {
 type Tone = 'info' | 'warning' | 'error' | 'success'
 
 const TONES: Record<Tone, { box: string; icon: typeof Info }> = {
-  info: { box: 'border-hairline-strong bg-slate text-mist-muted', icon: Info },
-  warning: { box: 'border-highlight/30 bg-highlight/5 text-mist', icon: TriangleAlert },
-  error: { box: 'border-failed/35 bg-failed/5 text-mist', icon: CircleAlert },
-  success: { box: 'border-ready/30 bg-ready/5 text-mist', icon: CircleCheck },
+  info: { box: 'border-line-strong bg-panel text-ink-muted', icon: Info },
+  warning: { box: 'border-warning/35 bg-warning/6 text-ink', icon: TriangleAlert },
+  error: { box: 'border-failed/35 bg-failed/5 text-ink', icon: CircleAlert },
+  success: { box: 'border-ready/30 bg-ready/5 text-ink', icon: CircleCheck },
 }
 
 const ICON_COLORS: Record<Tone, string> = {
-  info: 'text-mist-faint',
-  warning: 'text-highlight',
+  info: 'text-ink-faint',
+  warning: 'text-warning',
   error: 'text-failed',
   success: 'text-ready',
 }
@@ -105,7 +105,7 @@ export function ErrorNotice({
       className={className}
       action={
         onRetry && (
-          <button type="button" onClick={onRetry} className="text-sm text-mist underline">
+          <button type="button" onClick={onRetry} className="text-sm text-ink underline">
             Try again
           </button>
         )
@@ -130,10 +130,10 @@ export function EmptyState({
   action?: ReactNode
 }) {
   return (
-    <div className="flex flex-col items-start gap-3 rounded-lg border border-dashed border-hairline-strong px-6 py-8">
-      {icon && <div className="text-mist-faint">{icon}</div>}
+    <div className="flex flex-col items-start gap-3 self-start rounded-lg border border-dashed border-line-strong px-6 py-8">
+      {icon && <div className="text-ink-faint">{icon}</div>}
       <h2 className="text-base">{title}</h2>
-      {children && <div className="max-w-prose text-sm text-mist-muted">{children}</div>}
+      {children && <div className="max-w-prose text-sm text-ink-muted">{children}</div>}
       {action && <div className="mt-1">{action}</div>}
     </div>
   )
@@ -159,7 +159,7 @@ export function StatusDot({ status }: { status: RepoStatus }) {
 // Status dot ke saath status ka naam, jaise "Indexing".
 export function StatusLabel({ status }: { status: RepoStatus }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-[13px] text-mist-muted">
+    <span className="inline-flex items-center gap-1.5 text-[13px] text-ink-muted">
       <StatusDot status={status} />
       {STATUS[status].label}
     </span>
@@ -172,7 +172,7 @@ export function ProgressBar({ value, label }: { value: number; label: string }) 
   const percent = Math.round(Math.max(0, Math.min(1, value)) * 100)
   return (
     <div
-      className="h-1.5 w-full overflow-hidden rounded-full bg-hairline"
+      className="h-1.5 w-full overflow-hidden rounded-full bg-line"
       role="progressbar"
       aria-label={label}
       aria-valuemin={0}
@@ -190,7 +190,7 @@ export function ProgressBar({ value, label }: { value: number; label: string }) 
 // Keyboard shortcut (jaise ⌘K) ko key jaisa dikhata hai.
 export function Kbd({ children }: { children: ReactNode }) {
   return (
-    <kbd className="rounded border border-hairline-strong bg-slate-raised px-1.5 py-px font-mono text-[11px] text-mist-muted">
+    <kbd className="rounded border border-line-strong bg-raised px-1.5 py-px font-mono text-[11px] text-ink-muted">
       {children}
     </kbd>
   )
@@ -202,7 +202,7 @@ export function PathLabel({ path, className = '' }: { path: string; className?: 
   const slash = path.lastIndexOf('/')
   return (
     <span className={`font-mono break-all ${className}`}>
-      {slash >= 0 && <span className="text-mist-faint">{path.slice(0, slash + 1)}</span>}
+      {slash >= 0 && <span className="text-ink-faint">{path.slice(0, slash + 1)}</span>}
       <span>{path.slice(slash + 1)}</span>
     </span>
   )
@@ -223,7 +223,7 @@ export function PageHeader({
     <div className="flex flex-wrap items-start justify-between gap-4">
       <div className="min-w-0">
         <h1 className="text-2xl">{title}</h1>
-        {children && <div className="mt-1.5 text-sm text-mist-muted">{children}</div>}
+        {children && <div className="mt-1.5 text-sm text-ink-muted">{children}</div>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -236,7 +236,7 @@ export function SectionTitle({ children, aside }: { children: ReactNode; aside?:
   return (
     <div className="mb-3 flex items-baseline justify-between gap-3">
       <h2 className="text-[15px]">{children}</h2>
-      {aside && <div className="text-[13px] text-mist-faint">{aside}</div>}
+      {aside && <div className="text-[13px] text-ink-faint">{aside}</div>}
     </div>
   )
 }

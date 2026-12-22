@@ -32,7 +32,7 @@ export function Guide({ repo }: { repo: Repository }) {
   if (generate.isPending) {
     return (
       <Notice>
-        <span className="inline-flex items-center gap-2 text-mist">
+        <span className="inline-flex items-center gap-2 text-ink">
           <Spinner /> Reading the README, manifests and central files, then writing the guide.
         </span>
         <span className="ml-2 tabular-nums">{elapsed} s</span>
@@ -72,7 +72,7 @@ export function Guide({ repo }: { repo: Repository }) {
     <article>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg">Guide</h2>
-        <div className="flex items-center gap-3 text-[13px] text-mist-faint">
+        <div className="flex items-center gap-3 text-[13px] text-ink-faint">
           <span>
             Written for commit <span className="font-mono">{shortSha(current.commit_sha)}</span>
           </span>
@@ -93,7 +93,7 @@ export function Guide({ repo }: { repo: Repository }) {
       <Markdown citations={current.citations} onCite={openCitation}>
         {current.content}
       </Markdown>
-      <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 border-t border-hairline pt-3 text-[13px]">
+      <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 border-t border-line pt-3 text-[13px]">
         <EvidenceLabel evidence={current.evidence} />
         <UsageMeta
           model={current.model}

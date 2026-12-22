@@ -17,7 +17,7 @@ import type { Repository } from '../../lib/types'
 function IndexingProgress({ repo }: { repo: Repository }) {
   const current = STAGES.findIndex((stage) => stage.id === repo.stage)
   return (
-    <section className="rounded-lg border border-hairline bg-slate/50 px-5 py-5">
+    <section className="rounded-lg border border-line bg-panel/50 px-5 py-5">
       <h2 className="text-[15px]">Indexing {repo.full_name}</h2>
       <div className="mt-4 max-w-xl">
         <ProgressBar value={indexingProgress(repo)} label={`Indexing ${repo.full_name}`} />
@@ -29,7 +29,7 @@ function IndexingProgress({ repo }: { repo: Repository }) {
             <li
               key={stage.id}
               className={`flex items-center gap-3 ${
-                state === 'later' ? 'text-mist-faint' : state === 'now' ? 'text-mist' : 'text-mist-muted'
+                state === 'later' ? 'text-ink-faint' : state === 'now' ? 'text-ink' : 'text-ink-muted'
               }`}
             >
               <span className="grid w-4 place-items-center">
@@ -37,18 +37,18 @@ function IndexingProgress({ repo }: { repo: Repository }) {
                   <Spinner className="size-3.5 text-working" />
                 ) : (
                   <span
-                    className={`size-1.5 rounded-full ${state === 'done' ? 'bg-ready' : 'bg-hairline-strong'}`}
+                    className={`size-1.5 rounded-full ${state === 'done' ? 'bg-ready' : 'bg-line-strong'}`}
                   />
                 )}
               </span>
               {stage.label}
               {stage.id === 'processing' && state !== 'later' && repo.files_total > 0 && (
-                <span className="text-mist-faint tabular-nums">
+                <span className="text-ink-faint tabular-nums">
                   {formatNumber(repo.files_indexed)} of {formatNumber(repo.files_total)} files
                 </span>
               )}
               {stage.id === 'embedding' && state === 'now' && repo.chunks_total > 0 && (
-                <span className="text-mist-faint tabular-nums">
+                <span className="text-ink-faint tabular-nums">
                   {formatNumber(repo.chunks_embedded)} of {formatNumber(repo.chunks_total)} chunks
                 </span>
               )}
@@ -56,7 +56,7 @@ function IndexingProgress({ repo }: { repo: Repository }) {
           )
         })}
       </ol>
-      <p className="mt-5 text-[13px] text-mist-faint">
+      <p className="mt-5 text-[13px] text-ink-faint">
         You can leave this page; indexing keeps going on the server.
       </p>
     </section>
@@ -81,7 +81,7 @@ function DeleteButton({ repo }: { repo: Repository }) {
   }
   return (
     <span className="flex items-center gap-2 text-sm">
-      <span className="text-mist-muted">Delete it with its conversations and notes?</span>
+      <span className="text-ink-muted">Delete it with its conversations and notes?</span>
       <Button
         variant="danger"
         disabled={remove.isPending}
@@ -109,11 +109,11 @@ export function Overview() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-2xl">
-            <span className="text-mist-muted">{repo.owner}/</span>
+            <span className="text-ink-muted">{repo.owner}/</span>
             {repo.name}
           </h1>
-          {repo.description && <p className="mt-1.5 max-w-3xl text-mist-muted">{repo.description}</p>}
-          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-mist-faint">
+          {repo.description && <p className="mt-1.5 max-w-3xl text-ink-muted">{repo.description}</p>}
+          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-ink-faint">
             <span className="inline-flex items-center gap-1">
               <Star className="size-3.5" aria-hidden="true" />
               {formatNumber(repo.stars)}
@@ -148,7 +148,7 @@ export function Overview() {
             }
           >
             <p className="font-medium">Indexing failed</p>
-            <p className="mt-0.5 text-mist-muted">{repo.error}</p>
+            <p className="mt-0.5 text-ink-muted">{repo.error}</p>
           </Notice>
         )}
         {repo.status === 'ready' && repo.warning && <Notice tone="warning">{repo.warning}</Notice>}
@@ -158,7 +158,7 @@ export function Overview() {
         <div className="mt-8 grid grid-cols-1 gap-12 xl:grid-cols-[minmax(0,1fr)_20rem]">
           <Guide repo={repo} />
           {repo.insights && (
-            <aside className="xl:border-l xl:border-hairline xl:pl-8">
+            <aside className="xl:border-l xl:border-line xl:pl-8">
               <Insights repoId={repo.id} insights={repo.insights} />
             </aside>
           )}

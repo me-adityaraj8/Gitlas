@@ -23,12 +23,12 @@ export function AddRepository() {
       <div className="mt-8">
         <AddRepositoryForm autoFocus initialUrl={params.get('url') ?? ''} />
       </div>
-      <section className="mt-12 border-t border-hairline pt-8">
+      <section className="mt-12 border-t border-line pt-8">
         <h2 className="text-[15px]">What happens next</h2>
-        <ul className="mt-4 space-y-3 text-[15px] text-mist-muted">
+        <ul className="mt-4 space-y-3 text-[15px] text-ink-muted">
           {WHAT_HAPPENS.map((line) => (
             <li key={line} className="flex gap-3">
-              <span className="mt-2.5 size-1 shrink-0 rounded-full bg-mist-faint" aria-hidden="true" />
+              <span className="mt-2.5 size-1 shrink-0 rounded-full bg-ink-faint" aria-hidden="true" />
               {line}
             </li>
           ))}

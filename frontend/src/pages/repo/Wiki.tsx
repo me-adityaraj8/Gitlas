@@ -62,7 +62,7 @@ function WritingProgress({ wiki }: { wiki: WikiData }) {
   const value = planning ? 0.04 : 0.08 + 0.92 * (written / Math.max(total, 1))
   return (
     <Notice>
-      <span className="inline-flex items-center gap-2 text-mist">
+      <span className="inline-flex items-center gap-2 text-ink">
         <Spinner />
         {wiki.status === 'queued' && 'Waiting to start writing the wiki.'}
         {wiki.status === 'planning' && 'Reading the repository and planning the pages.'}
@@ -155,7 +155,7 @@ function WikiReady({ repo }: { repo: RepositoryDetail }) {
 
         {current.status === 'ready' && (
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-[13px] text-mist-faint">
+            <p className="text-[13px] text-ink-faint">
               Written for commit <span className="font-mono">{shortSha(current.commit_sha)}</span>
               {current.finished_at && <> {relativeTime(current.finished_at)}</>}
               {current.model && <> by {current.model}</>}

@@ -101,10 +101,10 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
-        className="w-full max-w-xl overflow-hidden rounded-xl border border-hairline-strong bg-slate shadow-2xl shadow-black/50"
+        className="w-full max-w-xl overflow-hidden rounded-xl border border-line-strong bg-panel shadow-2xl shadow-black/50"
       >
-        <div className="flex items-center gap-3 border-b border-hairline px-4">
-          <Search className="size-4 text-mist-faint" aria-hidden="true" />
+        <div className="flex items-center gap-3 border-b border-line px-4">
+          <Search className="size-4 text-ink-faint" aria-hidden="true" />
           <input
             autoFocus
             value={query}
@@ -114,7 +114,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
             }}
             onKeyDown={onKeyDown}
             placeholder={inRepo ? 'Type a file name, a page, or a question' : 'Type a repository or a page'}
-            className="h-12 flex-1 bg-transparent text-[15px] text-mist placeholder:text-mist-faint focus:outline-none"
+            className="h-12 flex-1 bg-transparent text-[15px] text-ink placeholder:text-ink-faint focus:outline-none"
             role="combobox"
             aria-expanded="true"
             aria-controls="command-list"
@@ -123,12 +123,12 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
         </div>
         <div id="command-list" role="listbox" className="max-h-[min(26rem,60vh)] overflow-y-auto p-1.5">
           {commands.length === 0 && (
-            <p className="px-3 py-6 text-center text-sm text-mist-faint">Nothing matches “{text}”.</p>
+            <p className="px-3 py-6 text-center text-sm text-ink-faint">Nothing matches “{text}”.</p>
           )}
           {commands.map((command, index) => (
             <div key={command.id}>
               {(index === 0 || commands[index - 1].group !== command.group) && (
-                <div className="px-3 pt-2.5 pb-1 text-[12px] text-mist-faint">{command.group}</div>
+                <div className="px-3 pt-2.5 pb-1 text-[12px] text-ink-faint">{command.group}</div>
               )}
               <div
                 id={`command-${index}`}
@@ -137,10 +137,10 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
                 onMouseMove={() => setActive(index)}
                 onClick={() => run(command)}
                 className={`flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-sm ${
-                  index === selected ? 'bg-slate-raised text-mist' : 'text-mist-muted'
+                  index === selected ? 'bg-raised text-ink' : 'text-ink-muted'
                 }`}
               >
-                <command.icon className="size-4 shrink-0 text-mist-faint" aria-hidden="true" />
+                <command.icon className="size-4 shrink-0 text-ink-faint" aria-hidden="true" />
                 <span className={`truncate ${command.group === 'Files' ? 'font-mono text-[13px]' : ''}`}>
                   {command.label}
                 </span>

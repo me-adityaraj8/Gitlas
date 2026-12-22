@@ -4,13 +4,13 @@ type Light = 'up' | 'down' | 'unknown'
 
 // Ek service ki light dikhata hai: hara online, laal offline, ya grey checking.
 function Indicator({ label, state }: { label: string; state: Light }) {
-  const color = state === 'up' ? 'bg-ready' : state === 'down' ? 'bg-failed' : 'bg-mist-faint'
+  const color = state === 'up' ? 'bg-ready' : state === 'down' ? 'bg-failed' : 'bg-ink-faint'
   const text = state === 'up' ? 'online' : state === 'down' ? 'offline' : 'checking'
   return (
     <span className="inline-flex items-center gap-2">
       <span className={`size-2 rounded-full ${color}`} aria-hidden="true" />
-      <span className="text-mist-muted">
-        {label} <span className="text-mist">{text}</span>
+      <span className="text-ink-muted">
+        {label} <span className="text-ink">{text}</span>
       </span>
     </span>
   )

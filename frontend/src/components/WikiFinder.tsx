@@ -53,7 +53,7 @@ export function WikiFinder() {
           Open the wiki
         </Button>
       </div>
-      <p id="wiki-repo-hint" className={`text-[13px] ${invalid ? 'text-failed' : 'text-mist-faint'}`}>
+      <p id="wiki-repo-hint" className={`text-[13px] ${invalid ? 'text-failed' : 'text-ink-faint'}`}>
         {invalid ? (
           'That doesn’t look like a GitHub repository. Try expressjs/express.'
         ) : (
@@ -85,19 +85,19 @@ export function RecentWikis() {
               to={publicWikiPath(wiki.owner, wiki.name)}
               onMouseEnter={() => prefetch(wiki.owner, wiki.name)}
               onFocus={() => prefetch(wiki.owner, wiki.name)}
-              className="flex h-full flex-col rounded-lg border border-hairline bg-slate/40 px-4 py-3.5 transition-colors hover:border-hairline-strong hover:bg-slate"
+              className="flex h-full flex-col rounded-lg border border-line bg-panel/40 px-4 py-3.5 transition-colors hover:border-line-strong hover:bg-panel"
             >
               <span className="truncate font-medium">
-                <span className="font-normal text-mist-muted">{wiki.owner}</span>
+                <span className="font-normal text-ink-muted">{wiki.owner}</span>
                 {' / '}
                 {wiki.name}
               </span>
               {wiki.description && (
-                <span className="mt-1 line-clamp-2 text-[13px] text-mist-muted">
+                <span className="mt-1 line-clamp-2 text-[13px] text-ink-muted">
                   {wiki.description}
                 </span>
               )}
-              <span className="mt-auto flex gap-4 pt-3 text-[12px] text-mist-faint">
+              <span className="mt-auto flex gap-4 pt-3 text-[12px] text-ink-faint">
                 <span className="inline-flex items-center gap-1">
                   <Star className="size-3" aria-hidden="true" />
                   {formatNumber(wiki.stars)}

@@ -72,4 +72,38 @@ describe('Map tab', () => {
     expect(within(importers).getByText('orders.py')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Map app/db.py' })).toHaveAttribute('aria-current', 'true')
   })
+
+  it('filters the list and the drawing by category', async () => {
+    mockApi({ 'GET /api/repositories/1/graph': GRAPH })
+    renderMap('/repos/1/map?path=app%2Forders.py')
+
+    await userEvent.click(await screen.findByRole('button', { name: /^Tests/ }))
+
+    expect(screen.getByRole('button', { name: 'Map tests/test_orders.py' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Map app/main.py' })).not.toBeInTheDocument()
+  })
+
+  it('collapses a folder, and resets the layout', async () => {
+    mockApi({ 'GET /api/repositories/1/graph': GRAPH })
+    renderMap('/repos/1/map?path=app%2Fdb.py')
+
+    const [folder] = await screen.findAllByRole('button', { name: 'Folder app' })
+    await userEvent.click(folder)
+    expect(screen.queryByRole('button', { name: 'Map app/orders.py' })).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Reset the layout' }))
+    expect(screen.getByRole('button', { name: 'Map app/orders.py' })).toBeInTheDocument()
+  })
+
+  it('moves a folder card with the arrow keys', async () => {
+    mockApi({ 'GET /api/repositories/1/graph': GRAPH })
+    renderMap('/repos/1/map?path=app%2Fdb.py')
+
+    const [folder] = await screen.findAllByRole('button', { name: 'Folder app' })
+    const reset = screen.getByRole('button', { name: 'Reset the layout' })
+    expect(reset).toBeDisabled()
+    folder.focus()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(reset).toBeEnabled()
+  })
 })

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { buildGraph } from './graph'
-import { drawMap, planDependencies, planImpact, planOverview } from './mapLayout'
+import { boundsOf, connectCards, placeCards, planDependencies, planImpact, planOverview } from './mapLayout'
 import type { FileRole, GraphFile } from './types'
 
 const file = (path: string, imports: string[] = [], role: FileRole = 'library'): GraphFile => ({
@@ -59,11 +59,40 @@ describe('map plans', () => {
   })
 })
 
-describe('drawMap', () => {
-  it('draws one card per folder in a column and one curve per link', () => {
-    const drawing = drawMap(planDependencies(GRAPH, 'app/loans.py'))
-    expect(drawing.cards.map((card) => card.folder)).toEqual(['app', 'tests', 'app', 'db'])
-    expect(drawing.curves).toHaveLength(3)
-    expect(drawing.width).toBeGreaterThan(0)
+describe('filtering the map by role', () => {
+  it('keeps the chosen file and drops the rest of the other roles', () => {
+    const plan = planDependencies(GRAPH, 'app/loans.py', 'tests')
+    expect(plan.columns).toEqual([['tests/test_loans.py'], ['app/loans.py']])
+    expect(plan.links).toEqual([['tests/test_loans.py', 'app/loans.py']])
+  })
+
+  it('shows only that role in the overview', () => {
+    expect(planOverview(GRAPH, 'tests').columns.flat()).toEqual(['tests/test_loans.py'])
+  })
+})
+
+describe('placing and connecting cards', () => {
+  const plan = planDependencies(GRAPH, 'app/loans.py')
+  const cards = placeCards(plan)
+
+  it('places one card per folder in a column and draws one curve per link', () => {
+    expect(cards.map((card) => card.folder)).toEqual(['app', 'tests', 'app', 'db'])
+    expect(connectCards(cards, plan.links, new Set())).toHaveLength(3)
+  })
+
+  it('merges the links of a collapsed folder into one curve', () => {
+    const core = buildGraph([file('core.py'), file('ui/a.py', ['core.py']), file('ui/b.py', ['core.py'])])
+    const corePlan = planDependencies(core, 'core.py')
+    const curves = connectCards(placeCards(corePlan), corePlan.links, new Set(['0:ui']))
+    expect(curves).toHaveLength(1)
+    expect(curves[0].ends).toHaveLength(2)
+  })
+
+  it('redraws a curve from where a card was moved to', () => {
+    const moved = cards.map((card) => (card.folder === 'db' ? { ...card, y: card.y + 90 } : card))
+    const before = connectCards(cards, plan.links, new Set())
+    const after = connectCards(moved, plan.links, new Set())
+    expect(after.filter((curve, i) => curve.d !== before[i].d)).toHaveLength(1)
+    expect(boundsOf(moved, new Set()).height).toBeGreaterThan(0)
   })
 })

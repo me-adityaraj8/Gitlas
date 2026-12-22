@@ -49,7 +49,7 @@ export function FileTree({ paths, selected, onSelect }: Props) {
               onClick={() => toggle(node.path)}
               aria-expanded={isOpen}
               style={indent}
-              className="flex w-full items-center gap-1.5 rounded py-1 pr-2 text-left text-[13px] text-mist-muted hover:bg-slate-raised hover:text-mist"
+              className="flex w-full items-center gap-1.5 rounded py-1 pr-2 text-left text-[13px] text-ink-muted hover:bg-raised hover:text-ink"
             >
               <ChevronRight
                 className={`size-3.5 shrink-0 transition-transform ${isOpen ? 'rotate-90' : ''}`}
@@ -76,11 +76,11 @@ export function FileTree({ paths, selected, onSelect }: Props) {
             style={{ paddingLeft: `${depth * 14 + 28}px` }}
             className={`flex w-full items-center gap-1.5 rounded py-1 pr-2 text-left text-[13px] ${
               isSelected
-                ? 'bg-slate-raised text-mist'
-                : 'text-mist-muted hover:bg-slate-raised hover:text-mist'
+                ? 'bg-raised text-ink'
+                : 'text-ink-muted hover:bg-raised hover:text-ink'
             }`}
           >
-            <FileCode className="size-3.5 shrink-0 text-mist-faint" aria-hidden="true" />
+            <FileCode className="size-3.5 shrink-0 text-ink-faint" aria-hidden="true" />
             <span className="truncate">{node.name}</span>
           </button>
         </li>

@@ -73,8 +73,8 @@ export function CodeView({
                     aria-hidden="true"
                     onClick={onLineClick ? (event) => onLineClick(number, event) : undefined}
                     className={`w-14 shrink-0 pr-4 text-right select-none ${
-                      inRange ? 'text-highlight/90' : 'text-mist-faint/80'
-                    } ${onLineClick ? 'cursor-pointer hover:text-mist' : ''}`}
+                      inRange ? 'text-accent/90' : 'text-ink-faint/80'
+                    } ${onLineClick ? 'cursor-pointer hover:text-ink' : ''}`}
                   >
                     {number}
                   </span>

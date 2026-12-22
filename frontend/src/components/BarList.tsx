@@ -15,15 +15,15 @@ export function BarList({ items, unit }: { items: BarItem[]; unit: string }) {
       {items.map((item) => (
         <li key={item.key} className="text-[13px]">
           <div className="flex items-baseline justify-between gap-3">
-            <span className="min-w-0 truncate text-mist">{item.label}</span>
-            <span className="shrink-0 text-mist-faint tabular-nums">
+            <span className="min-w-0 truncate text-ink">{item.label}</span>
+            <span className="shrink-0 text-ink-faint tabular-nums">
               {item.value.toLocaleString()} {unit}
               {item.detail && <span className="ml-2">{item.detail}</span>}
             </span>
           </div>
-          <div className="mt-1 h-1 rounded-full bg-hairline">
+          <div className="mt-1 h-1 rounded-full bg-line">
             <div
-              className="h-full rounded-full bg-mist-faint"
+              className="h-full rounded-full bg-ink-faint"
               style={{ width: `${Math.max((item.value / max) * 100, 1.5)}%` }}
             />
           </div>

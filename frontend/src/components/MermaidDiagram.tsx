@@ -6,33 +6,36 @@
 import { useEffect, useState } from 'react'
 
 import { drawDiagram, drawnDiagrams } from '../lib/mermaid'
+import { useTheme } from '../lib/theme'
 import { CodeView } from './CodeView'
 
 // Mermaid text se diagram banata hai. Pehle se bana ho toh cache se turant dikhata hai, banne tak
 // "Drawing the diagram", aur text galat ho toh diagram ki jagah uska code. `current` flag purane
 // diagram ka late result naye pe chadhne se rokta hai.
 export function MermaidDiagram({ code }: { code: string }) {
-  // The last result: its source, and its SVG (null when it couldn't be drawn).
-  const [result, setResult] = useState<{ code: string; svg: string | null } | null>(null)
-  const svg = drawnDiagrams.get(code) ?? (result?.code === code ? result.svg : undefined)
+  const theme = useTheme()
+  const key = `${theme}:${code}` // the same diagram is drawn once per theme
+  // The last result: its key, and its SVG (null when it couldn't be drawn).
+  const [result, setResult] = useState<{ key: string; svg: string | null } | null>(null)
+  const svg = drawnDiagrams.get(key) ?? (result?.key === key ? result.svg : undefined)
 
   useEffect(() => {
-    if (drawnDiagrams.has(code)) return
+    if (drawnDiagrams.has(key)) return
     let current = true
-    drawDiagram(code).then(
-      (markup) => current && setResult({ code, svg: markup }),
-      () => current && setResult({ code, svg: null }),
+    drawDiagram(code, theme).then(
+      (markup) => current && setResult({ key, svg: markup }),
+      () => current && setResult({ key, svg: null }),
     )
     return () => {
       current = false
     }
-  }, [code])
+  }, [code, theme, key])
 
   if (svg === null) {
     return (
       <figure className="code-block">
         <CodeView code={code} language="" />
-        <figcaption className="border-t border-hairline px-3 py-1.5 text-[12px] text-mist-faint">
+        <figcaption className="border-t border-line px-3 py-1.5 text-[12px] text-ink-faint">
           This diagram couldn&apos;t be drawn, so its source is shown instead.
         </figcaption>
       </figure>

@@ -22,9 +22,9 @@ function RepoRail({ repo }: { repo: RepositoryDetail }) {
   const warmUp = () => prefetchWiki(repo.id)
 
   return (
-    <aside className="border-b border-hairline md:sticky md:top-12 md:flex md:h-[calc(100dvh-3rem)] md:flex-col md:border-r md:border-b-0">
+    <aside className="border-b border-line md:sticky md:top-12 md:flex md:h-[calc(100dvh-3rem)] md:flex-col md:border-r md:border-b-0">
       <div className="px-4 pt-5 pb-3">
-        <div className="truncate text-[13px] text-mist-muted">{repo.owner}</div>
+        <div className="truncate text-[13px] text-ink-muted">{repo.owner}</div>
         <div className="truncate font-semibold" title={repo.full_name}>
           {repo.name}
         </div>
@@ -46,8 +46,8 @@ function RepoRail({ repo }: { repo: RepositoryDetail }) {
             className={({ isActive }) =>
               `flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm whitespace-nowrap transition-colors ${
                 isActive
-                  ? 'bg-highlight font-semibold text-highlight-ink'
-                  : 'text-mist-muted hover:bg-slate hover:text-mist'
+                  ? 'bg-raised font-medium text-ink'
+                  : 'text-ink-muted hover:bg-panel hover:text-ink'
               }`
             }
           >
@@ -56,7 +56,7 @@ function RepoRail({ repo }: { repo: RepositoryDetail }) {
           </NavLink>
         ))}
       </nav>
-      <div className="mt-auto hidden space-y-1.5 border-t border-hairline px-4 py-4 text-[12px] text-mist-faint md:block">
+      <div className="mt-auto hidden space-y-1.5 border-t border-line px-4 py-4 text-[12px] text-ink-faint md:block">
         {repo.commit_sha && (
           <p>
             {repo.default_branch} at <span className="font-mono">{shortSha(repo.commit_sha)}</span>
@@ -66,7 +66,7 @@ function RepoRail({ repo }: { repo: RepositoryDetail }) {
           href={repo.html_url}
           target="_blank"
           rel="noreferrer noopener"
-          className="inline-flex items-center gap-1.5 hover:text-mist"
+          className="inline-flex items-center gap-1.5 hover:text-ink"
         >
           View on GitHub
           <ExternalLink className="size-3" aria-hidden="true" />

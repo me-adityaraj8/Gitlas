@@ -5,7 +5,7 @@ import type { Evidence } from '../lib/types'
 
 const EVIDENCE: Record<Evidence, { label: string; className: string; icon: typeof CircleCheck }> = {
   sufficient: { label: 'Supported by the code', className: 'text-ready', icon: CircleCheck },
-  partial: { label: 'Partly supported by the code', className: 'text-mist-muted', icon: CircleDashed },
+  partial: { label: 'Partly supported by the code', className: 'text-ink-muted', icon: CircleDashed },
   insufficient: {
     label: 'Not enough evidence in the indexed code',
     className: 'text-failed',
@@ -40,7 +40,7 @@ export function UsageMeta({
 }) {
   if (!model) return null
   return (
-    <span className="inline-flex flex-wrap gap-x-3 gap-y-1 text-mist-faint">
+    <span className="inline-flex flex-wrap gap-x-3 gap-y-1 text-ink-faint">
       <span className="font-mono">{model}</span>
       {inputTokens !== null && outputTokens !== null && (
         <span className="tabular-nums">

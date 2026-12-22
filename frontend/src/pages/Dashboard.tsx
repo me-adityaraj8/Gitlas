@@ -27,30 +27,30 @@ function RepositoryRow({ repo }: { repo: Repository }) {
   return (
     <Link
       to={`/repos/${repo.id}`}
-      className="grid gap-x-8 gap-y-2 px-5 py-4 transition-colors hover:bg-slate sm:grid-cols-[minmax(0,1fr)_auto]"
+      className="grid gap-x-8 gap-y-2 px-5 py-4 transition-colors hover:bg-panel sm:grid-cols-[minmax(0,1fr)_auto]"
     >
       <div className="min-w-0">
         <div className="flex items-center gap-2.5">
           <StatusDot status={repo.status} />
           <span className="truncate text-[15px]">
-            <span className="text-mist-muted">{repo.owner}/</span>
+            <span className="text-ink-muted">{repo.owner}/</span>
             <span className="font-semibold">{repo.name}</span>
           </span>
         </div>
         <div className="pl-[18px]">
           {repo.description && (
-            <p className="mt-1 truncate text-sm text-mist-muted">{repo.description}</p>
+            <p className="mt-1 truncate text-sm text-ink-muted">{repo.description}</p>
           )}
           {isWorking(repo) && (
             <div className="mt-3 max-w-md">
               <ProgressBar value={indexingProgress(repo)} label={`Indexing ${repo.full_name}`} />
-              <p className="mt-1.5 text-[13px] text-mist-muted">{stageLabel(repo)}</p>
+              <p className="mt-1.5 text-[13px] text-ink-muted">{stageLabel(repo)}</p>
             </div>
           )}
           {repo.status === 'failed' && <p className="mt-1 text-sm text-failed">{repo.error}</p>}
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pl-[18px] text-[13px] text-mist-faint sm:justify-end sm:pl-0">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pl-[18px] text-[13px] text-ink-faint sm:justify-end sm:pl-0">
         {languages.length > 0 && <span>{languages.join(', ')}</span>}
         {repo.status === 'ready' && <span>{formatNumber(repo.files_indexed)} files</span>}
         <span>
@@ -100,16 +100,16 @@ export function Dashboard() {
         ) : repos.isError ? (
           <ErrorNotice error={repos.error} onRetry={() => void repos.refetch()} />
         ) : repos.data.length === 0 ? (
-          <div className="max-w-2xl rounded-lg border border-dashed border-hairline-strong px-6 py-7">
+          <div className="max-w-2xl rounded-lg border border-dashed border-line-strong px-6 py-7">
             <h2 className="text-lg">Add your first repository</h2>
-            <p className="mt-1.5 mb-6 text-[15px] text-mist-muted">
+            <p className="mt-1.5 mb-6 text-[15px] text-ink-muted">
               Gitlas downloads it, splits the code into searchable pieces and builds its
               insights. Small and medium repositories take under a minute.
             </p>
             <AddRepositoryForm autoFocus />
           </div>
         ) : (
-          <ul className="divide-y divide-hairline overflow-hidden rounded-lg border border-hairline">
+          <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line">
             {repos.data.map((repo) => (
               <li key={repo.id}>
                 <RepositoryRow repo={repo} />

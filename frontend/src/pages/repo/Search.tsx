@@ -40,7 +40,7 @@ function SearchBox({ initial, onSearch }: { initial: string; onSearch: (query: s
     <form onSubmit={submit} className="flex gap-2" role="search">
       <div className="relative flex-1">
         <SearchIcon
-          className="pointer-events-none absolute top-3 left-3 size-4 text-mist-faint"
+          className="pointer-events-none absolute top-3 left-3 size-4 text-ink-faint"
           aria-hidden="true"
         />
         <input
@@ -64,18 +64,18 @@ function SearchBox({ initial, onSearch }: { initial: string; onSearch: (query: s
 // neeche code snippet jisme match wali lines mark hoti hain.
 function Result({ repoId, result }: { repoId: number; result: SearchResult }) {
   return (
-    <li className="overflow-hidden rounded-lg border border-hairline">
+    <li className="overflow-hidden rounded-lg border border-line">
       <Link
         to={fileLink(repoId, result.path, result.start_line, result.end_line)}
-        className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-hairline bg-slate/60 px-4 py-2 transition-colors hover:bg-slate"
+        className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line bg-panel/60 px-4 py-2 transition-colors hover:bg-panel"
       >
         <span className="min-w-0 text-[13px]">
           <PathLabel path={result.path} />
           {result.symbol && (
-            <span className="ml-3 font-mono text-mist-muted">{result.symbol}</span>
+            <span className="ml-3 font-mono text-ink-muted">{result.symbol}</span>
           )}
         </span>
-        <span className="text-[12px] text-mist-faint">{lineRange(result.start_line, result.end_line)}</span>
+        <span className="text-[12px] text-ink-faint">{lineRange(result.start_line, result.end_line)}</span>
       </Link>
       <CodeView
         code={result.snippet}
@@ -109,7 +109,7 @@ function SearchReady({ repo }: { repo: RepositoryDetail }) {
       <SearchBox key={query} initial={query} onSearch={(text) => go(text, mode)} />
 
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div className="inline-flex rounded-md border border-hairline p-0.5" role="radiogroup" aria-label="Search mode">
+        <div className="inline-flex rounded-md border border-line p-0.5" role="radiogroup" aria-label="Search mode">
           {MODES.map((option) => (
             <button
               key={option.id}
@@ -119,14 +119,14 @@ function SearchReady({ repo }: { repo: RepositoryDetail }) {
               onClick={() => go(query, option.id)}
               title={option.hint}
               className={`rounded px-3 py-1 text-[13px] transition-colors ${
-                mode === option.id ? 'bg-slate-raised text-mist' : 'text-mist-muted hover:text-mist'
+                mode === option.id ? 'bg-raised text-ink' : 'text-ink-muted hover:text-ink'
               }`}
             >
               {option.label}
             </button>
           ))}
         </div>
-        <span className="text-[13px] text-mist-faint">{MODES.find((m) => m.id === mode)?.hint}</span>
+        <span className="text-[13px] text-ink-faint">{MODES.find((m) => m.id === mode)?.hint}</span>
       </div>
 
       {noEmbeddings && mode !== 'keyword' && (
@@ -138,18 +138,18 @@ function SearchReady({ repo }: { repo: RepositoryDetail }) {
 
       <div className="mt-8">
         {!query ? (
-          <div className="max-w-2xl space-y-3 text-[15px] text-mist-muted">
+          <div className="max-w-2xl space-y-3 text-[15px] text-ink-muted">
             <p>
-              <span className="text-mist">Keyword</span> finds exact identifiers such as{' '}
-              <code className="font-mono text-mist">createServer</code>, config keys and error
+              <span className="text-ink">Keyword</span> finds exact identifiers such as{' '}
+              <code className="font-mono text-ink">createServer</code>, config keys and error
               messages.
             </p>
             <p>
-              <span className="text-mist">Semantic</span> finds code by what it does, like
+              <span className="text-ink">Semantic</span> finds code by what it does, like
               “retry failed requests” or “where sessions expire”.
             </p>
             <p>
-              <span className="text-mist">Hybrid</span> runs both and merges the rankings. It is
+              <span className="text-ink">Hybrid</span> runs both and merges the rankings. It is
               usually the best place to start.
             </p>
           </div>
@@ -159,20 +159,20 @@ function SearchReady({ repo }: { repo: RepositoryDetail }) {
           <ErrorNotice error={search.error} onRetry={() => void search.refetch()} />
         ) : (
           <div className={search.isFetching ? 'opacity-60 transition-opacity' : ''}>
-            <div className="mb-4 flex items-center gap-2 text-[13px] text-mist-faint">
+            <div className="mb-4 flex items-center gap-2 text-[13px] text-ink-faint">
               {search.isFetching && <Spinner className="size-3.5" />}
               {search.data.results.length} results in {search.data.took_ms} ms
             </div>
             {search.data.notice && <Notice className="mb-4">{search.data.notice}</Notice>}
             {search.data.files.length > 0 && (
               <div className="mb-6">
-                <h2 className="mb-2 text-[13px] font-normal text-mist-faint">Files with matching names</h2>
+                <h2 className="mb-2 text-[13px] font-normal text-ink-faint">Files with matching names</h2>
                 <ul className="flex flex-wrap gap-2">
                   {search.data.files.map((file) => (
                     <li key={file.path}>
                       <Link
                         to={fileLink(repo.id, file.path)}
-                        className="block rounded-md border border-hairline px-2.5 py-1 text-[13px] hover:border-hairline-strong"
+                        className="block rounded-md border border-line px-2.5 py-1 text-[13px] hover:border-line-strong"
                       >
                         <PathLabel path={file.path} />
                       </Link>
@@ -182,7 +182,7 @@ function SearchReady({ repo }: { repo: RepositoryDetail }) {
               </div>
             )}
             {search.data.results.length === 0 ? (
-              <p className="text-[15px] text-mist-muted">
+              <p className="text-[15px] text-ink-muted">
                 Nothing matched “{query}”. Try other words
                 {mode === 'keyword' ? ', or switch to semantic search to search by meaning.' : '.'}
               </p>

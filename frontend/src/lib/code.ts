@@ -2,32 +2,33 @@
 import type { PrismTheme } from 'prism-react-renderer'
 
 /*
-  Muted token colours that sit on graphite. Amber is deliberately absent:
-  it is reserved for highlighted (cited, matched, selected) lines.
+  Token colours come from the --code-* variables in index.css, so code follows the
+  light or dark theme. Magenta is deliberately absent: it is reserved for
+  highlighted (cited, matched, selected) lines.
 */
 export const codeTheme: PrismTheme = {
-  plain: { color: '#d5d9e2', backgroundColor: 'transparent' },
+  plain: { color: 'var(--code-text)', backgroundColor: 'transparent' },
   styles: [
     {
       types: ['comment', 'prolog', 'doctype', 'cdata'],
-      style: { color: '#7b8292', fontStyle: 'italic' },
+      style: { color: 'var(--code-comment)', fontStyle: 'italic' },
     },
-    { types: ['keyword', 'selector', 'important', 'atrule', 'rule'], style: { color: '#c4a8f3' } },
+    { types: ['keyword', 'selector', 'important', 'atrule', 'rule'], style: { color: 'var(--code-keyword)' } },
     {
       types: ['string', 'char', 'attr-value', 'regex', 'inserted', 'template-string'],
-      style: { color: '#9dcfa5' },
+      style: { color: 'var(--code-string)' },
     },
-    { types: ['function', 'function-variable', 'method'], style: { color: '#8fbcf7' } },
-    { types: ['class-name', 'maybe-class-name', 'namespace'], style: { color: '#8fd3cf' } },
-    { types: ['number', 'boolean', 'constant', 'symbol'], style: { color: '#f0a58e' } },
-    { types: ['operator', 'punctuation'], style: { color: '#8e95a4' } },
-    { types: ['tag'], style: { color: '#e9a0b6' } },
-    { types: ['attr-name', 'property', 'property-access'], style: { color: '#aac7e9' } },
-    { types: ['builtin', 'decorator'], style: { color: '#8fd3cf' } },
-    { types: ['deleted'], style: { color: '#f08a7e' } },
-    { types: ['title', 'bold'], style: { color: '#e6e8ee', fontWeight: '600' } },
+    { types: ['function', 'function-variable', 'method'], style: { color: 'var(--code-function)' } },
+    { types: ['class-name', 'maybe-class-name', 'namespace'], style: { color: 'var(--code-type)' } },
+    { types: ['number', 'boolean', 'constant', 'symbol'], style: { color: 'var(--code-number)' } },
+    { types: ['operator', 'punctuation'], style: { color: 'var(--code-punctuation)' } },
+    { types: ['tag'], style: { color: 'var(--code-tag)' } },
+    { types: ['attr-name', 'property', 'property-access'], style: { color: 'var(--code-property)' } },
+    { types: ['builtin', 'decorator'], style: { color: 'var(--code-type)' } },
+    { types: ['deleted'], style: { color: 'var(--code-tag)' } },
+    { types: ['title', 'bold'], style: { color: 'var(--code-text)', fontWeight: '600' } },
     { types: ['italic'], style: { fontStyle: 'italic' } },
-    { types: ['url'], style: { color: '#8fbcf7', textDecorationLine: 'underline' } },
+    { types: ['url'], style: { color: 'var(--code-function)', textDecorationLine: 'underline' } },
   ],
 }
 

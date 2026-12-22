@@ -12,8 +12,8 @@ import { PathLabel, SectionTitle } from './ui'
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
-      <dt className="text-mist-faint">{label}</dt>
-      <dd className="mt-0.5 text-mist">{children}</dd>
+      <dt className="text-ink-faint">{label}</dt>
+      <dd className="mt-0.5 text-ink">{children}</dd>
     </div>
   )
 }
@@ -68,7 +68,7 @@ export function Insights({ repoId, insights }: { repoId: number; insights: Insig
                 <Link to={fileLink(repoId, entry.path)} className="hover:underline">
                   <PathLabel path={entry.path} />
                 </Link>
-                <p className="text-mist-faint">{entry.reason}</p>
+                <p className="text-ink-faint">{entry.reason}</p>
               </li>
             ))}
           </ul>
@@ -81,8 +81,8 @@ export function Insights({ repoId, insights }: { repoId: number; insights: Insig
           <ul className="space-y-2 text-[13px]">
             {scripts.slice(0, 10).map((script) => (
               <li key={`${script.manifest}:${script.name}`}>
-                <span className="font-mono text-mist">{script.name}</span>
-                <p className="truncate font-mono text-[12px] text-mist-faint" title={script.command}>
+                <span className="font-mono text-ink">{script.name}</span>
+                <p className="truncate font-mono text-[12px] text-ink-faint" title={script.command}>
                   {script.command}
                 </p>
               </li>
@@ -96,7 +96,7 @@ export function Insights({ repoId, insights }: { repoId: number; insights: Insig
           <SectionTitle aside={`${dependencies.length} total`}>Dependencies</SectionTitle>
           <ul className="flex flex-wrap gap-1.5">
             {dependencies.slice(0, 30).map((name) => (
-              <li key={name} className="rounded border border-hairline px-1.5 py-0.5 font-mono text-[12px] text-mist-muted">
+              <li key={name} className="rounded border border-line px-1.5 py-0.5 font-mono text-[12px] text-ink-muted">
                 {name}
               </li>
             ))}
@@ -124,8 +124,8 @@ export function Insights({ repoId, insights }: { repoId: number; insights: Insig
           <ul className="space-y-1.5 text-[13px]">
             {skipped.map(([reason, count]) => (
               <li key={reason} className="flex justify-between gap-3">
-                <span className="text-mist-muted first-letter:uppercase">{reason}</span>
-                <span className="text-mist-faint tabular-nums">{formatNumber(count)}</span>
+                <span className="text-ink-muted first-letter:uppercase">{reason}</span>
+                <span className="text-ink-faint tabular-nums">{formatNumber(count)}</span>
               </li>
             ))}
           </ul>

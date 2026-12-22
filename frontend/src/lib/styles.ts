@@ -5,14 +5,13 @@ import type { FileRole } from './types'
 export type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
 
 const BUTTON_BASE =
-  'inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-[5px] px-3.5 text-sm font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-55'
+  'inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-55'
 
 const BUTTON_VARIANTS: Record<Variant, string> = {
-  primary:
-    'border border-highlight-soft bg-highlight text-highlight-ink shadow-[inset_0_-2px_0_rgb(120_82_10/0.45)] hover:bg-highlight-soft',
+  primary: 'bg-ink text-canvas shadow-[0_1px_2px_rgb(7_23_27/0.18)] hover:bg-ink/88',
   secondary:
-    'border border-hairline-strong bg-slate text-mist hover:border-highlight/50 hover:bg-slate-raised',
-  ghost: 'text-mist-muted hover:bg-slate-raised hover:text-mist',
+    'border border-line-strong bg-panel text-ink shadow-[0_1px_1px_rgb(7_23_27/0.04)] hover:border-ink-faint hover:bg-raised',
+  ghost: 'text-ink-muted hover:bg-raised hover:text-ink',
   danger: 'border border-failed/40 text-failed hover:bg-failed/10',
 }
 
@@ -23,14 +22,14 @@ export function buttonClass(variant: Variant = 'secondary', extra = ''): string 
 }
 
 export const inputClass =
-  'h-10 w-full rounded-md border border-hairline-strong bg-graphite px-3 text-[15px] text-mist placeholder:text-mist-faint focus:border-highlight/60 focus:outline-none focus-visible:outline-2 focus-visible:outline-highlight'
+  'h-10 w-full rounded-lg border border-line-strong bg-panel px-3 text-[15px] text-ink placeholder:text-ink-faint focus:border-ink-faint focus:outline-none focus-visible:outline-2 focus-visible:outline-accent'
 
 /** The dot beside a file on the map, by the part it plays. */
 export const ROLE_COLORS: Record<FileRole, string> = {
-  routes: 'bg-highlight',
-  components: 'bg-[#e0967c]',
-  library: 'bg-[#c9b48a]',
-  config: 'bg-ready',
-  tests: 'bg-working',
-  examples: 'bg-mist-faint',
+  routes: 'bg-role-routes',
+  components: 'bg-role-components',
+  library: 'bg-role-library',
+  config: 'bg-role-config',
+  tests: 'bg-role-tests',
+  examples: 'bg-role-examples',
 }

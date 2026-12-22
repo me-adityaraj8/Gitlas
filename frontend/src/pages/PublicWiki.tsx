@@ -8,6 +8,7 @@ import { useEffect } from 'react'
 import { Link, useParams } from 'react-router'
 
 import { Wordmark } from '../components/Logo'
+import { ThemeToggle } from '../components/ThemeToggle'
 import { ButtonLink, ErrorNotice, Notice, PageLoader, Spinner } from '../components/ui'
 import { WikiView } from '../components/WikiView'
 import { ApiError } from '../lib/api'
@@ -22,11 +23,12 @@ import { findPage, isWriting, publicWikiPath, writtenPages } from '../lib/wiki'
 function PublicHeader() {
   const { user, loading } = useAuth()
   return (
-    <header className="sticky top-0 z-30 flex h-12 items-center gap-4 border-b border-hairline bg-graphite/95 px-4 backdrop-blur">
+    <header className="sticky top-0 z-30 flex h-12 items-center gap-4 border-b border-line bg-canvas/85 px-4 backdrop-blur">
       <Link to="/" className="shrink-0 rounded-md" aria-label="Gitlas home">
         <Wordmark />
       </Link>
       <div className="ml-auto flex items-center gap-1">
+        <ThemeToggle />
         {!loading &&
           (user ? (
             <ButtonLink to="/repos" variant="ghost">
@@ -47,15 +49,15 @@ function PublicHeader() {
 function RepositoryBar({ wiki }: { wiki: Wiki }) {
   const repo = wiki.repository
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-3 border-b border-hairline pb-6">
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-3 border-b border-line pb-6">
       <div className="min-w-0">
         <p className="text-xl font-semibold tracking-tight break-words">
-          <span className="font-normal text-mist-muted">{repo.owner} / </span>
+          <span className="font-normal text-ink-muted">{repo.owner} / </span>
           {repo.name}
         </p>
-        {repo.description && <p className="mt-1 max-w-2xl text-mist-muted">{repo.description}</p>}
+        {repo.description && <p className="mt-1 max-w-2xl text-ink-muted">{repo.description}</p>}
       </div>
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-mist-faint">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-ink-faint">
         <span className="inline-flex items-center gap-1.5">
           <Star className="size-3.5" aria-hidden="true" />
           {formatNumber(repo.stars)}
@@ -69,7 +71,7 @@ function RepositoryBar({ wiki }: { wiki: Wiki }) {
           href={repo.html_url}
           target="_blank"
           rel="noreferrer noopener"
-          className="inline-flex items-center gap-1.5 transition-colors hover:text-mist"
+          className="inline-flex items-center gap-1.5 transition-colors hover:text-ink"
         >
           View on GitHub
           <ExternalLink className="size-3" aria-hidden="true" />
@@ -88,7 +90,7 @@ function Missing({ owner, name, invalid }: { owner: string; name: string; invali
       <h1 className="text-2xl">
         {invalid ? 'That isn’t a GitHub repository' : `There’s no wiki for ${owner}/${name} yet`}
       </h1>
-      <p className="mt-2 text-mist-muted">
+      <p className="mt-2 text-ink-muted">
         {invalid
           ? 'Wiki addresses follow GitHub: /owner/name, for example /expressjs/express.'
           : 'Wikis are written for public GitHub repositories after they are indexed on Gitlas.'}
@@ -144,7 +146,7 @@ export function PublicWiki() {
         <RepositoryBar wiki={data} />
         {isWriting(data) && (
           <Notice className="mb-6">
-            <span className="inline-flex items-center gap-2 text-mist">
+            <span className="inline-flex items-center gap-2 text-ink">
               <Spinner />
               {data.pages.length
                 ? `This wiki is being written: ${writtenPages(data)} of ${data.pages.length} pages done.`

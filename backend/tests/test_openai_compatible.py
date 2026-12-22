@@ -140,6 +140,8 @@ def test_errors_become_messages_users_can_act_on(status, message):
     [
         ("It reads the log【S3†L1-L5】.", "It reads the log[S3]."),
         ("Both【S1】 and 【S2†L1-L9, S4†L3】", "Both[S1] and [S2][S4]"),
+        ("Set up [`S1`][`S4`], then [`S2`, `S3†L4`]", "Set up [S1][S4], then [S2][S3]"),
+        ("const s = [S3Client, S3]", "const s = [S3Client, S3]"),
         ("hooks/band\u2011import.js [S1]", "hooks/band-import.js [S1]"),
         ("Other text【note】stays", "Other text【note】stays"),
     ],

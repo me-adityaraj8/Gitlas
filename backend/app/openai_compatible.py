@@ -48,16 +48,19 @@ def retry_delay(response: httpx.Response, attempt: int) -> float:
     return 2.0 * 2**attempt
 
 
-_WIDE_CITATION = re.compile(r"【([^】]*S\d[^】]*)】")
+# One source id as gpt-oss may write it: S3, `S3` or S3†L1-L5. A citation is a bracketed list.
+_ID = r"`?S\d+(?:†[^\[\]【】,;`]*)?`?"
+_CITATION = re.compile(rf"[\[【]\s*({_ID}(?:[\s,;]+{_ID})*)\s*[\]】]")
 
 
-# Groq ka gpt-oss model apni aadat se 【S3†L1-L5】 likhta hai, jabki poora app [S3] dhoondhta hai.
-# Yahin seedha kar dete hain, warna answers, guides aur wiki ke citations click nahi hote.
+# Groq ka gpt-oss model kabhi 【S3†L1-L5】, kabhi [`S3`] likhta hai, jabki poora app [S3]
+# dhoondhta hai. Yahin seedha kar dete hain, warna answers, guides aur wiki ke citations click
+# nahi hote.
 def plain_text(text: str) -> str:
-    """Undo gpt-oss's own habits: 【S3†L1-L5】 becomes [S3], and its non-breaking hyphens
+    """Undo gpt-oss's own habits: 【S3†L1-L5】 and [`S3`] become [S3], and its non-breaking hyphens
     become normal ones, so file names in answers match the real ones."""
     text = text.replace("\u2011", "-")
-    return _WIDE_CITATION.sub(
+    return _CITATION.sub(
         lambda match: "".join(f"[{id}]" for id in re.findall(r"\bS\d+", match.group(1))), text
     )
 

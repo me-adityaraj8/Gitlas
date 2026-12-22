@@ -113,3 +113,56 @@ def test_query_terms_and_rrf():
 
     # 1 is ranked 1st and 2nd; 3 is 3rd and 1st; 2 appears once.
     assert [h.chunk_id for h in fused] == [1, 3, 2]
+
+
+def test_plural_and_singular_words_find_each_other():
+    from app.search import query_terms
+
+    assert query_terms("tell me about all the dependencies in this project") == ["dependenc"]
+    assert query_terms("which dependency") == ["dependenc"]
+
+
+def test_questions_about_tests_find_the_tests(client, auth_headers):
+    code = "def parse_price(text):\n    # parse_price('2') gives 2.0\n    return float(text)\n"
+    files = {
+        "shop/price.py": code,
+        "tests/test_price.py": "from shop.price import parse_price\n\n\n"
+        "def test_parse_price():\n    assert parse_price('2') == 2\n",
+    }
+    app.dependency_overrides[get_github_client] = lambda: FakeGitHub(files)
+    repo = client.post("/api/repositories", json={"url": "octo/shop"}, headers=auth_headers).json()
+
+    def first(question: str) -> str:
+        response = search(client, auth_headers, repo["id"], question, mode="keyword")
+        return response.json()["results"][0]["path"]
+
+    assert first("how does parse_price work") == "shop/price.py"
+    assert first("where is parse_price tested") == "tests/test_price.py"
+
+
+def test_the_candidate_limit_keeps_the_best_matches(client, auth_headers, monkeypatch):
+    monkeypatch.setattr("app.search.CANDIDATES", 3)
+    files = {f"a{n}.py": f"def order_{n}():\n    return {n}\n" for n in range(6)}
+    files["z.py"] = "def refund():\n    return 'order refund'\n"  # last in the index
+    app.dependency_overrides[get_github_client] = lambda: FakeGitHub(files)
+    repo = client.post("/api/repositories", json={"url": "octo/shop"}, headers=auth_headers).json()
+
+    body = search(client, auth_headers, repo["id"], "order refund", mode="keyword").json()
+
+    assert body["results"][0]["path"] == "z.py"
+
+
+def test_a_changelog_ranks_below_the_code_it_mentions(client, auth_headers):
+    files = {
+        "CHANGELOG.md": "# Changelog\n\n- refund: faster refund\n- refund: fix refund twice\n",
+        "pay.py": "def refund(order):\n    return order.total\n",
+    }
+    app.dependency_overrides[get_github_client] = lambda: FakeGitHub(files)
+    repo = client.post("/api/repositories", json={"url": "octo/shop"}, headers=auth_headers).json()
+
+    def first(question: str) -> str:
+        response = search(client, auth_headers, repo["id"], question, mode="keyword")
+        return response.json()["results"][0]["path"]
+
+    assert first("how does refund work") == "pay.py"
+    assert first("refund changelog") == "CHANGELOG.md"

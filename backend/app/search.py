@@ -9,15 +9,18 @@
   Chunks that rank well in both lists rise to the top.
 """
 
+import logging
 import re
 from dataclasses import dataclass, field
 
-from sqlalchemy import desc, false, or_, select
+from sqlalchemy import case, desc, false, func, literal, or_, select
 from sqlalchemy.orm import Session
 
 from app.code_graph import is_example_path, is_test_path
 from app.embeddings import Embedder, EmbeddingError
 from app.models import Chunk, RepoFile
+
+logger = logging.getLogger("gitlas.search")
 
 RRF_K = 60  # the standard constant from the original RRF paper
 CANDIDATES = 400  # keyword candidates fetched before ranking
@@ -49,23 +52,27 @@ class SearchOutcome:
 STOP_WORDS = set(
     "a an and are as at be by can could do does for from has have how i if in into is it its "
     "me my of on or should so that the their them then there these this to use used uses using "
-    "was we what when where which who why will with would you your".split()
+    "was we what when where which who why will with would you your "
+    # Said about the repository itself, so they match everywhere or nowhere useful.
+    "about all codebase explain please project repo repository tell".split()
 )
+CHANGELOG = re.compile(r"(changelog|changes|history|releases?|news)\b")
 MIN_SIMILARITY = 0.05  # semantic hits below this are unrelated noise
 
 
-# Word ka aam English ending hatata hai ("tokens" se "token", "verified" se "verifi"), taaki search
-# ek hi word ke alag roop bhi dhoondh le.
+# Word ka aam English ending hatata hai ("tokens" se "token", "dependencies" se "dependenc"), taaki
+# search ek hi word ke alag roop bhi dhoondh le.
 def stem(word: str) -> str:
     """Strip a common English ending so "tokens" finds "token" and "verified" finds "verify".
 
-    Matching is by substring, so a shortened stem still finds the longer forms.
+    Matching is by substring, so a stem must be the part all forms share: "dependenc" finds
+    both "dependency" and "dependencies".
     """
     if len(word) <= 4:
         return word
-    for ending, replacement in (("ies", "y"), ("ied", ""), ("ing", ""), ("ed", ""), ("es", "")):
-        if word.endswith(ending) and len(word) - len(ending) >= 3:
-            return word[: -len(ending)] + replacement
+    for ending, shortest in (("ies", 4), ("y", 4), ("ied", 3), ("ing", 3), ("ed", 3), ("es", 3)):
+        if word.endswith(ending) and len(word) - len(ending) >= shortest:
+            return word[: -len(ending)]
     if word.endswith("s") and not word.endswith("ss"):
         return word[:-1]
     return word
@@ -106,14 +113,15 @@ def keyword_search(db: Session, repository_id: int, query: str, limit: int = 20)
     terms = query_terms(query)
     if not terms:
         return []
-    conditions = []
-    for term in terms:
-        pattern = _like(term)
-        conditions += [
-            Chunk.content.ilike(pattern, escape="\\"),
-            Chunk.symbol.ilike(pattern, escape="\\"),
-            Chunk.path.ilike(pattern, escape="\\"),
-        ]
+    has_term = [
+        or_(
+            Chunk.content.ilike(_like(term), escape="\\"),
+            func.coalesce(Chunk.symbol, "").ilike(_like(term), escape="\\"),
+            Chunk.path.ilike(_like(term), escape="\\"),
+        )
+        for term in terms
+    ]
+    matched = sum((case((condition, 1), else_=0) for condition in has_term), literal(0))
     # "index.js" names src/index.js as well as index.js; "src/index.js" names only the first.
     named = or_(
         false(),
@@ -125,8 +133,9 @@ def keyword_search(db: Session, repository_id: int, query: str, limit: int = 20)
     )
     rows = db.execute(
         select(Chunk, named.label("named"))
-        .where(Chunk.repository_id == repository_id, or_(named, *conditions))
-        .order_by(desc("named"), Chunk.id)  # so the limit never drops a file the query names
+        .where(Chunk.repository_id == repository_id, or_(named, *has_term))
+        # Best candidates first, so the limit drops only chunks that would rank low anyway.
+        .order_by(desc("named"), matched.desc(), Chunk.id)
         .limit(CANDIDATES)
     ).all()
 
@@ -142,7 +151,8 @@ def keyword_search(db: Session, repository_id: int, query: str, limit: int = 20)
 
 # Ek chunk ko points deta hai: word kitni baar aaya, function ka naam ya file ka naam usi word pe
 # hai ya nahi, poora phrase mila ya nahi. Tests aur examples ko thoda kam points, taaki asli code
-# upar aaye.
+# upar aaye; par sawaal hi tests ke baare mein ho toh test files ko zyada. Changelog mein har
+# feature ka naam hota hai par samjhaya kuch nahi hota, isliye use aadhe points.
 def _keyword_score(chunk: Chunk, terms: list[str], phrase: str) -> float:
     text = chunk.content.lower()
     symbol = (chunk.symbol or "").lower()
@@ -163,8 +173,16 @@ def _keyword_score(chunk: Chunk, terms: list[str], phrase: str) -> float:
     if len(phrase) >= 3 and len(terms) > 1 and phrase in text:
         score += 8  # the exact phrase appears
     score *= matched / len(terms)  # chunks with all the words beat chunks with some
-    if is_test_path(chunk.path) or is_example_path(chunk.path):
+    if is_test_path(chunk.path) and "test" in terms:
+        score *= 2  # "where is this tested?" wants the tests
+    elif is_test_path(chunk.path) or is_example_path(chunk.path):
         score *= 0.8  # prefer application code over tests and examples
+    elif (
+        CHANGELOG.match(name)
+        and chunk.language in ("markdown", "text")
+        and not CHANGELOG.search(phrase)
+    ):
+        score *= 0.5  # a changelog names every feature but explains none
     return score
 
 
@@ -240,7 +258,8 @@ def search(
         try:
             vector = embedder.embed([query], input_type="query")[0]
         except EmbeddingError as exc:
-            notice = f"Semantic search failed ({exc}), so these are keyword results."
+            logger.warning("Semantic search failed, using keyword search: %s", exc)
+            notice = "Search by meaning is busy right now, so these are keyword results."
         else:
             semantic = semantic_search(db, repository_id, vector, limit * 2)
             if mode == "semantic":

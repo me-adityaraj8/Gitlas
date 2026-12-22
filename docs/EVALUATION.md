@@ -55,6 +55,23 @@ otherwise they are reported as skipped.
 
 ## Results
 
+### Run 2: keyword retrieval, 22 December 2026
+
+- Same repository, commit, questions and machine as run 1
+- Raw output: `backend/eval/results/2026-12-22-135447-expressjs-express.json`
+
+| Mode | Hit@1 | Hit@3 | Hit@5 | Hit@10 | MRR | p50 | p95 |
+|---|---|---|---|---|---|---|---|
+| Keyword | 0.77 | 0.88 | 0.92 | 1.00 | 0.836 | 68.3 ms | 106.9 ms |
+
+Three changes to keyword search since run 1:
+
+- A changelog scores half, because run 1 showed `History.md` outranking the code.
+- The best 400 candidates are ranked, not the first 400 in file order. This is
+  what made search slower.
+- "dependency" and "dependencies" find each other, and questions about tests
+  prefer test files.
+
 ### Run 1: keyword retrieval, 19 December 2026
 
 - Repository: expressjs/express at commit `43fca52`

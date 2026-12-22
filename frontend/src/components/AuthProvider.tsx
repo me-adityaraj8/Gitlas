@@ -57,6 +57,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [finish],
   )
 
+  // GitHub se laaya one-time code API ko deta hai; aage sab kuch email sign in jaisa hi hai.
+  const signInWithGitHub = useCallback(
+    async (code: string, verifier: string) => {
+      const body = { code, verifier }
+      finish(await api<AuthResponse>('/api/auth/github', { method: 'POST', body }))
+    },
+    [finish],
+  )
+
   // Server pe session mitata hai (fail ho toh bhi aage badhta hai), phir token aur cache saaf karke
   // user ko signed out kar deta hai.
   const signOut = useCallback(async () => {
@@ -85,9 +94,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       retry: () => void refetch(),
       signIn,
       signUp,
+      signInWithGitHub,
       signOut,
     }),
-    [token, me.data, me.isPending, me.fetchStatus, me.error, refetch, signIn, signUp, signOut],
+    [
+      token,
+      me.data,
+      me.isPending,
+      me.fetchStatus,
+      me.error,
+      refetch,
+      signIn,
+      signUp,
+      signInWithGitHub,
+      signOut,
+    ],
   )
   return <AuthContext value={value}>{children}</AuthContext>
 }

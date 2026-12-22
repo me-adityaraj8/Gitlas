@@ -4,6 +4,7 @@ export type Health = {
   status: 'ok' | 'degraded'
   database: 'up' | 'down'
   semantic_search: boolean
+  github_sign_in: boolean
   assistant: boolean
 }
 

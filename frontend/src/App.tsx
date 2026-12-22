@@ -19,6 +19,7 @@ import { useAuth } from './lib/auth'
 import { AddRepository } from './pages/AddRepository'
 import { AuthPage } from './pages/AuthPage'
 import { Dashboard } from './pages/Dashboard'
+import { GitHubReturn } from './pages/GitHubReturn'
 import { Landing } from './pages/Landing'
 import { NotFound } from './pages/NotFound'
 import { PublicWiki } from './pages/PublicWiki'
@@ -82,6 +83,7 @@ const router = createBrowserRouter([
     children: [
       { path: '/', element: <Landing /> },
       { path: '/sign-in', element: <AuthPage mode="sign-in" /> },
+      { path: '/sign-in/github', element: <GitHubReturn /> },
       { path: '/sign-up', element: <AuthPage mode="sign-up" /> },
       {
         element: <RequireAuth />,

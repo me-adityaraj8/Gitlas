@@ -41,7 +41,13 @@ export function useHealth() {
       } catch (error) {
         // 503 means the API answered but its database did not.
         if (error instanceof ApiError && error.status === 503) {
-          return { status: 'degraded', database: 'down', semantic_search: false, assistant: false }
+          return {
+            status: 'degraded',
+            database: 'down',
+            semantic_search: false,
+            assistant: false,
+            github_sign_in: false,
+          }
         }
         throw error
       }

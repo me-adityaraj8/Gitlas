@@ -10,6 +10,7 @@ export type AuthState = {
   retry: () => void
   signIn: (email: string, password: string) => Promise<void>
   signUp: (email: string, password: string) => Promise<void>
+  signInWithGitHub: (code: string, verifier: string) => Promise<void>
   signOut: () => Promise<void>
 }
 

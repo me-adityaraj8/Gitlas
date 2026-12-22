@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router'
 
 import { ContourArt } from '../components/ContourArt'
+import { GitHubButton } from '../components/GitHubButton'
 import { Wordmark } from '../components/Logo'
 import { Button, Notice, Spinner } from '../components/ui'
 import { errorText } from '../lib/api'
@@ -55,7 +56,8 @@ export function AuthPage({ mode }: { mode: 'sign-in' | 'sign-up' }) {
             : 'Your repositories, conversations and notes stay private to your account.'}
         </p>
 
-        <form onSubmit={submit} className="mt-8 space-y-5">
+        <GitHubButton next={next} />
+        <form onSubmit={submit} className="mt-5 space-y-5">
           <div className="space-y-1.5">
             <label htmlFor="email" className="block text-sm font-medium">
               Email

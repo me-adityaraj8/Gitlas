@@ -49,7 +49,8 @@ describe('AuthPage', () => {
 
     expect(await screen.findByText('Dashboard')).toBeInTheDocument()
     expect(localStorage.getItem('gitlas.token')).toBe('session-token')
-    expect(calls[0].body).toEqual({ email: 'ada@example.com', password: 'correct horse battery' })
+    const login = calls.find((call) => call.method === 'POST')
+    expect(login?.body).toEqual({ email: 'ada@example.com', password: 'correct horse battery' })
   })
 
   it('returns to the page that asked for sign-in', async () => {

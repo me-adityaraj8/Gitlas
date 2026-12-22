@@ -122,6 +122,10 @@ rest, edit `backend/.env`:
   [OAuth app](https://github.com/settings/developers) with the redirect URI
   `http://localhost:5173/sign-in/github`, then set `GITHUB_CLIENT_ID` and
   `GITHUB_CLIENT_SECRET`.
+- **Continue with Google** (optional). Make an
+  [OAuth client](https://console.cloud.google.com/auth/clients) of type "Web
+  application" with the redirect URI `http://localhost:5173/sign-in/google`,
+  then set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
 - **Higher GitHub limits** (optional). Set `GITHUB_TOKEN` to a fine-grained
   token with read-only access to public repositories.
 

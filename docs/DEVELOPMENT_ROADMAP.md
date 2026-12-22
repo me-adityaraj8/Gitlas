@@ -60,7 +60,7 @@ Each phase leaves the application runnable. A phase is done when its checklist i
 
 ## Phase 8 — Security and reliability
 - [x] Accounts (Argon2 passwords, hashed session tokens)
-- [x] Sign-in with GitHub (OAuth with `state` and PKCE)
+- [x] Sign-in with GitHub and Google (OAuth with `state` and PKCE)
 - [x] Per-user data isolation on every repository, file and conversation route
 - [x] Rate limits on sign-in attempts and on requests per IP
 - [x] Limits on questions per day and repositories per user

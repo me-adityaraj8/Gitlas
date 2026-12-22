@@ -43,7 +43,7 @@ migrations every time it starts.
    | `FRONTEND_ORIGINS` | Your Vercel URL. Put `http://localhost:5173` for now and change it in step 4 |
    | `GEMINI_API_KEY`, `GROQ_API_KEY` or `ANTHROPIC_API_KEY` | One AI model key, for answers, guides and wikis: [Gemini](https://aistudio.google.com/apikey) and [Groq](https://console.groq.com/keys) have free tiers; Claude keys come from the [Claude Console](https://platform.claude.com). Leave all three empty to turn these features off |
    | `VOYAGE_API_KEY` | A key from [Voyage AI](https://dash.voyageai.com). Leave empty for keyword search only |
-   | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Optional, for "Continue with GitHub". Leave empty for now; step 5 fills them in |
+   | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional, for "Continue with GitHub" and "Continue with Google". Leave empty for now; step 5 fills them in |
    | `GITHUB_TOKEN` | Optional. A fine-grained token with read-only access to public repositories raises GitHub's limit from 60 to 5,000 requests an hour |
 
 3. Create the service. Render builds `backend/Dockerfile`; on start the
@@ -79,7 +79,11 @@ shows it, without a trailing slash (`https://gitlas.vercel.app`). To allow
 more than one origin, separate them with commas. Save; Render restarts the
 service.
 
-## 5. Sign-in with GitHub (optional)
+## 5. Sign-in with GitHub and Google (optional)
+
+Each works on its own. The sign-in page shows a button for each one you set up.
+
+**GitHub**
 
 1. On GitHub, open
    [Settings > Developer settings > OAuth Apps](https://github.com/settings/developers)
@@ -89,12 +93,25 @@ service.
    `https://gitlas.vercel.app/sign-in/github`. Leave wildcard matching, device
    flow and token expiry off: Gitlas uses none of them.
 3. Copy the client ID, generate a client secret, and put both in Render as
-   `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`. The sign-in page then shows
-   the button.
+   `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`.
 
-GitHub sends people back to the first address in `FRONTEND_ORIGINS`, so keep
-the Vercel URL first. For local development, make a second app with
-`http://localhost:5173/sign-in/github`, so the live site's secret stays off
+**Google**
+
+1. In the [Google Cloud console](https://console.cloud.google.com/auth/overview),
+   create a project and fill in the Google Auth Platform's setup: app name,
+   support email, and **External** as the audience.
+2. Under [Clients](https://console.cloud.google.com/auth/clients), create a
+   client of type **Web application** with the redirect URI
+   `https://gitlas.vercel.app/sign-in/google` (your Vercel URL).
+3. Put its ID and secret in Render as `GOOGLE_CLIENT_ID` and
+   `GOOGLE_CLIENT_SECRET`.
+4. Under **Audience**, publish the app. Until then only the test users you list
+   there can sign in.
+
+Both send people back to the first address in `FRONTEND_ORIGINS`, so keep the
+Vercel URL first. For local development, make separate apps with
+`http://localhost:5173/sign-in/github` and
+`http://localhost:5173/sign-in/google`, so the live site's secret stays off
 your computer.
 
 ## 6. Check it works
@@ -116,6 +133,7 @@ Backend (Render, or `backend/.env` locally):
 | `FRONTEND_ORIGINS` | `http://localhost:5173` | Browser origins allowed by CORS, comma-separated |
 | `GITHUB_TOKEN` | empty | Higher GitHub rate limit |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | empty | A GitHub OAuth app, for "Continue with GitHub". Both are needed |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | empty | A Google OAuth client, for "Continue with Google". Both are needed |
 | `VOYAGE_API_KEY` | empty | Embeddings for semantic and hybrid search |
 | `EMBEDDING_MODEL` | `voyage-code-4` | |
 | `EMBEDDING_BATCH_TOKENS` | `8000` | Tokens per embeddings request. Raise it once Voyage AI has a payment method on file (higher rate limits) |

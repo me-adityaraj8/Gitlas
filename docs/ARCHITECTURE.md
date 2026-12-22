@@ -27,7 +27,7 @@ that explains it; this table is the map.
 | `schemas.py` | Pydantic models: the JSON each endpoint accepts and returns |
 | `deps.py` | Shared dependencies: the database session and the signed-in user |
 | `security.py` | Argon2 password hashing and session tokens |
-| `github_oauth.py` | Sign-in with GitHub: the link to GitHub, then swapping its one-time code for the user's id and email |
+| `oauth.py` | Sign-in with GitHub and Google: the link to the provider, then swapping its one-time code for the user's id and email |
 | `rate_limit.py` | A small in-memory sliding-window rate limiter |
 | `routes/` | The endpoints, one file per group ([API_DOCUMENTATION.md](API_DOCUMENTATION.md)) |
 | `providers.py` | Builds the GitHub, embeddings and AI model clients from settings, or `None` when a key is missing. Picks the model provider and its defaults |
@@ -243,7 +243,8 @@ The wiki reader is built to feel instant:
   with SQLAlchemy and parameters, never from model output.
 - **Accounts.** Passwords are hashed with Argon2. Session tokens are random,
   stored only as SHA-256 hashes, and expire after 14 days. Sign-in with GitHub
-  uses `state` and PKCE, and GitHub's access token is never stored.
+  or Google uses `state` and PKCE, and the provider's access token is never
+  stored.
 - **Limits.** 10 sign-in attempts per 5 minutes per IP, 300 API requests a
   minute per IP, 10 repositories and 50 questions a day per user, and size
   limits on what gets indexed.

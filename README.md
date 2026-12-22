@@ -18,8 +18,11 @@ relied on, and says plainly when the code doesn't settle the question.
   imports and is imported by.
 - **Map its dependencies.** Pick a file to see what it imports and what imports
   it, then switch to Impact: every file a change could reach, directly or
-  further down the chain, with the tests worth rerunning. Drag and close
-  folders, show one category, or ask about the file beside the map.
+  further down the chain, with the tests worth rerunning. Each main folder has
+  its own colour. Drag and close folders, show one category, fill the screen,
+  or ask about the file beside the map.
+- **See the architecture** as a flowchart drawn from real imports: what sits on
+  top, what everything leans on, and which files connect the folders.
 - **Search** by keyword, by meaning (semantic), or both at once (hybrid).
 - **Ask questions.** Answers are written from retrieved code, cite
   `file:lines` you can open with one click, keep inferences labelled as
@@ -30,7 +33,7 @@ relied on, and says plainly when the code doesn't settle the question.
   GitHub, or paste a GitHub link on the landing page. Moving between pages
   needs no request to the server.
 - **Start fast** with a generated guide to the repository, starter questions,
-  an architecture view built from the import graph, and private notes.
+  and private notes.
 - **Jump anywhere** with the command palette (`⌘K` or `Ctrl K`).
 
 | File explorer | Code search |

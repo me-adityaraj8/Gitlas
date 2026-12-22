@@ -58,6 +58,7 @@ Short records of the important technical decisions: what was chosen, what else w
 ## 13. Architecture views come from parsing, not from the model
 **Decision:** the import graph and repository insights are computed while indexing, by parsing imports (Python `ast`, a regular expression for JavaScript/TypeScript) and reading manifests (`package.json`, `pyproject.toml`, `requirements.txt`). The model is used only for the written repository guide and answers.
 **Why:** a graph built from real imports is exact, costs nothing per view and can't hallucinate an edge. The guide then cites these facts instead of guessing them.
+**Drawing it:** the Architecture tab is a flowchart laid out by our own code (`archLayout.ts`). It shows folders in as much detail as fits 12 blocks, or single files when the repository is small, and leaves tests and examples out until asked, because they use the project rather than form part of it.
 
 ## 14. Renamed from RepoLens to Gitlas
 **Decision:** the project, its code, docs and repository are called Gitlas (identifiers: `gitlas`), with the tagline "An atlas for Git". The logo is a G whose crossbar is a compass needle; it replaced a folded map on 22 December, which was hard to read at small sizes.

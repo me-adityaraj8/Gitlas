@@ -34,13 +34,6 @@
   --color-contour: #b9cfcb;
   --color-frame: #0a2027;
 
-  --color-role-routes: #7a4fd0;
-  --color-role-components: #d2691e;
-  --color-role-library: #168a86;
-  --color-role-config: #8a7a12;
-  --color-role-tests: #2f7fd1;
-  --color-role-examples: #8b9b9d;
-
   --code-text: #17323a;
   --code-comment: #647a7c;
   --code-keyword: #7a3fc4;
@@ -53,8 +46,38 @@
   --code-property: #2d6390;
 }
 
+/*
+  Folder tints, as an atlas colours countries, and the water they sit on. Magenta stays out of
+  these, so the chosen file always stands apart. lib/areas.ts hands them out.
+*/
 @layer theme {
+  :root {
+    --sea: #e6f0f4;
+    --sea-line: #d3e2e8;
+    --area-1: #0e9488;
+    --area-2: #e0641b;
+    --area-3: #6a5ae0;
+    --area-4: #a58200;
+    --area-5: #1f86d6;
+    --area-6: #5a9a1f;
+    --area-other: #7b8b90;
+    --land-strength: 52%;
+    --land-ink: #0a2027;
+  }
+
   [data-theme='dark'] {
+    --sea: #0c1722;
+    --sea-line: #152534;
+    --area-1: #1fa898;
+    --area-2: #e2702a;
+    --area-3: #8a78f2;
+    --area-4: #b99512;
+    --area-5: #3a92e8;
+    --area-6: #62a838;
+    --area-other: #75859a;
+    --land-strength: 80%;
+    --land-ink: #04121a;
+
     color-scheme: dark;
 
     --color-canvas: #090c11;
@@ -75,13 +98,6 @@
     --color-warning: #f5c451;
     --color-failed: #ff8078;
     --color-contour: #243140;
-
-    --color-role-routes: #b096ff;
-    --color-role-components: #ff9f59;
-    --color-role-library: #3fd0c4;
-    --color-role-config: #e6cc4f;
-    --color-role-tests: #6fb1ff;
-    --color-role-examples: #8491a0;
 
     --code-text: #dfe5ec;
     --code-comment: #7f8c9b;
@@ -165,12 +181,24 @@
       var(--color-canvas);
   }
 
-  /* The faint grid behind the dependency map. */
-  .chart-grid {
+  /* The water behind the map and the architecture diagram, with a chart's grid. */
+  .sea {
+    background-color: var(--sea);
     background-image:
-      linear-gradient(color-mix(in srgb, var(--color-line) 65%, transparent) 1px, transparent 1px),
-      linear-gradient(90deg, color-mix(in srgb, var(--color-line) 65%, transparent) 1px, transparent 1px);
+      linear-gradient(var(--sea-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--sea-line) 1px, transparent 1px);
     background-size: 40px 40px;
+  }
+
+  /* A folder drawn as land: set --tint to its colour. */
+  .land {
+    border: 1px solid color-mix(in oklab, var(--tint) 75%, var(--sea));
+    background: color-mix(in oklab, var(--tint) 13%, var(--color-panel));
+  }
+
+  .land-head {
+    background: color-mix(in oklab, var(--tint) var(--land-strength), var(--color-panel));
+    color: var(--land-ink);
   }
 
   /* Highlighted line range in the code viewer. */

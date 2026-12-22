@@ -1,7 +1,5 @@
 /** Shared Tailwind class strings, for elements that can't use the components in ui.tsx. */
 
-import type { FileRole } from './types'
-
 export type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
 
 const BUTTON_BASE =
@@ -23,13 +21,3 @@ export function buttonClass(variant: Variant = 'secondary', extra = ''): string 
 
 export const inputClass =
   'h-10 w-full rounded-lg border border-line-strong bg-panel px-3 text-[15px] text-ink placeholder:text-ink-faint focus:border-ink-faint focus:outline-none focus-visible:outline-2 focus-visible:outline-accent'
-
-/** The dot beside a file on the map, by the part it plays. */
-export const ROLE_COLORS: Record<FileRole, string> = {
-  routes: 'bg-role-routes',
-  components: 'bg-role-components',
-  library: 'bg-role-library',
-  config: 'bg-role-config',
-  tests: 'bg-role-tests',
-  examples: 'bg-role-examples',
-}

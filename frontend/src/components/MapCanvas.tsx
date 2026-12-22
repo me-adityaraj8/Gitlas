@@ -6,14 +6,15 @@
  * Give it a new `key` for a new plan: its zoom, moved cards and collapsed folders
  * then start fresh.
  */
-import { ChevronDown, Maximize, Minus, Plus, RotateCcw } from 'lucide-react'
+import { ChevronDown, Maximize, Minimize, Minus, Plus, RotateCcw } from 'lucide-react'
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { KeyboardEvent, PointerEvent, ReactNode } from 'react'
+import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode } from 'react'
 
+import { AREA_COLORS, buildAreas, shortFolder } from '../lib/areas'
 import type { FileGraph } from '../lib/graph'
 import { CARD_WIDTH, HEAD_HEIGHT, ROW_HEIGHT, boundsOf, connectCards, placeCards } from '../lib/mapLayout'
 import type { Curve, MapPlan, Point } from '../lib/mapLayout'
-import { ROLE_COLORS } from '../lib/styles'
+import { RoleIcon } from './RoleIcon'
 
 type Camera = Point & { zoom: number }
 
@@ -22,23 +23,23 @@ const MAX_ZOOM = 2
 const FIT_PADDING = 36
 const FIT_FLOOR = 0.6 // smaller than this and file names stop being readable
 
-type Tone = 'imports' | 'importedBy' | 'quiet'
-const TONES: Record<Tone, { line: string; fill: string }> = {
-  imports: { line: 'stroke-accent', fill: 'fill-accent' },
-  importedBy: { line: 'stroke-water', fill: 'fill-water' },
-  quiet: { line: 'stroke-ink-faint/55', fill: 'fill-ink-faint' },
-}
+const FULL_SCREEN_ZOOM = 1.6 // small maps may grow this much to fill a full screen
+
+const IMPORTS = 'var(--color-accent)'
+const IMPORTED_BY = 'var(--color-water)'
+const QUIET = 'var(--color-ink-faint)'
+const LINE_COLORS = [IMPORTS, IMPORTED_BY, QUIET, ...AREA_COLORS]
 
 // Zoom ko seema ke andar rakhta hai, taaki map na gayab ho na bahut bada.
 function clampZoom(zoom: number): number {
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom))
 }
 
-// Line ka rang: chuni file se nikalne wali magenta, chuni file pe aane wali neeli, baaki halki.
-function toneOf(curve: Curve, selected: string | null): Tone {
-  if (curve.ends.some(([from]) => from === selected)) return 'imports'
-  if (curve.ends.some(([, to]) => to === selected)) return 'importedBy'
-  return 'quiet'
+// Chuni file wali line ka rang: usse nikalne wali magenta, uspe aane wali neeli, baaki halki.
+function selectedColor(curve: Curve, selected: string): string {
+  if (curve.ends.some(([from]) => from === selected)) return IMPORTS
+  if (curve.ends.some(([, to]) => to === selected)) return IMPORTED_BY
+  return QUIET
 }
 
 // Dependency map ka canvas. Lines SVG mein aur cards HTML mein hain, taaki har file asli button rahe
@@ -51,6 +52,8 @@ export function MapCanvas({
   onOpen,
   view = 'dependencies',
   wheelPans = false,
+  full = false,
+  onFull,
   className = '',
 }: {
   plan: MapPlan
@@ -60,6 +63,9 @@ export function MapCanvas({
   view?: 'dependencies' | 'impact'
   /** Let the wheel pan the map. Leave off where the page itself needs to scroll. */
   wheelPans?: boolean
+  full?: boolean
+  /** Shows a full screen button. The page decides what fills the screen. */
+  onFull?: () => void
   className?: string
 }) {
   const box = useRef<HTMLDivElement>(null)
@@ -68,7 +74,9 @@ export function MapCanvas({
   const [camera, setCamera] = useState<Camera>({ x: FIT_PADDING, y: FIT_PADDING, zoom: 1 })
   const [moved, setMoved] = useState<Record<string, Point>>({})
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
+  const [pointed, setPointed] = useState<string[] | null>(null) // files under the pointer
   const markerId = useId()
+  const areas = useMemo(() => buildAreas(graph), [graph])
 
   const placed = useMemo(() => placeCards(plan), [plan])
   const cards = useMemo(
@@ -91,7 +99,7 @@ export function MapCanvas({
     const zoom = Math.max(
       FIT_FLOOR,
       Math.min(
-        1,
+        full ? FULL_SCREEN_ZOOM : 1,
         (clientWidth - FIT_PADDING * 2) / area.width,
         (clientHeight - FIT_PADDING * 2) / area.height,
       ),
@@ -104,7 +112,7 @@ export function MapCanvas({
       x: centre(clientWidth, area.width, area.left),
       y: centre(clientHeight, area.height, area.top),
     })
-  }, [])
+  }, [full])
 
   // Fit once the size is known, and again when it changes, until the user takes over.
   useLayoutEffect(() => {
@@ -212,6 +220,14 @@ export function MapCanvas({
     fitTo(placed, new Set())
   }
 
+  // Pointer kisi file ya folder pe ho toh uske padosi (jo usse seedhe jude hain) nikalta hai, taaki
+  // baaki sab halka ho jaaye aur uljhi lines mein se ek raasta saaf dikhe.
+  const near = useMemo(() => {
+    if (!pointed) return null
+    const touching = plan.links.filter((link) => link.some((path) => pointed.includes(path)))
+    return new Set([...pointed, ...touching.flat()])
+  }, [pointed, plan])
+
   const changed = Object.keys(moved).length > 0 || collapsed.size > 0
   const dragHandlers = { onPointerMove: continueDrag, onPointerUp: endDrag, onPointerCancel: endDrag }
 
@@ -220,7 +236,7 @@ export function MapCanvas({
       ref={box}
       onPointerDown={(event) => startDrag(event, null)}
       {...dragHandlers}
-      className={`chart-grid relative cursor-grab touch-pan-y overflow-hidden bg-canvas select-none active:cursor-grabbing ${className}`}
+      className={`sea @container relative cursor-grab touch-pan-y overflow-hidden select-none active:cursor-grabbing ${className}`}
     >
       <div
         className="absolute top-0 left-0 origin-top-left"
@@ -228,10 +244,10 @@ export function MapCanvas({
       >
         <svg width="1" height="1" className="absolute overflow-visible" aria-hidden="true">
           <defs>
-            {(Object.keys(TONES) as Tone[]).map((tone) => (
+            {LINE_COLORS.map((color, index) => (
               <marker
-                key={tone}
-                id={`${markerId}-${tone}`}
+                key={color}
+                id={`${markerId}-${index}`}
                 viewBox="0 0 8 8"
                 refX="7"
                 refY="4"
@@ -240,20 +256,25 @@ export function MapCanvas({
                 markerUnits="userSpaceOnUse"
                 orient="auto"
               >
-                <path d="M0 0.8 8 4 0 7.2Z" className={TONES[tone].fill} />
+                <path d="M0 0.8 8 4 0 7.2Z" fill={color} />
               </marker>
             ))}
           </defs>
           {curves.map((curve) => {
-            const tone = toneOf(curve, selected)
+            const color = selected
+              ? selectedColor(curve, selected)
+              : areas.areaOf(curve.ends[0][0]).color
+            const away = pointed && !curve.ends.some((link) => link.some((path) => pointed.includes(path)))
             return (
               <path
                 key={curve.key}
                 d={curve.d}
                 fill="none"
-                strokeWidth={tone === 'quiet' ? 1.25 : 1.75}
-                className={TONES[tone].line}
-                markerEnd={`url(#${markerId}-${tone})`}
+                stroke={color}
+                strokeWidth={color === QUIET ? 1.25 : 1.75}
+                opacity={away ? 0.1 : color === QUIET ? 0.55 : 0.85}
+                className="transition-opacity duration-150"
+                markerEnd={`url(#${markerId}-${LINE_COLORS.indexOf(color)})`}
               />
             )
           })}
@@ -265,15 +286,25 @@ export function MapCanvas({
             <div
               key={card.key}
               onPointerDown={(event) => event.stopPropagation()}
-              className={`absolute cursor-default overflow-hidden rounded-[10px] border bg-panel font-mono text-[12px] shadow-[0_1px_2px_rgb(7_23_27/0.06),0_8px_20px_-10px_rgb(7_23_27/0.22)] ${
-                holdsSelected ? 'border-accent' : 'border-line-strong'
-              }`}
-              style={{ left: card.x, top: card.y, width: CARD_WIDTH, height: closed ? HEAD_HEIGHT : card.height }}
+              className={`land absolute cursor-default overflow-hidden rounded-md font-mono text-[12px] transition-opacity duration-150 ${
+                holdsSelected ? 'outline-2 outline-offset-2 outline-accent' : ''
+              } ${near && !card.files.some((path) => near.has(path)) ? 'opacity-35' : ''}`}
+              style={
+                {
+                  '--tint': areas.areaOf(card.files[0]).color,
+                  left: card.x,
+                  top: card.y,
+                  width: CARD_WIDTH,
+                  height: closed ? HEAD_HEIGHT : card.height,
+                } as CSSProperties
+              }
             >
               <div
                 onPointerDown={(event) => startDrag(event, card.key)}
                 {...dragHandlers}
-                className="flex cursor-grab touch-none items-center gap-1.5 border-b border-line pr-3 pl-1.5 active:cursor-grabbing"
+                onMouseEnter={() => setPointed(card.files)}
+                onMouseLeave={() => setPointed(null)}
+                className="land-head flex cursor-grab touch-none items-center gap-1.5 pr-3 pl-1.5 active:cursor-grabbing"
                 style={{ height: HEAD_HEIGHT }}
               >
                 <button
@@ -284,39 +315,42 @@ export function MapCanvas({
                   aria-expanded={!closed}
                   aria-label={`Folder ${card.folder}`}
                   title="Click to open or close. Arrow keys move the card."
-                  className="grid size-6 shrink-0 place-items-center rounded-md text-ink-faint hover:bg-raised hover:text-ink"
+                  className="grid size-6 shrink-0 place-items-center rounded-md hover:bg-(--land-ink)/12"
                 >
                   <ChevronDown
                     className={`size-3.5 transition-transform ${closed ? '-rotate-90' : ''}`}
                     aria-hidden="true"
                   />
                 </button>
-                <span className="min-w-0 flex-1 truncate font-medium" title={card.folder}>
-                  {card.folder}
+                <span className="min-w-0 flex-1 truncate font-semibold" title={card.folder}>
+                  {shortFolder(card.folder, 17)}
                 </span>
-                <span className="text-ink-faint tabular-nums">{card.files.length}</span>
+                <span className="tabular-nums opacity-75">{card.files.length}</span>
               </div>
               {!closed && (
-                <ul className="py-[5px]">
+                <ul className="py-1.5">
                   {card.files.map((path) => (
                     <li key={path}>
                       <button
                         type="button"
                         onClick={() => onOpen(path)}
+                        onMouseEnter={() => setPointed([path])}
+                        onMouseLeave={() => setPointed(null)}
+                        onFocus={() => setPointed([path])}
+                        onBlur={() => setPointed(null)}
                         title={path}
                         aria-label={`Map ${path}`}
                         aria-current={path === selected ? 'true' : undefined}
                         className={`flex w-full cursor-pointer items-center gap-2 px-3 text-left transition-colors ${
                           path === selected
-                            ? 'bg-accent/10 font-medium text-accent'
-                            : 'text-ink-muted hover:bg-raised hover:text-ink'
-                        }`}
+                            ? 'bg-accent font-medium text-accent-ink'
+                            : 'text-ink hover:bg-ink/8'
+                        } ${near && !near.has(path) ? 'opacity-40' : ''}`}
                         style={{ height: ROW_HEIGHT }}
                       >
-                        <span
-                          className={`size-1.5 shrink-0 rounded-full ${ROLE_COLORS[graph.files.get(path)?.role ?? 'library']}`}
-                          aria-hidden="true"
-                        />
+                        <span className={path === selected ? '' : 'text-(--tint)'}>
+                          <RoleIcon role={graph.files.get(path)?.role ?? 'library'} />
+                        </span>
                         <span className="truncate">{path.split('/').pop()}</span>
                       </button>
                     </li>
@@ -340,18 +374,34 @@ export function MapCanvas({
         <Control label="Zoom in" onClick={() => zoomBy(1.25)}>
           <Plus className="size-3.5" aria-hidden="true" />
         </Control>
-        <Control
-          label="Fit the map to the screen"
+        <button
+          type="button"
           onClick={() => {
             touched.current = false
             fitTo(cards, collapsed)
           }}
+          title="Fit the whole map in view"
+          className="h-7 rounded-md px-2 text-[12px] font-medium transition-colors hover:bg-raised hover:text-ink"
         >
-          <Maximize className="size-3.5" aria-hidden="true" />
-        </Control>
+          Fit
+        </button>
         <Control label="Reset the layout" onClick={reset} disabled={!changed}>
           <RotateCcw className="size-3.5" aria-hidden="true" />
         </Control>
+        {onFull && (
+          <button
+            type="button"
+            onClick={onFull}
+            className="ml-0.5 flex h-7 items-center gap-1.5 rounded-md bg-ink px-2.5 text-[12px] font-medium text-canvas transition-colors hover:bg-ink/88"
+          >
+            {full ? (
+              <Minimize className="size-3.5" aria-hidden="true" />
+            ) : (
+              <Maximize className="size-3.5" aria-hidden="true" />
+            )}
+            {full ? 'Exit full screen' : 'Full screen'}
+          </button>
+        )}
       </div>
     </div>
   )
@@ -385,27 +435,27 @@ function Control({
 
 // Map ka legend: kaunse rang ki line ka kya matlab hai. View ke hisaab se badalta hai.
 function Legend({ view, selected }: { view: 'dependencies' | 'impact'; selected: boolean }) {
-  const lines: { tone: Tone; label: string }[] = !selected
-    ? [{ tone: 'quiet', label: 'Imports, left to right' }]
+  const lines = !selected
+    ? [{ color: QUIET, label: 'Imports, left to right' }]
     : view === 'impact'
       ? [
-          { tone: 'imports', label: 'Direct' },
-          { tone: 'quiet', label: 'Further along' },
+          { color: IMPORTS, label: 'Direct' },
+          { color: QUIET, label: 'Further along' },
         ]
       : [
-          { tone: 'importedBy', label: 'Imported by' },
-          { tone: 'imports', label: 'Imports' },
+          { color: IMPORTED_BY, label: 'Imported by' },
+          { color: IMPORTS, label: 'Imports' },
         ]
   return (
     <ul
       aria-label="Legend"
-      className="pointer-events-none absolute top-3 left-3 flex h-8 sm:top-auto sm:bottom-3 items-center gap-4 rounded-lg border border-line-strong bg-panel px-3 text-[12px] text-ink-muted"
+      className={`${selected ? '' : 'max-@xl:hidden'} pointer-events-none absolute top-3 left-3 flex h-8 items-center gap-4 rounded-lg border border-line-strong bg-panel px-3 text-[12px] text-ink-muted @xl:top-auto @xl:bottom-3`}
     >
       {lines.map((line) => (
         <li key={line.label} className="flex items-center gap-2 whitespace-nowrap">
           <svg viewBox="0 0 18 8" className="w-[18px]" aria-hidden="true">
-            <path d="M0 4H12" strokeWidth="1.75" className={TONES[line.tone].line} />
-            <path d="M11 0.8 18 4 11 7.2Z" className={TONES[line.tone].fill} />
+            <path d="M0 4H12" strokeWidth="1.75" stroke={line.color} />
+            <path d="M11 0.8 18 4 11 7.2Z" fill={line.color} />
           </svg>
           {line.label}
         </li>

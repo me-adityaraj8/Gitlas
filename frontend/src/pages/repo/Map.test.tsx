@@ -38,12 +38,12 @@ function renderMap(path: string) {
 }
 
 describe('Map tab', () => {
-  it('groups files and starts with the most depended-on ones', async () => {
+  it('groups files by folder and starts with the most depended-on ones', async () => {
     mockApi({ 'GET /api/repositories/1/graph': GRAPH })
     renderMap('/repos/1/map')
 
     expect(await screen.findByText('Pick a file to map')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: /Tests\s*1/ })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /tests\s*1/ })).toBeInTheDocument()
     expect(screen.getByText('imported by 2')).toBeInTheDocument()
   })
 
@@ -81,6 +81,22 @@ describe('Map tab', () => {
 
     expect(screen.getByRole('button', { name: 'Map tests/test_orders.py' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Map app/main.py' })).not.toBeInTheDocument()
+  })
+
+  it('fills the screen with the map, and Escape brings the page back', async () => {
+    mockApi({ 'GET /api/repositories/1/graph': GRAPH })
+    renderMap('/repos/1/map')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Full screen' }))
+    expect(screen.getByRole('button', { name: 'Exit full screen' })).toBeInTheDocument()
+
+    // Choosing a file and going back to the whole repository both stay in full screen.
+    await userEvent.click(screen.getByRole('button', { name: 'Map app/db.py' }))
+    await userEvent.click(screen.getByRole('radio', { name: 'Whole repo' }))
+    expect(screen.getByRole('button', { name: 'Map app/db.py' })).not.toHaveAttribute('aria-current')
+
+    await userEvent.keyboard('{Escape}')
+    expect(screen.getByRole('button', { name: 'Full screen' })).toBeInTheDocument()
   })
 
   it('collapses a folder, and resets the layout', async () => {

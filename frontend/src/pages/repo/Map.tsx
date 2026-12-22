@@ -5,13 +5,15 @@
  * change could reach. The whole graph arrives in one request, so moving between
  * files needs no more.
  */
-import { ExternalLink, FolderTree, GitBranch, Waypoints } from 'lucide-react'
+import { ExternalLink, FolderTree, GitBranch, Map as MapIcon, Waypoints } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
 import { ExplainPanel } from '../../components/ExplainPanel'
 import { MapCanvas } from '../../components/MapCanvas'
 import { NotReady } from '../../components/NotReady'
+import { RoleIcon } from '../../components/RoleIcon'
 import {
   ButtonLink,
   EmptyState,
@@ -20,6 +22,7 @@ import {
   PathLabel,
   SectionTitle,
 } from '../../components/ui'
+import { buildAreas } from '../../lib/areas'
 import { formatNumber, githubLines } from '../../lib/format'
 import { ROLES, buildGraph, dependenciesOf, impactOf, mostImported } from '../../lib/graph'
 import type { FileGraph, Reach } from '../../lib/graph'
@@ -28,8 +31,9 @@ import { matchesQuery } from '../../lib/match'
 import { useGraph } from '../../lib/queries'
 import { useRepo } from '../../lib/repo'
 import { fileLink, repoPath } from '../../lib/repoPages'
-import { ROLE_COLORS, buttonClass, inputClass } from '../../lib/styles'
+import { buttonClass, inputClass } from '../../lib/styles'
 import type { FileRole, RepositoryDetail } from '../../lib/types'
+import { useFullScreen } from '../../lib/useFullScreen'
 
 type View = 'dependencies' | 'impact'
 
@@ -41,39 +45,41 @@ function FileButton({
   path,
   onOpen,
   active = false,
-  className = '',
+  inside = '',
 }: {
   path: string
   onOpen: (path: string) => void
   active?: boolean
-  className?: string
+  /** The folder already named above this button, left out of its label. */
+  inside?: string
 }) {
   return (
     <button
       type="button"
       onClick={() => onOpen(path)}
       aria-current={active ? 'true' : undefined}
+      title={path}
       className={`w-full truncate rounded px-2 py-1 text-left text-[13px] transition-colors ${
         active ? 'bg-accent/10 text-accent' : 'text-ink-muted hover:bg-raised hover:text-ink'
-      } ${className}`}
+      }`}
     >
-      <PathLabel path={path} />
+      <PathLabel path={path.startsWith(`${inside}/`) ? path.slice(inside.length + 1) : path} />
     </button>
   )
 }
 
-// Explorer ki ek category row (All files, Routes, Tests...). Click karne se list aur map dono pe
-// sirf wahi files dikhti hain.
+// Explorer ki ek category row (All files, Components, Tests...). Click karne se list aur map dono
+// pe sirf wahi files dikhti hain.
 function RoleRow({
   label,
   count,
-  dot,
+  icon,
   active,
   onClick,
 }: {
   label: string
   count: number
-  dot: string
+  icon: ReactNode
   active: boolean
   onClick: () => void
 }) {
@@ -81,13 +87,12 @@ function RoleRow({
     <button
       type="button"
       aria-pressed={active}
-      disabled={count === 0}
       onClick={onClick}
-      className={`flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-left text-[13px] transition-colors disabled:opacity-45 ${
-        active ? 'bg-raised font-medium text-ink' : 'text-ink-muted enabled:hover:text-ink'
+      className={`flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-left text-[13px] transition-colors ${
+        active ? 'bg-raised font-medium text-ink' : 'text-ink-muted hover:text-ink'
       }`}
     >
-      <span className={`size-2 rounded-[3px] ${dot}`} aria-hidden="true" />
+      {icon}
       <span className="flex-1">{label}</span>
       <span className="text-[12px] text-ink-faint tabular-nums">{formatNumber(count)}</span>
     </button>
@@ -95,7 +100,8 @@ function RoleRow({
 }
 
 // Left side ka explorer: upar categories (role ke hisaab se filter), phir naam se filter aur files ki
-// list. Category chuno toh sirf wahi group dikhta hai, map pe bhi.
+// list. List folder ke hisaab se bani hai aur har folder ka rang map wala hi hai, isliye yahi map ke
+// rangon ki chaabi (key) bhi hai.
 function Explorer({
   graph,
   selected,
@@ -112,10 +118,18 @@ function Explorer({
   const [filter, setFilter] = useState('')
   const files = [...graph.files.values()]
   const matching = files.filter((file) => matchesQuery(file.path, filter.trim()))
-  const groups = ROLES.filter((item) => !role || item.id === role)
-    .map((item) => ({
-      ...item,
-      paths: matching.filter((file) => file.role === item.id).map((file) => file.path),
+  const kinds = ROLES.map((item) => ({
+    ...item,
+    count: files.filter((file) => file.role === item.id).length,
+  })).filter((item) => item.count > 0 || item.id === role)
+
+  const areas = useMemo(() => buildAreas(graph), [graph])
+  const groups = areas.list
+    .map((area) => ({
+      ...area,
+      paths: matching
+        .filter((file) => (!role || file.role === role) && areas.areaOf(file.path) === area)
+        .map((file) => file.path),
     }))
     .filter((group) => group.paths.length > 0)
 
@@ -125,16 +139,16 @@ function Explorer({
         <RoleRow
           label="All files"
           count={files.length}
-          dot="bg-ink"
+          icon={<MapIcon className="size-3.5 shrink-0" aria-hidden="true" />}
           active={role === null}
           onClick={() => onRole(null)}
         />
-        {ROLES.map((item) => (
+        {kinds.map((item) => (
           <RoleRow
             key={item.id}
             label={item.label}
-            count={files.filter((file) => file.role === item.id).length}
-            dot={ROLE_COLORS[item.id]}
+            count={item.count}
+            icon={<RoleIcon role={item.id} />}
             active={role === item.id}
             onClick={() => onRole(item.id)}
           />
@@ -152,15 +166,16 @@ function Explorer({
       <div className="min-h-0 flex-1 overflow-y-auto px-1.5 pb-4 max-md:max-h-56">
         {groups.length === 0 && <p className="px-2 py-2 text-[13px] text-ink-faint">No file names match.</p>}
         {groups.map((group) => (
-          <section key={group.id} className="mb-3">
-            <h2 className="flex px-2 py-1 text-[12px] font-medium text-ink-faint">
-              <span className="flex-1">{group.label}</span>
-              <span className="font-normal tabular-nums">{formatNumber(group.paths.length)}</span>
+          <section key={group.name} className="mb-3">
+            <h2 className="sticky top-0 flex items-center gap-2 bg-canvas px-2 py-1.5 font-mono text-[12.5px] font-medium">
+              <span className="h-3 w-4 rounded-[2px]" style={{ background: group.color }} aria-hidden="true" />
+              <span className="min-w-0 flex-1 truncate">{group.name}</span>
+              <span className="font-normal text-ink-faint tabular-nums">{formatNumber(group.paths.length)}</span>
             </h2>
             <ul className="font-mono">
               {group.paths.slice(0, PER_GROUP).map((path) => (
                 <li key={path}>
-                  <FileButton path={path} onOpen={onOpen} active={path === selected} />
+                  <FileButton path={path} onOpen={onOpen} active={path === selected} inside={group.name} />
                 </li>
               ))}
             </ul>
@@ -430,7 +445,7 @@ const VIEWS = [
 ] as const
 
 const TAB_CLASS =
-  'inline-flex h-8 items-center gap-2 rounded-md px-3 text-[13px] font-medium transition-colors disabled:opacity-45'
+  'inline-flex h-8 items-center gap-2 rounded-md px-3 text-[13px] font-medium whitespace-nowrap transition-colors disabled:opacity-45'
 
 // Tab ka style: chuna hua tab uthta hua dikhta hai, baaki halke. Map ke upar aur panel ke upar dono
 // jagah yahi use hota hai.
@@ -438,8 +453,8 @@ function tabClass(active: boolean): string {
   return `${TAB_CLASS} ${active ? 'bg-raised text-ink' : 'text-ink-muted enabled:hover:text-ink'}`
 }
 
-// Beech ka hissa: upar views, neeche map ka canvas. File chuni na ho toh poore repo ki jhalak
-// dikhata hai. Jo files map pe nahi aayi unki ginti upar right mein likhi hoti hai.
+// Beech ka hissa: upar views, neeche map ka canvas. "Whole repo" chuni file hata ke poore repo
+// ki jhalak pe le aata hai (full screen mein wapas aane ka yahi raasta hai). Jo files map pe nahi aayi unki ginti upar right mein likhi hoti hai.
 function MapBoard({
   graph,
   selected,
@@ -447,6 +462,9 @@ function MapBoard({
   role,
   onOpen,
   onView,
+  onWhole,
+  full,
+  onFull,
 }: {
   graph: FileGraph
   selected: string | null
@@ -454,6 +472,9 @@ function MapBoard({
   role: FileRole | null
   onOpen: (path: string) => void
   onView: (view: View) => void
+  onWhole: () => void
+  full: boolean
+  onFull: () => void
 }) {
   const plan = useMemo(() => {
     if (!selected) return planOverview(graph, role)
@@ -461,9 +482,23 @@ function MapBoard({
   }, [graph, selected, view, role])
 
   return (
-    <div className="flex h-[32rem] min-w-0 flex-col border-b border-line xl:h-auto xl:min-h-0 xl:border-r xl:border-b-0">
+    <div
+      className={`flex min-w-0 flex-col border-line ${
+        full ? 'min-h-0 flex-1' : 'h-[32rem] border-b xl:h-auto xl:min-h-0 xl:border-r xl:border-b-0'
+      }`}
+    >
       <div className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-line px-2">
         <div className="flex gap-1" role="radiogroup" aria-label="Read the map">
+          <button
+            type="button"
+            role="radio"
+            aria-checked={selected === null}
+            onClick={onWhole}
+            className={tabClass(selected === null)}
+          >
+            <MapIcon className="size-3.5" aria-hidden="true" />
+            <span className="max-sm:sr-only">Whole repo</span>
+          </button>
           {VIEWS.map((option) => (
             <button
               key={option.id}
@@ -495,6 +530,8 @@ function MapBoard({
         onOpen={onOpen}
         view={view}
         wheelPans
+        full={full}
+        onFull={onFull}
         className="min-h-0 flex-1"
       />
     </div>
@@ -564,6 +601,8 @@ function MapReady({ repo }: { repo: RepositoryDetail }) {
   const selected = requested && graph?.files.has(requested) ? requested : null
   const view: View = params.get('view') === 'impact' ? 'impact' : 'dependencies'
 
+  const { box, full, toggle } = useFullScreen()
+
   const shown = params.get('show')
   const role = ROLES.find((item) => item.id === shown)?.id ?? null
 
@@ -605,7 +644,14 @@ function MapReady({ repo }: { repo: RepositoryDetail }) {
         onOpen={(path) => change({ path })}
         onRole={(show) => change({ show })}
       />
-      <div className="min-w-0 md:overflow-y-auto xl:grid xl:grid-cols-[minmax(0,1fr)_20rem] xl:grid-rows-[minmax(0,1fr)] xl:overflow-hidden">
+      <div
+        ref={box}
+        className={
+          full
+            ? 'fixed inset-0 z-50 flex bg-canvas'
+            : 'min-w-0 md:overflow-y-auto xl:grid xl:grid-cols-[minmax(0,1fr)_20rem] xl:grid-rows-[minmax(0,1fr)] xl:overflow-hidden'
+        }
+      >
         <MapBoard
           graph={graph}
           selected={selected}
@@ -613,14 +659,20 @@ function MapReady({ repo }: { repo: RepositoryDetail }) {
           role={role}
           onOpen={(path) => change({ path })}
           onView={(next) => change({ view: next })}
+          onWhole={() => change({ path: undefined })}
+          full={full}
+          onFull={toggle}
         />
-        <SidePanel
-          repo={repo}
-          graph={graph}
-          selected={selected}
-          view={view}
-          onOpen={(path) => change({ path })}
-        />
+        {/* Full screen keeps the map wide until a file is chosen. */}
+        <div className={full ? `w-80 border-l border-line max-md:hidden ${selected ? 'grid' : 'hidden'}` : 'contents'}>
+          <SidePanel
+            repo={repo}
+            graph={graph}
+            selected={selected}
+            view={view}
+            onOpen={(path) => change({ path })}
+          />
+        </div>
       </div>
     </div>
   )

@@ -155,6 +155,10 @@ def _attr(value: str) -> str:
 # ---------------------------------------------------------------- answer parsing
 
 _CITATION = re.compile(r"\[(S\d+(?:\s*,\s*S\d+)*)\]")
+# Models sometimes cite the facts as if they were a source; that marker means nothing to a reader.
+_FACTS_MARKER = re.compile(
+    r"\s*[\[【]repository[_ ]facts[\]】]|(?<=\[)repository[_ ]facts,\s*", re.IGNORECASE
+)
 _EVIDENCE = re.compile(
     r"\n?[ \t*_]*evidence[ \t*_]*:[ \t*_]*(sufficient|partial|insufficient)[ \t*_.]*\s*$",
     re.IGNORECASE,
@@ -184,7 +188,7 @@ def parse_answer(text: str, sources: list[Source]) -> tuple[str, list[dict], str
                 cited.append(source_id)
         return "".join(f"[{source_id}]" for source_id in valid)
 
-    text = _CITATION.sub(keep_valid, text)
+    text = _CITATION.sub(keep_valid, _FACTS_MARKER.sub("", text))
     return text, [by_id[source_id].citation() for source_id in cited], evidence
 
 

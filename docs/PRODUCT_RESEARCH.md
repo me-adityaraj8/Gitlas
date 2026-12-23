@@ -35,7 +35,7 @@ On 19 December 2026 we looked at [repolens.live](https://www.repolens.live/), a 
 - **Share links.** Publishing conversations would open a path for exposing data. Per-user isolation matters more here. (Wikis are the exception, added later: they only describe public code, see section 2.)
 - **Multiple workspaces and notifications.** One user has one workspace. Indexing progress shows in the app.
 - **A job queue (BullMQ or similar).** FastAPI background tasks are enough for one server. If indexing moves to separate workers, the upgrade path is a Redis-backed queue such as RQ, arq or Celery (see `DECISIONS.md`).
-- **A live demo without signing in.** It would need a shared account, which can be abused. The landing page shows a preview of the interface instead, and since section 2, anyone can read the public wikis.
+- **A live demo without signing in.** It would need a shared account, which can be abused. The landing page lets you explore one real repository, Flask, instead, and since section 2, anyone can read the public wikis.
 
 ### Where we differ on purpose
 
@@ -155,7 +155,9 @@ The look is Gitlas's own and comes from nautical charts:
 - a light theme of cool paper and blue-green ink, and a dark theme of plain neutral greys, where the colour comes from the folders and the code;
 - one accent, chart magenta in light and blue in dark, kept out of the folder colours and always meaning "look here": the chosen file, its imports and cited lines;
 - contour lines (`ContourArt.tsx`), worked out in the browser from a few made-up hills;
-- the striped border of a printed chart around the example map on the front page;
+- the striped border of a printed chart, on the front page;
+- Flask as a relief map on the front page: each file is a hill, as high as the number of files that import it, and imports are routes between them. `frontend/scripts/terrain/` draws the land once, and the page draws the routes over it;
+- the question that ends the front page, drawn as islands on a sea chart: the depth of the water is the distance to the nearest letter, and the coast flows into the name of whatever repository you type;
 - a logo that is a G with a compass needle for its crossbar.
 
 The map is drawn by our own code (`mapLayout.ts`, `MapCanvas.tsx`), with no graph library and no code or images from storm.

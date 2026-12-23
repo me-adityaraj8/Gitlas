@@ -14,7 +14,8 @@ from app.config import settings
 from app.deps import CurrentUser, DbSession
 from app.embeddings import Embedder
 from app.github_client import GitHubClient, GitHubError, InvalidRepoUrl, parse_repo_url
-from app.indexing import index_repository, start_embedding
+from app.indexing import embed_repository, index_repository, start_embedding
+from app.jobs import fail_cut_off_jobs, job_deadline
 from app.llm import LLM
 from app.models import RepoFile, Repository, User, Wiki
 from app.providers import get_embedder, get_github_client, get_llm
@@ -49,20 +50,23 @@ def get_owned_repository(db: DbSession, user: User, repository_id: int) -> Repos
 
 # Background jobs queue karta hai: pehle indexing, phir wiki (model key ho aur WIKI_AUTO on ho), aur
 # aakhir mein embeddings, kyunki woh sabse dheere hain. Background tasks ek ke baad ek chalte hain,
-# isliye har job ko pichhle ka kaam poora milta hai.
+# isliye har job ko pichhle ka kaam poora milta hai. Time limit wale host (Vercel) pe alag thread
+# jawab ke baad ruk jaata hai, isliye wahan embeddings bhi isi line mein bante hain.
 def _index(background: BackgroundTasks, repo_id: int, github, embedder, llm) -> None:
     """Queue the jobs, which run one after another: indexing, the wiki (when there is a model
     key and WIKI_AUTO is on), then the embeddings, last because they take the longest."""
     background.add_task(index_repository, repo_id, github)
     if llm is not None and settings.wiki_auto:
-        background.add_task(write_wiki_after_indexing, repo_id, llm, embedder)
+        background.add_task(write_wiki_after_indexing, repo_id, llm, embedder, job_deadline())
     if embedder is not None:
-        background.add_task(start_embedding, repo_id, embedder)
+        embed = embed_repository if settings.job_seconds else start_embedding
+        background.add_task(embed, repo_id, embedder)
 
 
 # Ek user ka ek waqt pe ek hi repo index ho sakta hai; doosra chal raha ho toh 409. Isse ek user
 # server ko bhar nahi deta.
 def _check_no_active_job(db: DbSession, user: User) -> None:
+    fail_cut_off_jobs(db)
     active = db.scalar(
         select(Repository).where(Repository.user_id == user.id, Repository.status.in_(ACTIVE))
     )
@@ -136,6 +140,7 @@ def add_repository(
 # GET /api/repositories: user ke saare repos, naye pehle. Dashboard isi se banta hai.
 @router.get("", response_model=list[RepositoryOut])
 def list_repositories(db: DbSession, user: CurrentUser) -> list[Repository]:
+    fail_cut_off_jobs(db)
     return list(
         db.scalars(
             select(Repository)
@@ -149,6 +154,7 @@ def list_repositories(db: DbSession, user: CurrentUser) -> list[Repository]:
 # time frontend ise baar baar poll karta hai.
 @router.get("/{repository_id}", response_model=RepositoryDetailOut)
 def get_repository(repository_id: int, db: DbSession, user: CurrentUser) -> Repository:
+    fail_cut_off_jobs(db)
     return get_owned_repository(db, user, repository_id)
 
 

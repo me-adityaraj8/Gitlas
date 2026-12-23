@@ -1,3 +1,4 @@
+import base64
 import io
 import random
 import tarfile
@@ -239,3 +240,17 @@ def test_read_tarball_returns_only_wanted_regular_files_within_the_limit():
     )
 
     assert files == {"src/app.py": b"print('hi')\n"}
+
+
+def test_the_sign_in_app_raises_the_limit_when_there_is_no_token():
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json={"Python": 12})
+
+    client = GitHubClient(app=("app-id", "app-secret"), transport=httpx.MockTransport(handler))
+    client.get_languages(REF)
+
+    expected = "Basic " + base64.b64encode(b"app-id:app-secret").decode()
+    assert seen[0].headers["authorization"] == expected

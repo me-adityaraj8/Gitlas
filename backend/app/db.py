@@ -9,7 +9,11 @@ from app.config import settings
 
 # pool_pre_ping checks a connection before using it, so a database restart
 # doesn't surface as a broken-connection error on the next request.
-engine = create_engine(settings.database_url, pool_pre_ping=True)
+# prepare_threshold=None turns off prepared statements: hosted databases share connections through
+# a pooler, where a statement prepared on one connection may be missing on the next.
+engine = create_engine(
+    settings.database_url, pool_pre_ping=True, connect_args={"prepare_threshold": None}
+)
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
 
 

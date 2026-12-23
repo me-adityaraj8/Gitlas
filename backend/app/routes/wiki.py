@@ -27,6 +27,7 @@ from sqlalchemy.orm import Session
 
 from app.deps import CurrentUser, DbSession
 from app.embeddings import Embedder
+from app.jobs import fail_cut_off_jobs, job_deadline
 from app.llm import LLM
 from app.models import Repository, Wiki, WikiPage
 from app.providers import get_embedder, get_llm
@@ -70,6 +71,7 @@ def wiki_out(db: Session, wiki: Wiki, repo: Repository) -> WikiOut:
 # tab isi ko poll karke pages bharte dikhata hai.
 @router.get("/repositories/{repository_id}/wiki", response_model=WikiOut)
 def get_wiki(repository_id: int, db: DbSession, user: CurrentUser) -> WikiOut:
+    fail_cut_off_jobs(db)
     repo = get_owned_repository(db, user, repository_id)
     wiki = db.scalar(select(Wiki).where(Wiki.repository_id == repo.id))
     if wiki is None:
@@ -113,7 +115,7 @@ def create_wiki(
                 "The wiki already describes the indexed commit. Re-index to write it again.",
             )
     wiki = start_wiki(db, repo)
-    background.add_task(write_wiki, repo.id, llm, embedder)
+    background.add_task(write_wiki, repo.id, llm, embedder, job_deadline())
     return wiki_out(db, wiki, repo)
 
 

@@ -12,6 +12,7 @@ API calls used per indexing run (6 in total; without a token GitHub allows 60 an
   GET /repos/{owner}/{repo}/tarball/{sha}         the whole snapshot, one download
 """
 
+import base64
 import io
 import re
 import tarfile
@@ -95,13 +96,24 @@ def parse_repo_url(value: str) -> RepoRef:
 
 
 class GitHubClient:
-    # GitHub API ke liye HTTP client banata hai. Token sirf api.github.com ki requests mein jaata
-    # hai; tests `transport` deke network ko fake kar dete hain.
-    def __init__(self, token: str | None = None, transport: httpx.BaseTransport | None = None):
-        # The token goes only to api.github.com requests (see _request), never to the
-        # download host.
-        self._auth = {"Authorization": f"Bearer {token}"} if token else {}
-        # `transport` lets tests swap the network for canned responses.
+    # GitHub API ke liye HTTP client banata hai. Token na ho toh sign-in wale OAuth app ki id aur
+    # secret (`app`) se kaam chalta hai: bina pehchaan ke GitHub ek ghante mein sirf 60 requests
+    # deta hai, aur Vercel pe woh 60 bhi doosri websites ke saath baantni padti hain.
+    def __init__(
+        self,
+        token: str | None = None,
+        app: tuple[str, str] | None = None,
+        transport: httpx.BaseTransport | None = None,
+    ):
+        """`token` or `app` (an OAuth app's id and secret) raises GitHub's limit from 60 to
+        5,000 requests an hour. Tests pass `transport` to fake the network."""
+        # These go only to api.github.com requests (see _request), never to the download host.
+        self._auth: dict[str, str] = {}
+        if token:
+            self._auth["Authorization"] = f"Bearer {token}"
+        elif app:
+            pair = base64.b64encode(":".join(app).encode()).decode()
+            self._auth["Authorization"] = f"Basic {pair}"
         self._http = httpx.Client(
             base_url=API_URL,
             headers={"User-Agent": "Gitlas"},

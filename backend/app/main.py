@@ -25,14 +25,15 @@ logger = logging.getLogger("gitlas")
 
 
 # Server start hote waqt ek baar chalta hai. Pichhle process mein beech mein ruke indexing jobs aur
-# wikis ko "failed" mark karta hai, warna woh hamesha "chal raha hai" dikhte.
+# wikis ko "failed" mark karta hai, warna woh hamesha "chal raha hai" dikhte. Vercel pe server ki
+# doosri copy ka kaam abhi chal raha ho sakta hai, isliye wahan sirf purane jobs mark hote hain.
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     """Runs once at startup: jobs that a previous process left half-done are marked failed."""
     try:
         with SessionLocal() as db:
-            count = recover_interrupted_jobs(db)
-            wikis = recover_interrupted_wikis(db)
+            count = recover_interrupted_jobs(db, idle_seconds=settings.job_seconds)
+            wikis = recover_interrupted_wikis(db, idle_seconds=settings.job_seconds)
         if count:
             logger.warning("Marked %s interrupted indexing job(s) as failed", count)
         if wikis:

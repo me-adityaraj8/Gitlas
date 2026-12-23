@@ -20,9 +20,9 @@ import logging
 import threading
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import bindparam, delete, select, update
+from sqlalchemy import bindparam, delete, func, select, update
 from sqlalchemy.orm import Session
 
 from app.chunking import chunk_file
@@ -349,13 +349,16 @@ def _embed_chunks(db: Session, repository_id: int, embedder: Embedder) -> None:
 
 
 # Server start pe chalta hai: jo indexing jobs pichhle process ke band hone se adhoore reh gaye,
-# unhe "failed" mark karta hai, taaki user re-index kar sake.
-def recover_interrupted_jobs(db: Session) -> int:
-    """Mark jobs left running by a previous server process as failed (run at startup)."""
+# unhe "failed" mark karta hai, taaki user re-index kar sake. `idle_seconds` diya ho toh sirf woh
+# jobs, jinmein itni der se kuch nahi badla.
+def recover_interrupted_jobs(db: Session, idle_seconds: int = 0) -> int:
+    """Mark jobs left running by a server that stopped as failed. With `idle_seconds`, only
+    those that haven't changed for that long: another copy of the server may run the rest."""
+    jobs = update(Repository).where(Repository.status.in_(["queued", "indexing"]))
+    if idle_seconds:
+        jobs = jobs.where(Repository.updated_at < func.now() - timedelta(seconds=idle_seconds))
     result = db.execute(
-        update(Repository)
-        .where(Repository.status.in_(["queued", "indexing"]))
-        .values(
+        jobs.values(
             status="failed",
             stage=None,
             error="Indexing was interrupted by a server restart. Re-index to try again.",

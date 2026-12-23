@@ -3,9 +3,11 @@
 import json
 import re
 import threading
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from app.config import settings
 from app.llm import LLMError, LLMResult
 from app.main import app
 from app.models import Wiki, WikiPage
@@ -294,3 +296,31 @@ def test_the_wiki_waits_out_a_short_limit_but_not_a_daily_one(monkeypatch):
     with pytest.raises(LLMError):
         wiki.complete_patiently(FakeLLM(error=LLMError("daily", retry_after=1_800)), "page", 100)
     assert len(sleeps) == 3
+
+
+def test_the_wiki_does_not_wait_past_its_deadline(monkeypatch):
+    from app import wiki
+    from tests.fakes import FakeLLM
+
+    sleeps: list[float] = []
+    monkeypatch.setattr(wiki.time, "sleep", sleeps.append)
+    busy = FakeLLM(error=LLMError("busy", retry_after=20))
+
+    with pytest.raises(LLMError):
+        wiki.complete_patiently(busy, "page", 100, deadline=wiki.time.monotonic() + 5)
+    assert sleeps == []
+
+
+def test_a_wiki_cut_off_by_the_host_fails_by_its_age(
+    client, auth_headers, add_repo, db, monkeypatch
+):
+    monkeypatch.setattr(settings, "job_seconds", 300)
+    repo_id = add_repo(FakeWikiLLM())
+    changed = datetime.now(UTC) - timedelta(seconds=400)
+    db.query(Wiki).filter_by(repository_id=repo_id).update(
+        {"status": "writing", "updated_at": changed}
+    )
+    db.commit()
+
+    response = client.get(f"/api/repositories/{repo_id}/wiki", headers=auth_headers)
+    assert response.json()["status"] == "failed"

@@ -1,9 +1,11 @@
+from datetime import UTC, datetime, timedelta
 from threading import Event, current_thread
 
 import pytest
 from sqlalchemy import func, select
 
 from app import indexing
+from app.config import settings
 from app.embeddings import EmbeddingError
 from app.main import app
 from app.models import Chunk, Repository
@@ -293,3 +295,21 @@ def test_interrupted_jobs_are_marked_failed_at_startup(client, auth_headers, git
     assert recover_interrupted_jobs(db) == 1
     db.expire_all()
     assert db.get(Repository, repo_id).status == "failed"
+
+
+def test_a_job_the_host_cut_off_fails_by_its_age(client, auth_headers, github, db, monkeypatch):
+    monkeypatch.setattr(settings, "job_seconds", 300)
+    repo_id = add_repo(client, auth_headers).json()["id"]
+    url = f"/api/repositories/{repo_id}"
+
+    def set_age(seconds: int) -> None:
+        changed = datetime.now(UTC) - timedelta(seconds=seconds)
+        db.query(Repository).filter_by(id=repo_id).update(
+            {"status": "indexing", "updated_at": changed}
+        )
+        db.commit()
+
+    set_age(200)  # another copy of the server may still be working on it
+    assert client.get(url, headers=auth_headers).json()["status"] == "indexing"
+    set_age(400)
+    assert client.get(url, headers=auth_headers).json()["status"] == "failed"

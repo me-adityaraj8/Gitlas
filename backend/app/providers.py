@@ -61,10 +61,13 @@ PROVIDERS = {
 }
 
 
-# GitHub client banata hai (token ho toh uske saath, rate limit zyada milti hai). Routes ise Depends
-# se lete hain, isliye tests isko fake client se badal sakte hain.
+# GitHub client banata hai (token ya OAuth app ho toh uske saath, limit zyada milti hai). Routes ise
+# Depends se lete hain, isliye tests isko fake client se badal sakte hain.
 def get_github_client() -> GitHubClient:
-    return GitHubClient(token=settings.github_token)
+    app = None
+    if settings.github_client_id and settings.github_client_secret:
+        app = (settings.github_client_id, settings.github_client_secret)
+    return GitHubClient(token=settings.github_token, app=app)
 
 
 # "Continue with GitHub/Google" ke clients deta hai, sirf unke jinki id aur secret dono set hain

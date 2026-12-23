@@ -19,16 +19,17 @@ citations must point at sources it was actually given (rag.parse_answer).
 
 import json
 import logging
+import math
 import re
 import time
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from itertools import zip_longest
 
 from pydantic import BaseModel, ValidationError
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from app.db import SessionLocal
@@ -302,9 +303,13 @@ def readme_text(db: Session, repo: Repository, limit: int) -> str:
 
 # Model se text likhwata hai, aur saare models busy hon toh ruk ke dobara poochta hai. Sawaal ke
 # jawab ke liye koi screen pe wait kar raha hota hai, lekin wiki background mein banti hai, isliye
-# yahan rukna theek hai.
-def complete_patiently(llm: LLM, prompt: str, max_tokens: int) -> LLMResult:
-    """Ask the model, waiting out per-minute limits: nobody is watching a wiki being written."""
+# yahan rukna theek hai. `deadline` ke baad tak rukna pade toh nahi rukta, warna host job ko kaat
+# deta.
+def complete_patiently(
+    llm: LLM, prompt: str, max_tokens: int, deadline: float = math.inf
+) -> LLMResult:
+    """Ask the model, waiting out per-minute limits: nobody is watching a wiki being written.
+    It doesn't wait past `deadline` (a time.monotonic() value, see app/jobs.py)."""
     messages = [{"role": "user", "content": prompt}]
     for _ in range(MODEL_TRIES - 1):
         try:
@@ -312,13 +317,17 @@ def complete_patiently(llm: LLM, prompt: str, max_tokens: int) -> LLMResult:
         except LLMError as exc:
             if not 0 < exc.retry_after <= MODEL_MAX_WAIT:
                 raise
+            if time.monotonic() + exc.retry_after > deadline:
+                raise
             time.sleep(exc.retry_after)
     return llm.complete(SYSTEM_PROMPT, messages, max_tokens=max_tokens)
 
 
 # Wiki ka step 1: facts, README aur file list ke saath model se outline mangta hai. Outline kharab
 # ho toh fallback_outline, taaki wiki likhna kabhi yahan na ruke.
-def plan_wiki(db: Session, repo: Repository, llm: LLM) -> tuple[list[PagePlan], LLMResult]:
+def plan_wiki(
+    db: Session, repo: Repository, llm: LLM, deadline: float = math.inf
+) -> tuple[list[PagePlan], LLMResult]:
     files = ranked_files(db, repo)
     readme = readme_text(db, repo, min(README_CHARS, llm.context_chars // 3))
     facts = repository_facts(db, repo, llm.context_chars // 3)
@@ -329,7 +338,7 @@ def plan_wiki(db: Session, repo: Repository, llm: LLM) -> tuple[list[PagePlan], 
         f"<file_list>\n{file_list(files, budget)}\n</file_list>\n\n"
         f"<request>\n{PLAN_REQUEST}\n</request>"
     )
-    result = complete_patiently(llm, prompt, max_tokens=4_000)
+    result = complete_patiently(llm, prompt, 4_000, deadline)
     paths = [path for path, _ in files]
     try:
         return read_outline(result.text, set(paths)), result
@@ -418,15 +427,20 @@ def _save_page(db: Session, wiki: Wiki, job: PageJob, result: LLMResult) -> None
 
 # Saare pages likhwata hai, kuch ek saath threads mein. Jo fail hon unhe ek-ek karke ek baar aur try
 # karta hai, kyunki free tier ek saath aayi requests mana kar deta hai. Aakhri error lautata hai
-# taaki user ko wajah dikhe.
-def _write_pages(db: Session, wiki: Wiki, jobs: list[PageJob], llm: LLM) -> str | None:
+# taaki user ko wajah dikhe. Deadline nikal jaaye toh bache pages "failed" ho jaate hain, aur user
+# unhe baad mein likhwa sakta hai.
+def _write_pages(
+    db: Session, wiki: Wiki, jobs: list[PageJob], llm: LLM, deadline: float
+) -> str | None:
     """Write every page, a few at a time. Pages that fail get one more try, one at a time,
     because free tiers often turn away requests sent together. Returns the last error."""
 
     # Ek page ke liye model ko call karta hai. Sirf yahi threads mein chalta hai; DB ka kaam main
     # thread pe hi hota hai.
     def call(job: PageJob) -> LLMResult:
-        return complete_patiently(llm, job.prompt, max_tokens=PAGE_MAX_TOKENS)
+        if time.monotonic() > deadline:
+            raise LLMError("The models were too busy to finish the wiki in time.")
+        return complete_patiently(llm, job.prompt, PAGE_MAX_TOKENS, deadline)
 
     retry: list[PageJob] = []
     # Only the model calls run in threads; the database is used from this thread only.
@@ -481,7 +495,12 @@ def start_wiki(db: Session, repo: Repository) -> Wiki:
 
 # Background job ka entry point: start_wiki ki tayyar wiki ko likhta hai. Kabhi exception bahar nahi
 # phenkta, failure wiki pe save karta hai taaki app dikha sake.
-def write_wiki(repository_id: int, llm: LLM, embedder: Embedder | None = None) -> None:
+def write_wiki(
+    repository_id: int,
+    llm: LLM,
+    embedder: Embedder | None = None,
+    deadline: float = math.inf,
+) -> None:
     """Background job: plan and write the wiki that start_wiki prepared. Never raises;
     a failure is recorded on the wiki for the app to show."""
     with SessionLocal() as db:
@@ -490,7 +509,7 @@ def write_wiki(repository_id: int, llm: LLM, embedder: Embedder | None = None) -
             return
         wiki_id = wiki.id
         try:
-            _write(db, wiki, llm, embedder)
+            _write(db, wiki, llm, embedder, deadline)
         except LLMError as exc:
             _fail(db, wiki_id, str(exc))
         except Exception:
@@ -500,11 +519,13 @@ def write_wiki(repository_id: int, llm: LLM, embedder: Embedder | None = None) -
 
 # Outline plan karwata hai aur uske pages khaali (pending) DB mein save karta hai, taaki UI turant
 # outline dikha sake.
-def _plan_pages(db: Session, wiki: Wiki, repo: Repository, llm: LLM) -> list[WikiPage]:
+def _plan_pages(
+    db: Session, wiki: Wiki, repo: Repository, llm: LLM, deadline: float
+) -> list[WikiPage]:
     """Plan the outline and save its pages, still empty."""
     wiki.status = "planning"
     db.commit()
-    outline, plan = plan_wiki(db, repo, llm)
+    outline, plan = plan_wiki(db, repo, llm, deadline)
     wiki.model = plan.model
     wiki.input_tokens += plan.input_tokens
     wiki.output_tokens += plan.output_tokens
@@ -528,13 +549,13 @@ def _plan_pages(db: Session, wiki: Wiki, repo: Repository, llm: LLM) -> list[Wik
 
 # Wiki likhne ka main flow: saved pages hon toh wahi, warna naya outline; phir har bache page ka
 # prompt banake _write_pages se likhwana, aur aakhir mein status, error aur time log karna.
-def _write(db: Session, wiki: Wiki, llm: LLM, embedder: Embedder | None) -> None:
+def _write(db: Session, wiki: Wiki, llm: LLM, embedder: Embedder | None, deadline: float) -> None:
     started = time.perf_counter()
     repo = db.get(Repository, wiki.repository_id)
     saved = db.scalars(
         select(WikiPage).where(WikiPage.wiki_id == wiki.id).order_by(WikiPage.position)
     ).all()
-    pages = saved or _plan_pages(db, wiki, repo, llm)
+    pages = saved or _plan_pages(db, wiki, repo, llm, deadline)
     wiki.status = "writing"
     db.commit()
 
@@ -553,7 +574,8 @@ def _write(db: Session, wiki: Wiki, llm: LLM, embedder: Embedder | None) -> None
             f"{format_sources(sources)}\n\n<request>\n{page_request(page)}\n</request>"
         )
         jobs.append(PageJob(page, prompt, sources))
-    wiki.error = _write_pages(db, wiki, jobs, llm)  # why some pages are missing, if any are
+    # Why some pages are missing, if any are.
+    wiki.error = _write_pages(db, wiki, jobs, llm, deadline)
 
     written = sum(1 for page in pages if page.status == "ready")
     wiki.status = "ready" if written else "failed"
@@ -583,7 +605,10 @@ def _fail(db: Session, wiki_id: int, message: str) -> None:
 # Indexing ke turant baad chalta hai (background tasks order mein chalte hain). Indexing fail ho ya
 # isi commit ki wiki pehle se ready ho toh kuch nahi karta, warna wiki likhta hai.
 def write_wiki_after_indexing(
-    repository_id: int, llm: LLM, embedder: Embedder | None = None
+    repository_id: int,
+    llm: LLM,
+    embedder: Embedder | None = None,
+    deadline: float = math.inf,
 ) -> None:
     """Runs right after the indexing job (background tasks run in order). Writes the wiki
     unless indexing failed or the wiki already describes the indexed commit."""
@@ -595,17 +620,19 @@ def write_wiki_after_indexing(
         if wiki is not None and wiki.commit_sha == repo.commit_sha and wiki.status == "ready":
             return
         start_wiki(db, repo)
-    write_wiki(repository_id, llm, embedder)
+    write_wiki(repository_id, llm, embedder, deadline)
 
 
 # Server start pe chalta hai: jo wikis pichhle process ke band hone se adhoori reh gayi, unhe
 # "failed" mark karta hai, taaki user baaki pages likhwa sake.
-def recover_interrupted_wikis(db: Session) -> int:
-    """Mark wikis left half-written by a previous server process as failed (at startup)."""
+def recover_interrupted_wikis(db: Session, idle_seconds: int = 0) -> int:
+    """Mark wikis left half-written by a server that stopped as failed. With `idle_seconds`,
+    only those that haven't changed for that long (see recover_interrupted_jobs)."""
+    wikis = update(Wiki).where(Wiki.status.in_(WRITING))
+    if idle_seconds:
+        wikis = wikis.where(Wiki.updated_at < func.now() - timedelta(seconds=idle_seconds))
     result = db.execute(
-        update(Wiki)
-        .where(Wiki.status.in_(WRITING))
-        .values(
+        wikis.values(
             status="failed",
             error="The server restarted while the wiki was being written.",
         )

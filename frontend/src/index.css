@@ -22,7 +22,7 @@
   --color-line-strong: #bfcdca;
   --color-ink: #0a2027;
   --color-ink-muted: #435a5c;
-  --color-ink-faint: #61777a;
+  --color-ink-faint: #586d70;
 
   --color-accent: #c21a70;
   --color-accent-strong: #9d1058;
@@ -34,6 +34,7 @@
   --color-failed: #bd3327;
   --color-contour: #b9cfcb;
   --color-frame: #0a2027;
+  --color-sea: var(--sea);
 
   --code-text: #17323a;
   --code-comment: #647a7c;
@@ -66,6 +67,7 @@
     --area-other: #7b8b90;
     --land-strength: 52%;
     --land-ink: #0a2027;
+    --map-halo: rgb(255 255 255 / 0.82);
   }
 
   [data-theme='dark'] {
@@ -80,9 +82,11 @@
     --area-other: #82868e;
     --land-strength: 90%;
     --land-ink: #0b0d12;
+    --map-halo: rgb(8 8 9 / 0.78);
 
     color-scheme: dark;
 
+    --color-sea: var(--sea); /* again here, or a dark section of a light page keeps the light one */
     --color-canvas: #1c1c1c;
     --color-panel: #242424;
     --color-raised: #343434;
@@ -145,11 +149,11 @@
 @layer components {
   /* Landing headlines: a little narrower than the text, so they can run large. */
   .display {
-    font-size: clamp(2.5rem, 5.4vw, 4.75rem);
+    font-size: clamp(2.9rem, 6vw, 5.75rem);
     font-weight: 600;
-    font-stretch: 88%;
-    line-height: 1;
-    letter-spacing: -0.035em;
+    font-stretch: 86%;
+    line-height: 0.95;
+    letter-spacing: -0.04em;
     text-wrap: balance;
   }
 
@@ -190,6 +194,150 @@
       linear-gradient(var(--sea-line) 1px, transparent 1px),
       linear-gradient(90deg, var(--sea-line) 1px, transparent 1px);
     background-size: 40px 40px;
+  }
+
+  /*
+    The relief map on the front page. Sizes are in map units; the map is 1600 wide, so
+    on phones and tablets, where it's drawn small, names and lines have to be bigger.
+  */
+  .chart-edge {
+    height: 6px;
+    border-block: 1px solid var(--color-frame);
+    background: repeating-linear-gradient(90deg, var(--color-frame) 0 48px, transparent 0 96px);
+  }
+
+  .map-routes,
+  .map-route {
+    fill: none;
+  }
+
+  .map-routes {
+    stroke: var(--color-ink);
+    stroke-width: 0.8;
+    opacity: 0.14;
+  }
+
+  .map-route {
+    stroke-width: 1.7;
+    stroke-dasharray: 1;
+    animation: draw-route 900ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  @keyframes draw-route {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+
+  .map-route-imports {
+    stroke: var(--color-accent);
+  }
+
+  .map-route-importedBy {
+    stroke: var(--color-water);
+  }
+
+  .map-file {
+    fill: var(--color-ink);
+    stroke: var(--map-halo);
+    stroke-width: 1;
+  }
+
+  .map-file-active {
+    fill: var(--color-accent);
+    stroke: var(--color-ink);
+    stroke-width: 1.5;
+  }
+
+  .map-name,
+  .map-folder {
+    fill: var(--color-ink);
+    stroke: var(--map-halo);
+    stroke-width: 3.5;
+    stroke-linejoin: round;
+    paint-order: stroke;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .map-name {
+    font: 500 12px var(--font-mono);
+  }
+
+  .map-name-active {
+    font-weight: 600;
+    font-size: 13.5px;
+  }
+
+  .map-folder {
+    font: 600 13px var(--font-sans);
+    letter-spacing: 0.2em;
+    fill: var(--color-ink-muted);
+    stroke: var(--sea);
+  }
+
+  .map-folder-big {
+    font-size: 19px;
+  }
+
+  @media (width < 64rem) {
+    .map-name {
+      font-size: 21px;
+      stroke-width: 6;
+    }
+
+    .map-name-active {
+      font-size: 24px;
+    }
+
+    .map-route {
+      stroke-width: 3;
+    }
+  }
+
+  /* The range rings that show how far an edit reaches. */
+  .ring {
+    fill: none;
+    stroke: var(--color-line-strong);
+    stroke-width: 1;
+  }
+
+  .ring-step,
+  .ring-name {
+    stroke: var(--sea);
+    stroke-width: 5;
+    stroke-linejoin: round;
+    paint-order: stroke;
+    pointer-events: none;
+  }
+
+  .ring-step {
+    font: 600 14px var(--font-sans);
+    fill: var(--color-ink-muted);
+  }
+
+  .ring-name {
+    font: 500 13px var(--font-mono);
+    fill: var(--color-ink-muted);
+  }
+
+  .ring-name.fill-ink {
+    fill: var(--color-ink);
+  }
+
+  .ring-file {
+    stroke: var(--sea);
+    stroke-width: 1.5;
+  }
+
+  .ring-dot {
+    animation: ring-dot 400ms ease-out backwards;
+  }
+
+  @keyframes ring-dot {
+    from {
+      opacity: 0;
+    }
   }
 
   /* A folder drawn as land: set --tint to its colour. */
@@ -430,6 +578,7 @@
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     transition-duration: 0.01ms !important;
   }
 }

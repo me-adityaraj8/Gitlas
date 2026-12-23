@@ -26,7 +26,10 @@ function renderPage(facts: object) {
   })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const router = createMemoryRouter(
-    [{ path: '/repos/:repoId', element: <Outlet context={REPO} />, children: [{ path: 'architecture', element: <Architecture /> }] }],
+    [{ path: '/repos/:repoId', element: <Outlet context={REPO} />, children: [
+          { path: 'architecture', element: <Architecture /> },
+          { path: 'map', element: <p>The map</p> },
+        ] }],
     { initialEntries: ['/repos/1/architecture'] },
   )
   render(
@@ -34,6 +37,7 @@ function renderPage(facts: object) {
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
+  return router
 }
 
 describe('Architecture tab', () => {
@@ -42,14 +46,20 @@ describe('Architecture tab', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: /^orders\.py/ }))
     expect(screen.getByText('app/orders.py imports')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Open orders.py on the map' })).toHaveAttribute(
-      'href',
-      '/repos/1/map?path=app%2Forders.py',
-    )
 
     expect(screen.queryByRole('button', { name: /^test_orders\.py/ })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('checkbox', { name: 'Show tests and examples (1)' }))
     expect(screen.getByRole('button', { name: /^test_orders\.py/ })).toBeInTheDocument()
+  })
+
+  it('opens a file on the map', async () => {
+    const router = renderPage(FACTS)
+
+    await userEvent.click(await screen.findByRole('button', { name: /^orders\.py/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Open orders.py on the map' }))
+
+    expect(screen.getByText('The map')).toBeInTheDocument()
+    expect(router.state.location.search).toBe('?path=app%2Forders.py')
   })
 
   it('says so when there are no imports to draw', async () => {

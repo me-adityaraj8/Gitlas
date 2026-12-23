@@ -1,0 +1,668 @@
+{
+ "repo": "pallets/flask",
+ "commit": "49943b5a94413a530761350f04e896f76e8d620e",
+ "files": [
+  {
+   "path": "docs/conf.py",
+   "role": "examples",
+   "imports": []
+  },
+  {
+   "path": "examples/celery/make_celery.py",
+   "role": "examples",
+   "imports": [
+    "examples/celery/src/task_app/__init__.py"
+   ]
+  },
+  {
+   "path": "examples/celery/src/task_app/__init__.py",
+   "role": "examples",
+   "imports": [
+    "examples/celery/src/task_app/views.py",
+    "src/flask/__init__.py"
+   ]
+  },
+  {
+   "path": "examples/celery/src/task_app/tasks.py",
+   "role": "examples",
+   "imports": []
+  },
+  {
+   "path": "examples/celery/src/task_app/views.py",
+   "role": "examples",
+   "imports": [
+    "examples/celery/src/task_app/tasks.py",
+    "src/flask/__init__.py"
+   ]
+  },
+  {
+   "path": "examples/javascript/js_example/__init__.py",
+   "role": "examples",
+   "imports": [
+    "examples/javascript/js_example/views.py",
+    "src/flask/__init__.py"
+   ]
+  },
+  {
+   "path": "examples/javascript/js_example/views.py",
+   "role": "examples",
+   "imports": [
+    "examples/javascript/js_example/__init__.py",
+    "src/flask/__init__.py"
+   ]
+  },
+  {
+   "path": "examples/javascript/tests/conftest.py",
+   "role": "tests",
+   "imports": [
+    "examples/javascript/js_example/__init__.py"
+   ]
+  },
+  {
+   "path": "examples/javascript/tests/test_js_example.py",
+   "role": "tests",
+   "imports": [
+    "src/flask/__init__.py"
+   ]
+  },
+  {
+   "path": "examples/tutorial/flaskr/auth.py",
+   "role": "examples",
+   "imports": [
+    "examples/tutorial/flaskr/db.py",
+    "src/flask/__init__.py"
+   ]
+  },
+  {
+   "path": "examples/tutorial/flaskr/blog.py",
+   "role": "examples",
+   "imports": [
+    "examples/tutorial/flaskr/auth.py",
+    "examples/tutorial/flaskr/db.py",
+    "src/flask/__init__.py"
+   ]
+  },
+  {
+   "path": "examples/tutorial/flaskr/db.py",
+   "role": "examples",
+   "imports": [
+    "src/flask/__init__.py"
+   ]
+  },
+  {
+   "path": "examples/tutorial/flaskr/__init__.py",
+   "role": "examples",
+   "imports": [
+    "examples/tutorial/flaskr/auth.py",
+    "examples/tutorial/flaskr/blog.py",
+    "examples/tutorial/flaskr/db.py",
+    "src/flask/__init__.py"
+   ]
+  },
+  {
+   "path": "examples/tutorial/tests/conftest.py",
+   "role": "tests",
+   "imports": [
+    "examples/tutorial/flaskr/__init__.py",
+    "examples/tutorial/flaskr/db.py"
+   ]
+  },
+  {
+   "path": "examples/tutorial/tests/test_auth.py",
+   "role": "tests",
+   "imports": [
+    "examples/tutorial/flaskr/db.py",
+    "src/flask/__init__.py"
+   ]
+  },
+  {
+   "path": "examples/tutorial/tests/test_blog.py",
+   "role": "tests",
+   "imports": [
+    "examples/tutorial/flaskr/db.py"
+   ]
+  },
+  {
+   "path": "examples/tutorial/tests/test_db.py",
+   "role": "tests",
+   "imports": [
+    "examples/tutorial/flaskr/db.py"
+   ]
+  },
+  {
+   "path": "examples/tutorial/tests/test_factory.py",
+   "role": "tests",
+   "imports": [
+    "examples/tutorial/flaskr/__init__.py"
+   ]
+  },
+  {
+   "path": "src/flask/app.py",
+   "role": "library",
+   "imports": [
+    "src/flask/cli.py",
+    "src/flask/ctx.py",
+    "src/flask/debughelpers.py",
+    "src/flask/globals.py",
+    "src/flask/helpers.py",
+    "src/flask/sansio/app.py",
+    "src/flask/sessions.py",
+    "src/flask/signals.py",
+    "src/flask/templating.py",
+    "src/flask/testing.py",
+    "src/flask/typing.py",
+    "src/flask/wrappers.py"
+   ]
+  },
+  {
+   "path": "src/flask/blueprints.py",
+   "role": "library",
+   "imports": [
+    "src/flask/cli.py",
+    "src/flask/globals.py",
+    "src/flask/helpers.py",
+    "src/flask/sansio/blueprints.py",
+    "src/flask/sansio/scaffold.py",
+    "src/flask/wrappers.py"
+   ]
+  },
+  {
+   "path": "src/flask/cli.py",
+   "role": "library",
+   "imports": [
+    "src/flask/__init__.py",
+    "src/flask/app.py",
+    "src/flask/globals.py",
+    "src/flask/helpers.py"
+   ]
+  },
+  {
+   "path": "src/flask/config.py",
+   "role": "config",
+   "imports": [
+    "src/flask/sansio/app.py"
+   ]
+  },
+  {
+   "path": "src/flask/ctx.py",
+   "role": "library",
+   "imports": [
+    "src/flask/app.py",
+    "src/flask/globals.py",
+    "src/flask/helpers.py",
+    "src/flask/sessions.py",
+    "src/flask/signals.py",
+    "src/flask/typing.py",
+    "src/flask/wrappers.py"
+   ]
+  },
+  {
+   "path": "src/flask/debughelpers.py",
+   "role": "library",
+   "imports": [
+    "src/flask/blueprints.py",
+    "src/flask/globals.py",
+    "src/flask/sansio/app.py",
+    "src/flask/sansio/scaffold.py",
+    "src/flask/wrappers.py"
+   ]
+  },
+  {
+   "path": "src/flask/globals.py",
+   "role": "library",
+   "imports": [
+    "src/flask/app.py",
+    "src/flask/ctx.py",
+    "src/flask/sessions.py",
+    "src/flask/wrappers.py"
+   ]
+  },
+  {
+   "path": "src/flask/helpers.py",
+   "role": "library",
+   "imports": [
+    "src/flask/globals.py",
+    "src/flask/signals.py",
+    "src/flask/wrappers.py"
+   ]
+  },
+  {
+   "path": "src/flask/__init__.py",
+   "role": "library",
+   "imports": [
+    "src/flask/app.py",
+    "src/flask/blueprints.py",
+    "src/flask/config.py",
+    "src/flask/ctx.py",
+    "src/flask/globals.py",
+    "src/flask/helpers.py",
+    "src/flask/json/__init__.py",
+    "src/flask/signals.py",
+    "src/flask/templating.py",
+    "src/flask/wrappers.py"
+   ]
+  },
+  {
+   "path": "src/flask/json/__init__.py",
+   "role": "library",
+   "imports": [
+    "src/flask/globals.py",
+    "src/flask/json/provider.py",
+    "src/flask/wrappers.py"
+   ]
+  },
+  {
+   "path": "src/flask/json/provider.py",
+   "role": "library",
+   "imports": [
+    "src/flask/sansio/app.py"
+   ]
+  },
+  {
+   "path": "src/flask/json/tag.py",
+   "role": "library",
+   "imports": [
+    "src/flask/json/__init__.py"
+   ]
+  },
+  {
+   "path": "src/flask/logging.py",
+   "role": "library",
+   "imports": [
+    "src/flask/globals.py",
+    "src/flask/sansio/app.py"
+   ]
+  },
+  {
+   "path": "src/flask/__main__.py",
+   "role": "library",
+   "imports": [
+    "src/flask/cli.py"
+   ]
+  },
+  {
+   "path": "src/flask/sansio/app.py",
+   "role": "library",
+   "imports": [
+    "src/flask/config.py",
+    "src/flask/ctx.py",
+    "src/flask/helpers.py",
+    "src/flask/json/provider.py",
+    "src/flask/logging.py",
+    "src/flask/sansio/blueprints.py",
+    "src/flask/sansio/scaffold.py",
+    "src/flask/templating.py",
+    "src/flask/testing.py",
+    "src/flask/typing.py"
+   ]
+  },
+  {
+   "path": "src/flask/sansio/blueprints.py",
+   "role": "library",
+   "imports": [
+    "src/flask/sansio/app.py",
+    "src/flask/sansio/scaffold.py",
+    "src/flask/typing.py"
+   ]
+  },
+  {
+   "path": "src/flask/sansio/scaffold.py",
+   "role": "library",
+   "imports": [
+    "src/flask/helpers.py",
+    "src/flask/templating.py",
+    "src/flask/typing.py"
+   ]
+  },
+  {
+   "path": "src/flask/sessions.py",
+   "role": "library",
+   "imports": [
+    "src/flask/app.py",
+    "src/flask/json/tag.py",
+    "src/flask/wrappers.py"
+   ]
+  },
+  {
+   "path": "src/flask/signals.py",
+   "role": "library",
+   "imports": []
+  },
+  {
+   "path": "src/flask/templating.py",
+   "role": "library",
+   "imports": [
+    "src/flask/ctx.py",
+    "src/flask/debughelpers.py",
+    "src/flask/globals.py",
+    "src/flask/helpers.py",
+    "src/flask/sansio/app.py",
+    "src/flask/sansio/scaffold.py",
+    "src/flask/signals.py"
+   ]
+  },
+  {
+   "path": "src/flask/testing.py",
+   "role": "library",
+   "imports": [
+    "src/flask/app.py",
+    "src/flask/cli.py",
+    "src/flask/sessions.py"
+   ]
+  },
+  {
+   "path": "src/flask/typing.py",
+   "role": "library",
+   "imports": []
+  },
+  {
+   "path": "src/flask/views.py",
+   "role": "library",
+   "imports": [
+    "src/flask/globals.py",
+    "src/flask/typing.py"
+   ]
+  },
+  {
+   "path": "src/flask/wrappers.py",
+   "role": "library",
+   "imports": [
+    "src/flask/debughelpers.py",
+    "src/flask/globals.py",
+    "src/flask/helpers.py",
+    "src/flask/json/__init__.py"
+   ]
+  },
+  {
+   "path": "tests/conftest.py",
+   "role": "tests",
+   "imports": [
+    "src/flask/__init__.py",
+    "src/flask/globals.py"
+   ]
+  },
+  {
+   "path": "tests/test_appctx.py",
+   "role": "tests",
+   "imports": [
+    "src/flask/__init__.py",
+    "src/flask/globals.py",
+    "src/flask/testing.py"
+   ]
+  },
+  {
+   "path": "tests/test_apps/blueprintapp/apps/admin/__init__.py",
+   "role": "tests",
+   "imports": [
+    "src/flask/__init__.py"
+   ]
+  },
+  {
+   "path": "tests/test_apps/blueprintapp/apps/frontend/__init__.py",
+   "role": "tests",
+   "imports": [
+    "src/flask/__init__.py"
+   ]
+  },
+  {
+   "path": "tests/test_apps/blueprintapp/__init__.py",
+   "role": "tests",
+   "imports": [
+    "src/flask/__init__.py",
+    "tests/test_apps/blueprintapp/apps/admin/__init__.py",
+    "tests/test_apps/blueprintapp/apps/frontend/__init__.py"
+   ]
+  },
+  {
+   "path": "tests/test_apps/cliapp/app.py",
+   "role": "tests",
+   "imports": [
+    "src/flask/__init__.py"
+   ]
+  },
+  {
+   "path": "tests/test_apps/cliapp/factory.py",
+   "role": "tests",
+   "imports": [
+    "src/flask/__init__.py"
+   ]
+  },
+  {
+   "path": "tests/test_apps/cliapp/importerrorapp.py",
+   "role": "tests",
+   "imports": [
+    "src/flask/__init__.py"
+   ]
+  },
+  {
+   "path": "tests/test_apps/cliapp/inner1/__init__.py",
+   "role": "tests",
+   "imports": [
+    "src/flask/__init__.py"
+   ]
+  },
+  {
+   "path": "tests/test_apps/cliapp/inner1/inner2/flask.py",
+   "role": "tests",
+   "imports": []
+  },
+  {
+   "path": "tests/test_apps/cliapp/multiapp.py",
+   "role": "tests",
+   "imports": [
+    "src/flask/__init__.py"
+   ]
+  },
+  {
+   "path": "tests/test_apps/helloworld/hello.py",
+   "role": "tests",
+   "imports": [
+    "src/flask/__init__.py"
+   ]
+  },
+  {
+   "path": "tests/test_apps/helloworld/wsgi.py",
+   "role": "tests",
+   "imports": [
+    "tests/test_apps/helloworld/hello.py"
+   ]
+  },
+  {
+   "path": "tests/test_apps/subdomaintestmodule/__init__.py",
+   "role": "tests",
+   "imports": [
+    "src/flask/__init__.py"
+   ]
+  },
+  {
+   "path": "tests/test_async.py",
+   "role": "tests",
+   "imports": [
+    "src/flask/__init__.py",
+    "src/flask/views.py"
+   ]
+  },
+  {
+   "path": "tests/test_basic.py",
+   "role": "tests",
+   "imports": [
+    "src/flask/__init__.py",
+    "src/flask/debughelpers.py",
+    "src/flask/globals.py",
+    "src/flask/testing.py"
+   ]
+  },
+  {
+   "path": "tests/test_blueprints.py",
+   "role": "tests",
+   "imports": [
+    "src/flask/__init__.py"
+   ]
+  },
+  {
+   "path": "tests/test_cli.py",
+   "role": "tests",
+   "imports": [
+    "src/flask/__init__.py",
+    "src/flask/cli.py"
+   ]
+  },
+  {
+   "path": "tests/test_config.py",
+   "role": "tests",
+   "imports": [
+    "src/flask/__init__.py"
+   ]
+  },
+  {
+   "path": "tests/test_converters.py",
+   "role": "tests",
+   "imports": [
+    "src/flask/__init__.py"
+   ]
+  },
+  {
+   "path": "tests/test_helpers.py",
+   "role": "tests",
+   "imports": [
+    "src/flask/__init__.py",
+    "src/flask/helpers.py",
+    "src/flask/views.py"
+   ]
+  },
+  {
+   "path": "tests/test_instance_config.py",
+   "role": "tests",
+   "imports": [
+    "src/flask/__init__.py"
+   ]
+  },
+  {
+   "path": "tests/test_json.py",
+   "role": "tests",
+   "imports": [
+    "src/flask/__init__.py",
+    "src/flask/json/__init__.py",
+    "src/flask/json/provider.py"
+   ]
+  },
+  {
+   "path": "tests/test_json_tag.py",
+   "role": "tests",
+   "imports": [
+    "src/flask/json/tag.py"
+   ]
+  },
+  {
+   "path": "tests/test_logging.py",
+   "role": "tests",
+   "imports": [
+    "src/flask/logging.py"
+   ]
+  },
+  {
+   "path": "tests/test_regression.py",
+   "role": "tests",
+   "imports": [
+    "src/flask/__init__.py"
+   ]
+  },
+  {
+   "path": "tests/test_reqctx.py",
+   "role": "tests",
+   "imports": [
+    "src/flask/__init__.py",
+    "src/flask/sessions.py",
+    "src/flask/testing.py"
+   ]
+  },
+  {
+   "path": "tests/test_request.py",
+   "role": "tests",
+   "imports": [
+    "src/flask/__init__.py",
+    "src/flask/testing.py"
+   ]
+  },
+  {
+   "path": "tests/test_session_interface.py",
+   "role": "tests",
+   "imports": [
+    "src/flask/__init__.py",
+    "src/flask/globals.py",
+    "src/flask/sessions.py"
+   ]
+  },
+  {
+   "path": "tests/test_signals.py",
+   "role": "tests",
+   "imports": [
+    "src/flask/__init__.py"
+   ]
+  },
+  {
+   "path": "tests/test_subclassing.py",
+   "role": "tests",
+   "imports": [
+    "src/flask/__init__.py"
+   ]
+  },
+  {
+   "path": "tests/test_templating.py",
+   "role": "tests",
+   "imports": [
+    "src/flask/__init__.py"
+   ]
+  },
+  {
+   "path": "tests/test_testing.py",
+   "role": "tests",
+   "imports": [
+    "src/flask/__init__.py",
+    "src/flask/cli.py",
+    "src/flask/globals.py",
+    "src/flask/json/__init__.py",
+    "src/flask/testing.py"
+   ]
+  },
+  {
+   "path": "tests/test_user_error_handler.py",
+   "role": "tests",
+   "imports": [
+    "src/flask/__init__.py"
+   ]
+  },
+  {
+   "path": "tests/test_views.py",
+   "role": "tests",
+   "imports": [
+    "src/flask/testing.py",
+    "src/flask/views.py"
+   ]
+  },
+  {
+   "path": "tests/type_check/typing_app_decorators.py",
+   "role": "tests",
+   "imports": [
+    "src/flask/__init__.py"
+   ]
+  },
+  {
+   "path": "tests/type_check/typing_error_handler.py",
+   "role": "tests",
+   "imports": [
+    "src/flask/__init__.py"
+   ]
+  },
+  {
+   "path": "tests/type_check/typing_route.py",
+   "role": "tests",
+   "imports": [
+    "src/flask/__init__.py",
+    "src/flask/templating.py",
+    "src/flask/views.py",
+    "src/flask/wrappers.py"
+   ]
+  }
+ ]
+}

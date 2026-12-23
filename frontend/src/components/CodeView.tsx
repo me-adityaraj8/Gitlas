@@ -19,13 +19,13 @@ type Props = {
   highlight?: LineRange | null
   marked?: number[]
   onLineClick?: (line: number, event: MouseEvent) => void
-  /** Scroll the highlighted range into view inside this component's own scroll box. */
-  scrollToHighlight?: boolean
+  /** Bring this line into view, inside this component's own scroll box. */
+  scrollTo?: number
   className?: string
 }
 
 // Line numbers ke saath syntax-highlighted code dikhata hai. Citation ki lines highlight karta hai,
-// search matches mark karta hai, aur chahe toh highlight wali line tak khud scroll kar deta hai.
+// search matches mark karta hai, aur `scrollTo` diya ho toh us line tak khud scroll kar deta hai.
 export function CodeView({
   code,
   language,
@@ -34,17 +34,16 @@ export function CodeView({
   highlight = null,
   marked = [],
   onLineClick,
-  scrollToHighlight = false,
+  scrollTo,
   className = '',
 }: Props) {
   const box = useRef<HTMLDivElement>(null)
-  const start = highlight?.start
 
   useEffect(() => {
-    if (!scrollToHighlight || !start || !box.current) return
-    const row = box.current.querySelector<HTMLElement>(`[data-line="${start}"]`)
+    if (!scrollTo || !box.current) return
+    const row = box.current.querySelector<HTMLElement>(`[data-line="${scrollTo}"]`)
     if (row) box.current.scrollTop = Math.max(0, row.offsetTop - box.current.clientHeight / 4)
-  }, [scrollToHighlight, start, code])
+  }, [scrollTo, code])
 
   const markedLines = new Set(marked)
 
@@ -73,7 +72,7 @@ export function CodeView({
                     aria-hidden="true"
                     onClick={onLineClick ? (event) => onLineClick(number, event) : undefined}
                     className={`w-14 shrink-0 pr-4 text-right select-none ${
-                      inRange ? 'text-accent/90' : 'text-ink-faint/80'
+                      inRange ? 'text-accent/90' : 'text-ink-faint'
                     } ${onLineClick ? 'cursor-pointer hover:text-ink' : ''}`}
                   >
                     {number}

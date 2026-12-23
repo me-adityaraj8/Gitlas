@@ -326,7 +326,7 @@ export function MapCanvas({
                 <span className="min-w-0 flex-1 truncate font-semibold" title={card.folder}>
                   {shortFolder(card.folder, 17)}
                 </span>
-                <span className="tabular-nums opacity-75">{card.files.length}</span>
+                <span className="tabular-nums opacity-85">{card.files.length}</span>
               </div>
               {!closed && (
                 <ul className="py-1.5">

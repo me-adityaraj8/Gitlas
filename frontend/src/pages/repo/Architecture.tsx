@@ -1,5 +1,6 @@
 /** The repository as a flowchart of folders, drawn from parsed import statements. */
 import { useMemo } from 'react'
+import { useNavigate } from 'react-router'
 
 import { ArchitectureDiagram } from '../../components/ArchitectureDiagram'
 import { NotReady } from '../../components/NotReady'
@@ -7,6 +8,7 @@ import { ErrorNotice, Notice, PageHeader, PageLoader, SectionTitle } from '../..
 import { buildGraph } from '../../lib/graph'
 import { useArchitecture, useGraph } from '../../lib/queries'
 import { useRepo } from '../../lib/repo'
+import { repoPath } from '../../lib/repoPages'
 import type { RepositoryDetail } from '../../lib/types'
 
 // Index ho chuke repo ka architecture dikhata hai: folders ka flowchart aur bahar ke packages. Yeh
@@ -14,6 +16,7 @@ import type { RepositoryDetail } from '../../lib/types'
 function ArchitectureReady({ repo }: { repo: RepositoryDetail }) {
   const architecture = useArchitecture(repo.id)
   const graphQuery = useGraph(repo.id, repo.commit_sha)
+  const navigate = useNavigate()
   const graph = useMemo(() => (graphQuery.data ? buildGraph(graphQuery.data.files) : null), [graphQuery.data])
 
   const failed = architecture.isError ? architecture : graphQuery.isError ? graphQuery : null
@@ -25,6 +28,10 @@ function ArchitectureReady({ repo }: { repo: RepositoryDetail }) {
     )
   }
   if (!architecture.data || !graph) return <PageLoader label="Reading imports" />
+
+  // Diagram mein kisi file pe click karo toh woh Map page pe khulti hai.
+  const openFile = (path: string) =>
+    navigate(`${repoPath(repo.id, 'map')}?${new URLSearchParams({ path })}`)
 
   const { edges, packages } = architecture.data
   return (
@@ -40,7 +47,7 @@ function ArchitectureReady({ repo }: { repo: RepositoryDetail }) {
             single-file projects and for languages Gitlas doesn&apos;t parse imports for yet.
           </Notice>
         ) : (
-          <ArchitectureDiagram repoId={repo.id} graph={graph} />
+          <ArchitectureDiagram graph={graph} onOpenFile={openFile} />
         )}
       </div>
 

@@ -35,7 +35,10 @@ import { buttonClass, inputClass } from '../../lib/styles'
 import type { FileRole, RepositoryDetail } from '../../lib/types'
 import { useFullScreen } from '../../lib/useFullScreen'
 
-type View = 'dependencies' | 'impact'
+export type View = 'dependencies' | 'impact'
+
+/** What the map shows. The page keeps it in its address; the front page keeps it in state. */
+export type MapState = { path: string | null; view: View; show: FileRole | null }
 
 const PER_GROUP = 200 // more than this in one group: filter to find the rest
 
@@ -226,7 +229,7 @@ function FileSection({
 
 // "Dependencies" view ka panel: kaun ise import karta hai, yeh kise import karti hai, aur jo files
 // aur aage chain mein aati hain. Map sirf 10 files prati column dikhata hai; yahan poori list hai.
-function DependencyDetails({
+export function DependencyDetails({
   graph,
   path,
   onOpen,
@@ -302,7 +305,7 @@ function ReachList({
 // "Impact" view ka panel (Storm ka change rehearsal): "Is file ko badla toh kya asar ho sakta hai?" Kitni
 // files affected ho sakti hain, kitni direct aur kitni indirect, kitne tests dobara chalane layak
 // hain, aur poori list. Saath mein saaf chetavani ki yeh andaaza hai, pakki baat nahi.
-function ImpactDetails({
+export function ImpactDetails({
   graph,
   path,
   onOpen,
@@ -345,12 +348,12 @@ function ImpactDetails({
 
 // Panel jab koi file chuni na ho: repo ki do ginti, aur sabse zyada import hone wali files, jahan se
 // padhna shuru karna sabse faydemand hai.
-function StartDetails({ graph, onOpen }: { graph: FileGraph; onOpen: (path: string) => void }) {
+export function StartDetails({ graph, onOpen }: { graph: FileGraph; onOpen: (path: string) => void }) {
   const links = [...graph.importedBy.values()].reduce((sum, list) => sum + list.length, 0)
   const popular = mostImported(graph)
   return (
     <div>
-      <h1 className="text-[16px]">Pick a file to map</h1>
+      <h2 className="text-[16px]">Pick a file to map</h2>
       <p className="mt-1.5 text-[13px] text-ink-muted">
         See what it imports and what imports it, or switch to Impact to see every file a change
         could reach.
@@ -368,7 +371,7 @@ function StartDetails({ graph, onOpen }: { graph: FileGraph; onOpen: (path: stri
       </dl>
       {popular.length > 0 && (
         <>
-          <h2 className="mt-6 text-[13px]">Most depended on</h2>
+          <h3 className="mt-6 text-[13px]">Most depended on</h3>
           <ul className="-mx-2 mt-1">
             {popular.map((item) => (
               <li key={item.path}>
@@ -402,9 +405,9 @@ function FileDetails({
 }) {
   return (
     <div>
-      <h1 className="text-sm font-normal">
+      <h2 className="text-sm font-normal">
         <PathLabel path={path} />
-      </h1>
+      </h2>
       <p className="mt-1 text-[12px] text-ink-faint">
         {ROLES.find((role) => role.id === graph.files.get(path)?.role)?.label}
       </p>
@@ -463,6 +466,7 @@ function MapBoard({
   onOpen,
   onView,
   onWhole,
+  wheelPans,
   full,
   onFull,
 }: {
@@ -473,6 +477,7 @@ function MapBoard({
   onOpen: (path: string) => void
   onView: (view: View) => void
   onWhole: () => void
+  wheelPans: boolean
   full: boolean
   onFull: () => void
 }) {
@@ -529,7 +534,7 @@ function MapBoard({
         selected={selected}
         onOpen={onOpen}
         view={view}
-        wheelPans
+        wheelPans={wheelPans || full}
         full={full}
         onFull={onFull}
         className="min-h-0 flex-1"
@@ -590,9 +595,65 @@ function SidePanel({
   )
 }
 
-// Index ho chuke repo ka Map page: left mein explorer, beech mein map, right mein chuni file ki
-// jaankari. Chuni file, view aur category URL (?path=, ?view=, ?show=) mein rehte hain, taaki link
-// share karne pe wahi dikhe.
+// Map ka poora workspace: left mein explorer, beech mein map, right mein `panel`. Front page bhi
+// yahi use karta hai, isliye wahan jo dikhta hai woh asli app hi hai. Wahan `wheelPans` band rehta
+// hai, warna mouse ka wheel page scroll karne ke bajaye map khiskata.
+export function MapWorkspace({
+  graph,
+  state: { path: selected, view, show: role },
+  onChange,
+  panel,
+  wheelPans = true,
+  className = '',
+}: {
+  graph: FileGraph
+  state: MapState
+  onChange: (changes: Partial<MapState>) => void
+  panel: ReactNode
+  wheelPans?: boolean
+  className?: string
+}) {
+  const { box, full, toggle } = useFullScreen()
+  return (
+    <div className={`md:grid md:grid-cols-[14rem_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)] ${className}`}>
+      <Explorer
+        graph={graph}
+        selected={selected}
+        role={role}
+        onOpen={(path) => onChange({ path })}
+        onRole={(show) => onChange({ show })}
+      />
+      <div
+        ref={box}
+        className={
+          full
+            ? 'fixed inset-0 z-50 flex bg-canvas'
+            : 'min-w-0 md:overflow-y-auto xl:grid xl:grid-cols-[minmax(0,1fr)_20rem] xl:grid-rows-[minmax(0,1fr)] xl:overflow-hidden'
+        }
+      >
+        <MapBoard
+          graph={graph}
+          selected={selected}
+          view={view}
+          role={role}
+          onOpen={(path) => onChange({ path })}
+          onView={(next) => onChange({ view: next })}
+          onWhole={() => onChange({ path: null })}
+          wheelPans={wheelPans}
+          full={full}
+          onFull={toggle}
+        />
+        {/* Full screen keeps the map wide until a file is chosen. */}
+        <div className={full ? `w-80 border-l border-line max-md:hidden ${selected ? 'grid' : 'hidden'}` : 'contents'}>
+          {panel}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// Index ho chuke repo ka Map page. Chuni file, view aur category URL (?path=, ?view=, ?show=) mein
+// rehte hain, taaki link share karne pe wahi dikhe.
 function MapReady({ repo }: { repo: RepositoryDetail }) {
   const graphQuery = useGraph(repo.id, repo.commit_sha)
   const [params, setParams] = useSearchParams()
@@ -600,14 +661,10 @@ function MapReady({ repo }: { repo: RepositoryDetail }) {
   const requested = params.get('path')
   const selected = requested && graph?.files.has(requested) ? requested : null
   const view: View = params.get('view') === 'impact' ? 'impact' : 'dependencies'
-
-  const { box, full, toggle } = useFullScreen()
-
-  const shown = params.get('show')
-  const role = ROLES.find((item) => item.id === shown)?.id ?? null
+  const role = ROLES.find((item) => item.id === params.get('show'))?.id ?? null
 
   // URL mein sirf badli hui cheez likhta hai (file, view ya category), baaki waisi hi rehti hai.
-  function change(changes: { path?: string; view?: View; show?: FileRole | null }) {
+  function change(changes: Partial<MapState>) {
     const next = new URLSearchParams(params)
     for (const [key, value] of Object.entries(changes)) {
       if (value) next.set(key, value)
@@ -636,35 +693,14 @@ function MapReady({ repo }: { repo: RepositoryDetail }) {
   }
 
   return (
-    <div className="md:grid md:h-[calc(100dvh-3rem)] md:grid-cols-[14rem_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)]">
-      <Explorer
+    <>
+      <h1 className="sr-only">Map of {repo.full_name}</h1>
+      <MapWorkspace
         graph={graph}
-        selected={selected}
-        role={role}
-        onOpen={(path) => change({ path })}
-        onRole={(show) => change({ show })}
-      />
-      <div
-        ref={box}
-        className={
-          full
-            ? 'fixed inset-0 z-50 flex bg-canvas'
-            : 'min-w-0 md:overflow-y-auto xl:grid xl:grid-cols-[minmax(0,1fr)_20rem] xl:grid-rows-[minmax(0,1fr)] xl:overflow-hidden'
-        }
-      >
-        <MapBoard
-          graph={graph}
-          selected={selected}
-          view={view}
-          role={role}
-          onOpen={(path) => change({ path })}
-          onView={(next) => change({ view: next })}
-          onWhole={() => change({ path: undefined })}
-          full={full}
-          onFull={toggle}
-        />
-        {/* Full screen keeps the map wide until a file is chosen. */}
-        <div className={full ? `w-80 border-l border-line max-md:hidden ${selected ? 'grid' : 'hidden'}` : 'contents'}>
+        state={{ path: selected, view, show: role }}
+        onChange={change}
+        className="md:h-[calc(100dvh-3rem)]"
+        panel={
           <SidePanel
             repo={repo}
             graph={graph}
@@ -672,9 +708,9 @@ function MapReady({ repo }: { repo: RepositoryDetail }) {
             view={view}
             onOpen={(path) => change({ path })}
           />
-        </div>
-      </div>
-    </div>
+        }
+      />
+    </>
   )
 }
 

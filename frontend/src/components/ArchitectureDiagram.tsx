@@ -6,13 +6,11 @@
 import { ArrowRight } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { Link } from 'react-router'
 
 import { BLOCK_HEAD, BLOCK_WIDTH, KEY_FILE_ROW, arrowLength, layoutArchitecture } from '../lib/archLayout'
 import type { Block, Diagram, Flow } from '../lib/archLayout'
 import { buildAreas, folderAt, shortFolder } from '../lib/areas'
 import type { FileGraph } from '../lib/graph'
-import { repoPath } from '../lib/repoPages'
 
 const MARGIN = 20
 const ISLANDS = 8
@@ -23,7 +21,8 @@ function count(number: number, noun: string): string {
 }
 
 // Diagram ko shabdon mein padhta hai: kaunsa folder sabse zyada folders ka sahara hai, aur padhna
-// kahan se shuru karein. Yeh ginti se nikla hai, model se nahi.
+// kahan se shuru karein. Yeh ginti se nikla hai, model se nahi. Neeche ki line batati hai ki blocks
+// pe click bhi ho sakta hai.
 function Summary({ diagram }: { diagram: Diagram }) {
   const users = (block: Block) => diagram.flows.filter((flow) => flow.to === block.name).length
   const plural = `${diagram.unit}s`
@@ -31,25 +30,30 @@ function Summary({ diagram }: { diagram: Diagram }) {
   const others = diagram.blocks.length - 1
   const entries = diagram.blocks.filter((block) => block.isEntry)
   return (
-    <p className="max-w-[68ch] text-ink-muted">
-      <Mono>{hub.name}</Mono> carries the most:{' '}
-      {others === 1
-        ? `the other ${diagram.unit} imports it`
-        : `${users(hub) === others ? `all ${others}` : `${users(hub)} of the ${others}`} other ${plural} import it`}
-      .{' '}
-      {entries.length > 0 && (
-        <>
-          No other {diagram.unit} imports{' '}
-          {entries.slice(0, 3).map((block, index) => (
-            <span key={block.name}>
-              {index > 0 && (index === Math.min(entries.length, 3) - 1 && entries.length <= 3 ? ' or ' : ', ')}
-              <Mono>{block.name}</Mono>
-            </span>
-          ))}
-          {entries.length > 3 && ` or ${entries.length - 3} more`}, so {entries.length === 1 ? 'it is a good place' : 'they are good places'} to start reading.
-        </>
-      )}
-    </p>
+    <div className="max-w-[68ch]">
+      <p className="text-ink-muted">
+        <Mono>{hub.name}</Mono> carries the most:{' '}
+        {others === 1
+          ? `the other ${diagram.unit} imports it`
+          : `${users(hub) === others ? `all ${others}` : `${users(hub)} of the ${others}`} other ${plural} import it`}
+        .{' '}
+        {entries.length > 0 && (
+          <>
+            No other {diagram.unit} imports{' '}
+            {entries.slice(0, 3).map((block, index) => (
+              <span key={block.name}>
+                {index > 0 && (index === Math.min(entries.length, 3) - 1 && entries.length <= 3 ? ' or ' : ', ')}
+                <Mono>{block.name}</Mono>
+              </span>
+            ))}
+            {entries.length > 3 && ` or ${entries.length - 3} more`}, so {entries.length === 1 ? 'it is a good place' : 'they are good places'} to start reading.
+          </>
+        )}
+      </p>
+      <p className="mt-1.5 text-[13px] text-ink-faint">
+        Pick a {diagram.unit} to see what it imports and what imports it.
+      </p>
+    </div>
   )
 }
 
@@ -99,7 +103,7 @@ function Neighbours({
 function DiagramBlock({
   block,
   unit,
-  repoId,
+  onOpenFile,
   color,
   picked,
   faded,
@@ -108,7 +112,7 @@ function DiagramBlock({
 }: {
   block: Block
   unit: Diagram['unit']
-  repoId: number
+  onOpenFile: (path: string) => void
   color: string
   picked: boolean
   faded: boolean
@@ -150,15 +154,16 @@ function DiagramBlock({
         <ul className="py-1.5 text-[12px]">
           {block.keyFiles.map(([path, users]) => (
             <li key={path}>
-              <Link
-                to={`${repoPath(repoId, 'map')}?${new URLSearchParams({ path })}`}
+              <button
+                type="button"
+                onClick={() => onOpenFile(path)}
                 title={`${path}, imported by ${count(users, 'file')} in other folders`}
-                className="flex items-center gap-2 px-3 hover:bg-ink/8"
+                className="flex w-full items-center gap-2 px-3 text-left hover:bg-ink/8"
                 style={{ height: KEY_FILE_ROW }}
               >
                 <span className="min-w-0 flex-1 truncate">{path.split('/').pop()}</span>
                 <span className="text-ink-muted tabular-nums">{users}</span>
-              </Link>
+              </button>
             </li>
           ))}
         </ul>
@@ -168,8 +173,15 @@ function DiagramBlock({
 }
 
 // Architecture ka flowchart: SVG arrows ke upar HTML blocks (taaki buttons aur links asli rahein).
-// Folder pe pointer le jao toh sirf uske arrows dikhte hain; click karo toh neeche uski jaankari.
-export function ArchitectureDiagram({ repoId, graph }: { repoId: number; graph: FileGraph }) {
+// Folder pe pointer le jao toh sirf uske arrows dikhte hain; click karo toh upar uski jaankari.
+// `onOpenFile` file ko map pe kholta hai: app mein Map page pe, front page pe wahin window mein.
+export function ArchitectureDiagram({
+  graph,
+  onOpenFile,
+}: {
+  graph: FileGraph
+  onOpenFile: (path: string) => void
+}) {
   const [everything, setEverything] = useState(false)
   const [picked, setPicked] = useState<string | null>(null)
   const [pointed, setPointed] = useState<string | null>(null)
@@ -224,12 +236,13 @@ export function ArchitectureDiagram({ repoId, graph }: { repoId: number; graph: 
                 onPick={setPicked}
               />
               {diagram.unit === 'file' && (
-                <Link
-                  to={`${repoPath(repoId, 'map')}?${new URLSearchParams({ path: chosen.name })}`}
+                <button
+                  type="button"
+                  onClick={() => onOpenFile(chosen.name)}
                   className="w-fit text-[13px] underline underline-offset-2 hover:text-accent"
                 >
                   Open {chosen.name.split('/').pop()} on the map
-                </Link>
+                </button>
               )}
             </div>
           ) : (
@@ -307,7 +320,7 @@ export function ArchitectureDiagram({ repoId, graph }: { repoId: number; graph: 
                   key={block.name}
                   unit={diagram.unit}
                   block={block}
-                  repoId={repoId}
+                  onOpenFile={onOpenFile}
                   color={colorOf(block.name)}
                   picked={block.name === picked}
                   faded={focus !== null && block.name !== focus && !near.has(block.name)}

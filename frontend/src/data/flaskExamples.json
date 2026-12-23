@@ -1,0 +1,149 @@
+{
+ "answers": [
+  {
+   "question": "How are session cookies signed?",
+   "text": "Flask signs session cookies with **itsdangerous**.  \nWhen a request needs to create or read a session, Flask’s `SecureCookieSessionInterface` builds a `URLSafeTimedSerializer` that is configured with:\n\n* the app’s secret key (and any fallback keys)  \n* a fixed salt (`\"cookie-session\"`)  \n* the serializer `session_json_serializer` for JSON-compatible payloads  \n* the key-derivation method (`\"hmac\"`) and digest method (`sha1`)\n\nThe serializer’s `dumps` and `loads` methods are used to sign (and later verify) the cookie value, ensuring the client cannot tamper with the session data without knowing the secret key [S1].",
+   "sources": [
+    {
+     "id": "S1",
+     "path": "src/flask/sessions.py",
+     "start_line": 284,
+     "end_line": 385,
+     "symbol": "SecureCookieSessionInterface",
+     "first_line": 281,
+     "show": 284,
+     "code": "    return hashlib.sha1(string)\n\n\nclass SecureCookieSessionInterface(SessionInterface):\n    \"\"\"The default session interface that stores sessions in signed cookies\n    through the :mod:`itsdangerous` module.\n    \"\"\"\n\n    #: the salt that should be applied on top of the secret key for the\n    #: signing of cookie based sessions.\n    salt = \"cookie-session\"\n    #: the hash function to use for the signature.  The default is sha1\n    digest_method = staticmethod(_lazy_sha1)\n    #: the name of the itsdangerous supported key derivation.  The default\n    #: is hmac.\n    key_derivation = \"hmac\"\n    #: A python serializer for the payload.  The default is a compact\n    #: JSON derived serializer with support for some extra Python types\n    #: such as datetime objects or tuples.\n    serializer = session_json_serializer\n    session_class = SecureCookieSession\n\n    def get_signing_serializer(self, app: Flask) -> URLSafeTimedSerializer | None:\n        if not app.secret_key:\n            return None\n\n        keys: list[str | bytes] = []\n\n        if fallbacks := app.config[\"SECRET_KEY_FALLBACKS\"]:\n            keys.extend(fallbacks)\n\n        keys.append(app.secret_key)  # itsdangerous expects current key at top\n        return URLSafeTimedSerializer(\n            keys,  # type: ignore[arg-type]\n            salt=self.salt,\n            serializer=self.serializer,\n            signer_kwargs={\n                \"key_derivation\": self.key_derivation,\n                \"digest_method\": self.digest_method,\n            },\n        )\n\n    def open_session(self, app: Flask, request: Request) -> SecureCookieSession | None:\n        s = self.get_signing_serializer(app)\n        if s is None:\n            return None\n        val = request.cookies.get(self.get_cookie_name(app))\n        if not val:\n            return self.session_class()\n        max_age = int(app.permanent_session_lifetime.total_seconds())\n        try:\n            data = s.loads(val, max_age=max_age)\n            return self.session_class(data)\n        except BadSignature:\n            return self.session_class()\n\n    def save_session(\n        self, app: Flask, session: SessionMixin, response: Response\n    ) -> None:\n        name = self.get_cookie_name(app)\n        domain = self.get_cookie_domain(app)\n        path = self.get_cookie_path(app)\n        secure = self.get_cookie_secure(app)\n        partitioned = self.get_cookie_partitioned(app)\n        samesite = self.get_cookie_samesite(app)\n        httponly = self.get_cookie_httponly(app)\n\n        # Add a \"Vary: Cookie\" header if the session was accessed at all.\n        if session.accessed:\n            response.vary.add(\"Cookie\")\n\n        # If the session is modified to be empty, remove the cookie.\n        # If the session is empty, return without setting the cookie.\n        if not session:\n            if session.modified:\n                response.delete_cookie(\n                    name,\n                    domain=domain,\n                    path=path,\n                    secure=secure,\n                    partitioned=partitioned,\n                    samesite=samesite,\n                    httponly=httponly,\n                )\n                response.vary.add(\"Cookie\")\n\n            return\n\n        if not self.should_set_cookie(app, session):\n            return\n\n        expires = self.get_expiration_time(app, session)\n        val = self.get_signing_serializer(app).dumps(dict(session))  # type: ignore[union-attr]\n        response.set_cookie(\n            name,\n            val,\n            expires=expires,\n            httponly=httponly,\n            domain=domain,\n            path=path,\n            secure=secure,\n            partitioned=partitioned,\n            samesite=samesite,\n        )\n        response.vary.add(\"Cookie\")"
+    }
+   ]
+  },
+  {
+   "question": "What happens when a view returns a dict?",
+   "text": "When a view function returns a `dict`, Flask converts it to a JSON response. This is handled inside `Flask.make_response()`, which is responsible for coercing any return value from a view into a proper `Response` object [S1].\n\nSpecifically, the docstring for `make_response` states:\n\n> `dict` — Converted to a JSON response. [S1]\n\nThis behavior was added in Flask 1.1, as noted in the versionchanged directive in the same docstring [S1].",
+   "sources": [
+    {
+     "id": "S1",
+     "path": "src/flask/app.py",
+     "start_line": 1267,
+     "end_line": 1326,
+     "symbol": "Flask.make_response",
+     "first_line": 1264,
+     "show": 1283,
+     "code": "\n        return rv\n\n    def make_response(self, rv: ft.ResponseReturnValue) -> Response:\n        \"\"\"Convert the return value from a view function to an instance of\n        :attr:`response_class`.\n\n        :param rv: the return value from the view function. The view function\n            must return a response. Returning ``None``, or the view ending\n            without returning, is not allowed. The following types are allowed\n            for ``view_rv``:\n\n            ``str``\n                A response object is created with the string encoded to UTF-8\n                as the body.\n\n            ``bytes``\n                A response object is created with the bytes as the body.\n\n            ``dict``\n                Converted to a JSON response.\n\n            ``list``\n                Converted to a JSON response.\n\n            ``generator`` or ``iterator``\n                A generator that returns ``str`` or ``bytes`` to be\n                streamed as the response.\n\n            ``tuple``\n                Either ``(body, status, headers)``, ``(body, status)``, or\n                ``(body, headers)``, where ``body`` is any of the other types\n                allowed here, ``status`` is a string or an integer, and\n                ``headers`` is a dictionary or a list of ``(key, value)``\n                tuples. If ``body`` is a :attr:`response_class` instance,\n                ``status`` overwrites the exiting value and ``headers`` are\n                extended.\n\n            :attr:`response_class`\n                The object is returned unchanged.\n\n            other :class:`~werkzeug.wrappers.Response` class\n                The object is coerced to :attr:`response_class`.\n\n            :func:`callable`\n                The function is called as a WSGI application. The result is\n                used to create a response object.\n\n        .. versionchanged:: 2.2\n            A generator will be converted to a streaming response.\n            A list will be converted to a JSON response.\n\n        .. versionchanged:: 1.1\n            A dict will be converted to a JSON response.\n\n        .. versionchanged:: 0.9\n           Previously a tuple was interpreted as the arguments for the\n           response object.\n        \"\"\"\n\n        status: int | None = None\n        headers: HeadersValue | None = None\n"
+    }
+   ]
+  },
+  {
+   "question": "What happens between wsgi_app and finalize_request?",
+   "text": "`Flask.wsgi_app` is the entry point that the WSGI server calls. It creates a **request context**, pushes it onto the context stack, and then dispatches the request with `self.full_dispatch_request(ctx)`.  \nDuring that dispatch the view function is executed and its return value is passed to **`Flask.finalize_request`**, which:\n\n1. Calls `self.make_response(rv)` to turn the view’s return value into a `Response` object.  \n2. Runs `self.process_response(ctx, response)` to apply any after-request functions.  \n3. Emits the `request_finished` signal.  \n4. Returns the final `Response` (or logs an error if it occurs while handling another error) [S1].\n\nAfter `finalize_request` returns the response object, `wsgi_app` calls the response as a WSGI callable (`response(environ, start_response)`) to send the bytes to the client. Finally it pops the request context, handling any stored error and preserving debug context if needed [S2].",
+   "sources": [
+    {
+     "id": "S1",
+     "path": "src/flask/app.py",
+     "start_line": 1056,
+     "end_line": 1090,
+     "symbol": "Flask.finalize_request",
+     "first_line": 1053,
+     "show": 1078,
+     "code": "            rv = self.handle_user_exception(ctx, e)\n        return self.finalize_request(ctx, rv)\n\n    def finalize_request(\n        self,\n        ctx: AppContext,\n        rv: ft.ResponseReturnValue | HTTPException,\n        from_error_handler: bool = False,\n    ) -> Response:\n        \"\"\"Given the return value from a view function this finalizes\n        the request by converting it into a response and invoking the\n        postprocessing functions.  This is invoked for both normal\n        request dispatching as well as error handlers.\n\n        Because this means that it might be called as a result of a\n        failure a special safe mode is available which can be enabled\n        with the `from_error_handler` flag.  If enabled, failures in\n        response processing will be logged and otherwise ignored.\n\n        .. versionchanged:: 3.2\n            Takes ``ctx: AppContext`` as the first parameter. The old signature\n            is deprecated and will not be supported in Flask 4.0.\n\n        :meta private:\n        \"\"\"\n        response = self.make_response(rv)\n        try:\n            response = self.process_response(ctx, response)\n            request_finished.send(\n                self, _async_wrapper=self.ensure_sync, response=response\n            )\n        except Exception:\n            if not from_error_handler:\n                raise\n            self.logger.exception(\n                \"Request finalizing failed with an error while handling an error\"\n            )\n        return response"
+    },
+    {
+     "id": "S2",
+     "path": "src/flask/app.py",
+     "start_line": 1627,
+     "end_line": 1677,
+     "symbol": "Flask.wsgi_app",
+     "first_line": 1624,
+     "show": 1653,
+     "code": "\n        return self.request_context(environ)\n\n    def wsgi_app(\n        self, environ: WSGIEnvironment, start_response: StartResponse\n    ) -> cabc.Iterable[bytes]:\n        \"\"\"The actual WSGI application. This is not implemented in\n        :meth:`__call__` so that middlewares can be applied without\n        losing a reference to the app object. Instead of doing this::\n\n            app = MyMiddleware(app)\n\n        It's a better idea to do this instead::\n\n            app.wsgi_app = MyMiddleware(app.wsgi_app)\n\n        Then you still have the original application object around and\n        can continue to call methods on it.\n\n        .. versionchanged:: 0.7\n            Teardown events for the request and app contexts are called\n            even if an unhandled error occurs. Other events may not be\n            called depending on when an error occurs during dispatch.\n\n        :param environ: A WSGI environment.\n        :param start_response: A callable accepting a status code,\n            a list of headers, and an optional exception context to\n            start the response.\n        \"\"\"\n        ctx = self.request_context(environ)\n        error: BaseException | None = None\n        try:\n            try:\n                ctx.push()\n                response = self.full_dispatch_request(ctx)\n            except Exception as e:\n                error = e\n                response = self.handle_exception(ctx, e)\n            except:\n                error = sys.exc_info()[1]\n                raise\n            return response(environ, start_response)\n        finally:\n            if \"werkzeug.debug.preserve_context\" in environ:\n                environ[\"werkzeug.debug.preserve_context\"](ctx)\n\n            if (\n                error is not None\n                and self.should_ignore_error is not None\n                and self.should_ignore_error(error)\n            ):\n                error = None\n\n            ctx.pop(error)"
+    }
+   ]
+  }
+ ],
+ "explain": {
+  "question": "What does src/flask/sansio/scaffold.py do, and how is it organized?",
+  "text": "`src/flask/sansio/scaffold.py` defines the **`Scaffold`** class, which contains the core logic that both the main `Flask` application object and a `Blueprint` share.  \nIt provides the common functionality for registering URL rules, creating route decorators, and storing configuration such as static and template folders.\n\n### What it does\n* Supplies shared behavior for `Flask` and `Blueprint` objects – e.g., handling static files, template loading, and the command-line interface attribute `cli` [S1].\n* Implements the **`route`** decorator that a user calls as `@app.route(\"/\")`. The decorator internally calls **`add_url_rule`** to register the rule with the underlying Werkzeug router [S2].\n* Declares **`add_url_rule`**, the low-level method that actually registers a rule, defines defaults for methods (`GET`, automatic `HEAD`/`OPTIONS`), and handles endpoint naming and optional view-function association [S3].",
+  "sources": [
+   {
+    "id": "S1",
+    "path": "src/flask/sansio/scaffold.py",
+    "start_line": 52,
+    "end_line": 73,
+    "symbol": "Scaffold"
+   },
+   {
+    "id": "S2",
+    "path": "src/flask/sansio/scaffold.py",
+    "start_line": 343,
+    "end_line": 373,
+    "symbol": "Scaffold.route"
+   },
+   {
+    "id": "S3",
+    "path": "src/flask/sansio/scaffold.py",
+    "start_line": 375,
+    "end_line": 441,
+    "symbol": "Scaffold.add_url_rule"
+   }
+  ]
+ },
+ "guide": [
+  {
+   "path": "README.md",
+   "why": "high-level overview of what Flask is and its philosophy."
+  },
+  {
+   "path": "src/flask/__main__.py",
+   "why": "shows the tiny bootstrap that calls the CLI entry point."
+  },
+  {
+   "path": "src/flask/cli.py",
+   "why": "defines the command-line interface and the `NoAppException` used when an app cannot be loaded."
+  },
+  {
+   "path": "src/flask/app.py",
+   "why": "core `Flask` class where the application object is built and key components are wired together."
+  },
+  {
+   "path": "src/flask/wrappers.py",
+   "why": "introduces the request and response wrapper classes that Flask uses for WSGI interaction."
+  }
+ ],
+ "search": [
+  {
+   "path": "src/flask/sansio/scaffold.py",
+   "start_line": 467,
+   "end_line": 492,
+   "symbol": "Scaffold.before_request",
+   "code": "    @setupmethod\n    def before_request(self, f: T_before_request) -> T_before_request:\n        \"\"\"Register a function to run before each request.",
+   "marked": [
+    468
+   ],
+   "first_line": 467
+  },
+  {
+   "path": "src/flask/app.py",
+   "start_line": 1409,
+   "end_line": 1439,
+   "symbol": "Flask.preprocess_request",
+   "code": "        for name in names:\n            if name in self.before_request_funcs:\n                for before_func in self.before_request_funcs[name]:\n                    rv = self.ensure_sync(before_func)()",
+   "marked": [
+    1432,
+    1433
+   ],
+   "first_line": 1431
+  },
+  {
+   "path": "src/flask/sansio/blueprints.py",
+   "start_line": 613,
+   "end_line": 621,
+   "symbol": "Blueprint.before_app_request",
+   "code": "    @setupmethod\n    def before_app_request(self, f: T_before_request) -> T_before_request:\n        \"\"\"Like :meth:`before_request`, but before every request, not only those handled\n        by the blueprint. Equivalent to :meth:`.Flask.before_request`.",
+   "marked": [
+    614,
+    615,
+    616
+   ],
+   "first_line": 613
+  }
+ ]
+}

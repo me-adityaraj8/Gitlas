@@ -20,4 +20,4 @@ export function buttonClass(variant: Variant = 'secondary', extra = ''): string 
 }
 
 export const inputClass =
-  'h-10 w-full rounded-lg border border-line-strong bg-panel px-3 text-[15px] text-ink placeholder:text-ink-faint focus:border-ink-faint focus:outline-none focus-visible:outline-2 focus-visible:outline-accent'
+  'h-10 w-full rounded-lg border border-line-strong bg-panel px-3 text-[15px] text-ink placeholder:text-ink-faint focus:border-accent focus:outline-none'

@@ -82,7 +82,7 @@ export async function api<T>(
     })
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error
-    throw new ApiError(0, 'Could not reach the Gitlas API. Check that the backend is running.')
+    throw new ApiError(0, 'Could not reach Gitlas. Check your connection and try again.')
   }
 
   if (response.status === 204) return undefined as T
@@ -103,4 +103,15 @@ export async function api<T>(
 export function errorText(error: unknown): string {
   if (error instanceof Error) return error.message
   return 'Something went wrong. Try again.'
+}
+
+// Batata hai ki fail hui GET request dobara bhejni hai ya nahi. Free server so jaata hai aur jaagne
+// mein kuch second leta hai, tab tak browser ko koi jawab nahi milta; user ko error dikhane ke
+// bajaye hum ruk ke phir poochte hain.
+/** Should a failed query be sent again? No answer at all usually means the server is waking
+ * up, so keep trying for about 15 seconds; other server errors get one more try. */
+export function shouldRetry(failures: number, error: unknown): boolean {
+  if (!(error instanceof ApiError)) return failures < 1
+  if (error.status === 0) return failures < 4
+  return error.status >= 500 && failures < 1
 }

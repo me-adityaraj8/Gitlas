@@ -23,7 +23,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryKey: ['me', token],
     queryFn: () => api<User>('/api/auth/me'),
     enabled: token !== null,
-    retry: false,
     staleTime: Infinity,
   })
 

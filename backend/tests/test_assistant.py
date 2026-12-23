@@ -204,6 +204,16 @@ def test_parse_answer_handles_lists_of_ids_and_missing_evidence():
     assert evidence is None
 
 
+@pytest.mark.parametrize("marker", ["[Source: S1]", "[source S1]", "[Sources: S1, S9]", "【S1】"])
+def test_parse_answer_reads_the_other_ways_models_write_a_citation(marker):
+    sources = [Source("S1", "a.py", 1, 5, None, "", 1.0)]
+
+    text, citations, _ = parse_answer(f"It runs first {marker}.", sources)
+
+    assert text == "It runs first [S1]."
+    assert [c["id"] for c in citations] == ["S1"]
+
+
 def test_parse_answer_drops_markers_for_the_facts():
     sources = [Source("S1", "a.py", 1, 5, None, "", 1.0)]
 

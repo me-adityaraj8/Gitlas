@@ -152,7 +152,8 @@ def _attr(value: str) -> str:
 
 # ---------------------------------------------------------------- answer parsing
 
-_CITATION = re.compile(r"\[(S\d+(?:\s*,\s*S\d+)*)\]")
+# [S1] and [S1, S2], and what models write instead: [Source: S1] and 【S1】.
+_CITATION = re.compile(r"[\[【](?:[Ss]ources?:?\s*)?(S\d+(?:\s*,\s*S\d+)*)[\]】]")
 # Models sometimes cite the facts as if they were a source; that marker means nothing to a reader.
 _FACTS_MARKER = re.compile(
     r"\s*[\[【]repository[_ ]facts[\]】]|(?<=\[)repository[_ ]facts,\s*", re.IGNORECASE

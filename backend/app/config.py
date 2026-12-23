@@ -18,6 +18,9 @@ class Settings(BaseSettings):
     # Comma-separated list of browser origins allowed to call the API.
     frontend_origins: str = "http://localhost:5173"
     log_level: str = "INFO"
+    # The header where the host's proxy puts the visitor's address (Railway: X-Real-IP). Set it
+    # only when the host always overwrites that header, or visitors could fake it.
+    client_ip_header: str = ""
 
     # External services (all optional; features that need a missing key are disabled)
     github_token: str | None = None
@@ -86,7 +89,7 @@ class Settings(BaseSettings):
             raise ValueError("LLM_PROVIDER must be gemini, groq, claude or empty")
         return value
 
-    # Supabase/Render jaise hosts `postgres://...` URL dete hain, par SQLAlchemy ko driver ka naam
+    # Railway jaise hosts `postgres://...` URL dete hain, par SQLAlchemy ko driver ka naam
     # chahiye. Yeh URL ko `postgresql+psycopg://...` mein badal deta hai.
     @field_validator("database_url")
     @classmethod

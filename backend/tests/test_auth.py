@@ -1,7 +1,10 @@
+import subprocess
+import sys
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import update
 
+from app.config import settings
 from app.models import AuthSession, User
 from tests.conftest import register
 
@@ -98,3 +101,34 @@ def test_sign_in_attempts_are_rate_limited(client):
 
     assert statuses[:10] == [401] * 10
     assert statuses[10] == 429
+
+
+def test_a_faked_address_does_not_dodge_the_sign_in_limit(client):
+    guess = {"email": "a@example.com", "password": "guess"}
+    statuses = [
+        client.post(
+            "/api/auth/login",
+            json=guess,
+            headers={"X-Forwarded-For": f"9.9.9.{n}", "X-Real-IP": f"9.9.9.{n}"},
+        ).status_code
+        for n in range(11)
+    ]
+
+    assert statuses[10] == 429
+
+
+def test_visitors_behind_the_hosts_proxy_are_limited_separately(client, monkeypatch):
+    monkeypatch.setattr(settings, "client_ip_header", "X-Real-IP")
+    guess = {"email": "a@example.com", "password": "guess"}
+    for _ in range(11):
+        blocked = client.post("/api/auth/login", json=guess, headers={"X-Real-IP": "1.1.1.1"})
+    other = client.post("/api/auth/login", json=guess, headers={"X-Real-IP": "2.2.2.2"})
+
+    assert blocked.status_code == 429
+    assert other.status_code == 401
+
+
+def test_the_claude_sdk_is_not_loaded_at_startup():
+    # Loading it is a third of the start time, and most setups never use Claude.
+    check = "import sys, app.main; sys.exit('anthropic' in sys.modules)"
+    assert subprocess.run([sys.executable, "-c", check]).returncode == 0

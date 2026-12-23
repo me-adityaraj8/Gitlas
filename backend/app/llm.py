@@ -20,6 +20,8 @@ Details worth knowing about ClaudeLLM:
 - Only "text" blocks are read from the response; thinking blocks are skipped.
 - The SDK already retries temporary failures (twice by default), so there is
   no retry loop here.
+- The SDK is imported inside the class, not at the top: loading it is a third of
+  the server's start time, and most setups never use Claude.
 """
 
 import logging
@@ -28,8 +30,6 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
-
-import anthropic
 
 logger = logging.getLogger("gitlas.llm")
 
@@ -89,6 +89,8 @@ class ClaudeLLM:
     # Anthropic SDK ka client banata hai. Key na di ho toh SDK khud token ya login profile dhoondhta
     # hai; tests `http_client` deke network ko fake kar dete hain.
     def __init__(self, api_key: str | None, model: str, effort: str, http_client=None) -> None:
+        import anthropic
+
         # With no key, the SDK looks for ANTHROPIC_AUTH_TOKEN or an `ant auth login` profile.
         # `http_client` lets tests replace the network with canned responses.
         options = {"http_client": http_client} if http_client else {}
@@ -101,6 +103,8 @@ class ClaudeLLM:
     # Claude ko system prompt aur messages bhejke jawab laata hai. Stream use karta hai taaki lambe
     # jawab timeout na hon, aur har SDK error ko user ke samajhne layak message mein badalta hai.
     def complete(self, system: str, messages: list[dict], max_tokens: int = 16_000) -> LLMResult:
+        import anthropic
+
         started = time.perf_counter()
         try:
             with self._client.beta.messages.stream(

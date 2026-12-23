@@ -12,6 +12,8 @@ from threading import Lock
 
 from fastapi import Request
 
+from app.config import settings
+
 _all_limiters: list["RateLimiter"] = []
 
 
@@ -54,6 +56,13 @@ def reset_all_limiters() -> None:
 
 
 # Request kis IP se aayi, woh batata hai. Rate limiting isi IP ko key banake requests ginta hai.
+# Proxy ka header sirf tab maante hain jab CLIENT_IP_HEADER set ho, warna koi bhi nakli header
+# bhej ke limit se bach jaata.
 def client_ip(request: Request) -> str:
-    # Behind Render's proxy, uvicorn --proxy-headers puts the real client IP here.
+    """The visitor's address. Behind a host's proxy every request comes from the proxy, so
+    CLIENT_IP_HEADER names the header where that host puts the real address."""
+    if settings.client_ip_header:
+        address = request.headers.get(settings.client_ip_header)
+        if address:
+            return address
     return request.client.host if request.client else "unknown"

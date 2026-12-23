@@ -1,4 +1,4 @@
-# The API as a container image. Render builds this (see render.yaml); it also
+# The API as a container image. Railway builds this (see railway.json); it also
 # runs anywhere Docker does.
 FROM python:3.14-slim
 
@@ -21,8 +21,5 @@ ENV PATH="/app/.venv/bin:$PATH"
 RUN useradd --create-home app
 USER app
 
-# On start: bring the database schema up to date, then serve.
-# Render sets PORT and sits in front as a proxy that passes the visitor's IP in
-# X-Forwarded-For. Trusting that header lets rate limits count each visitor
-# separately; it is safe because the container is only reachable through the proxy.
-CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips='*'"]
+# On start: bring the database schema up to date, then serve. The host sets PORT.
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

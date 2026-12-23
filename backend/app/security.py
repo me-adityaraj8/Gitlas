@@ -18,7 +18,10 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models import AuthSession, User
 
-_hasher = PasswordHasher()
+# OWASP's recommended minimum for Argon2id. The library's defaults use 64 MB and four threads
+# per sign-in, which a small server (512 MB) can't give to several people at once. The settings
+# are stored inside each hash, so passwords hashed with other settings keep working.
+_hasher = PasswordHasher(time_cost=2, memory_cost=19 * 1024, parallelism=1)
 
 # Used when an email isn't registered, so a failed sign-in takes the same time
 # either way and doesn't reveal which emails have accounts.

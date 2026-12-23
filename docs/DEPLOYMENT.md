@@ -42,29 +42,17 @@ vercel env add JOB_SECONDS production         # 300
 
 ## 3. Keys
 
-Put your keys in `backend/.env`, then copy them to Vercel:
-
-```bash
-./scripts/vercel-keys.sh
-```
-
-It copies the Gemini, Groq and Google keys and prints only their names.
+Put your Gemini, Groq and Google keys in `backend/.env`. Set up these two apps:
 
 **GitHub** needs its own app for the live site. Besides sign-in, it raises
 GitHub's limit from 60 to 5,000 requests an hour, and without that, adding
 repositories fails often: the 60 are shared with other sites on Vercel.
 
-1. Open [Settings > Developer settings > OAuth Apps](https://github.com/settings/developers)
-   and choose **New OAuth App**.
+1. Open [Register a new OAuth app](https://github.com/settings/applications/new).
 2. **Homepage URL**: `https://gitlas-app.vercel.app`. **Redirect URI**:
    `https://gitlas-app.vercel.app/sign-in/github`. Leave wildcard matching,
    device flow and token expiry off.
-3. Generate a client secret, then paste the ID and the secret when these ask:
-
-   ```bash
-   vercel env add GITHUB_CLIENT_ID production
-   vercel env add GITHUB_CLIENT_SECRET production --sensitive
-   ```
+3. Generate a client secret and keep the page open.
 
 **Google** can use one client for both addresses.
 
@@ -75,6 +63,15 @@ repositories fails often: the 60 are shared with other sites on Vercel.
    the app. Until then only the test users you list there can sign in.
 
 Both send people back to the first address in `FRONTEND_ORIGINS`.
+
+Then give the live site its keys:
+
+```bash
+./scripts/vercel-keys.sh
+```
+
+It copies the Gemini, Groq and Google keys from `backend/.env`, asks for the
+GitHub app's ID and secret, and prints only their names.
 
 ## 4. Deploy
 

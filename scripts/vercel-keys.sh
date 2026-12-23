@@ -4,13 +4,18 @@
 # with: vercel deploy --prod
 cd "$(dirname "$0")/.." || exit 1
 
+if ! vercel whoami >/dev/null 2>&1; then
+  echo "Vercel doesn't know you on this computer yet. Run this first: vercel login"
+  exit 1
+fi
+
 # Ek key Vercel pe save karta hai. Value stdin se jaati hai, command mein nahi, taaki woh terminal
 # history ya chal rahe programs ki list mein na dikhe.
 send() {
-  if printf %s "$2" | vercel env add "$1" production --sensitive --force >/dev/null 2>&1; then
-    echo "$1: saved"
+  if printf %s "$2" | vercel env add "$1" --environment production --sensitive --force >/dev/null 2>&1; then
+    echo "$1: sent"
   else
-    echo "$1: FAILED (are you signed in? try: vercel whoami)"
+    echo "$1: FAILED"
   fi
 }
 
@@ -37,3 +42,11 @@ if [ -n "$id" ]; then
   send GITHUB_CLIENT_ID "$id"
   send GITHUB_CLIENT_SECRET "$secret"
 fi
+
+# Ask Vercel what it has now, instead of trusting the lines above.
+printf "\nOn the live site now:\n"
+there=$(vercel env ls --environment production 2>/dev/null)
+for name in GEMINI_API_KEY GROQ_API_KEY LLM_PROVIDER GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET \
+  GITHUB_CLIENT_ID GITHUB_CLIENT_SECRET; do
+  if echo "$there" | grep -qw "$name"; then echo "  yes  $name"; else echo "  NO   $name"; fi
+done

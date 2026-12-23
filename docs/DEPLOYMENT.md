@@ -35,9 +35,9 @@ needed here: undo the first and delete the second.
 These three aren't secret. Each command asks for its value:
 
 ```bash
-vercel env add FRONTEND_ORIGINS production    # https://gitlas-app.vercel.app
-vercel env add CLIENT_IP_HEADER production    # X-Real-IP
-vercel env add JOB_SECONDS production         # 300
+vercel env add FRONTEND_ORIGINS --environment production    # https://gitlas-app.vercel.app
+vercel env add CLIENT_IP_HEADER --environment production    # X-Real-IP
+vercel env add JOB_SECONDS --environment production         # 300
 ```
 
 ## 3. Keys
@@ -71,7 +71,8 @@ Then give the live site its keys:
 ```
 
 It copies the Gemini, Groq and Google keys from `backend/.env`, asks for the
-GitHub app's ID and secret, and prints only their names.
+GitHub app's ID and secret, and prints only their names. At the end it asks Vercel
+which of them the live site has: all seven should say `yes`.
 
 ## 4. Deploy
 

@@ -36,7 +36,7 @@ Short records of the important technical decisions: what was chosen, what else w
 ## 8. Accounts with opaque session tokens
 **Decision:** email + password (hashed with Argon2). Sign-in returns a random token; only its SHA-256 hash is stored. The frontend sends it as `Authorization: Bearer …`.
 **Considered:** JWTs; cookie sessions.
-**Why:** opaque tokens can be revoked by deleting a row, and need no signing keys. Cookies would be third-party between the Vercel frontend and the Render API and are blocked by some browsers.
+**Why:** opaque tokens can be revoked by deleting a row, and need no signing keys. A Bearer header also works when the site and the API are on different domains, where some browsers block cookies.
 
 ## 9. In-process background indexing
 **Decision:** indexing runs as a FastAPI background task; its stage and progress are stored on the repository row and polled by the frontend. On startup, jobs left running by a previous process are marked failed so they can be retried.
@@ -90,3 +90,8 @@ Short records of the important technical decisions: what was chosen, what else w
 **Decision:** indexing ends when the code is stored and searchable by keyword. The wiki and the embeddings are separate jobs that run afterwards. GitHub is asked for the file list, the snapshot, the languages and the contributors at the same time. Wiki pages are written up to four at a time, each by a different model. Vectors of code that was embedded before are reused.
 **Considered:** staying in the "indexing" state until everything is done (the first version).
 **Why:** reading, splitting and parsing 215 files takes a fraction of a second. The slow parts are outside services with small free limits: in over an hour, Voyage AI's free tier embedded only 685 of 1,046 chunks. Nobody should wait for that when keyword search already answers. On 22 December 2026, pallets/flask (215 files) was ready in 3.9 seconds and its 9-page wiki was finished 40 seconds later; before, the 8 pages of another repository took about 4 minutes, one after another.
+
+## 21. The whole app on Vercel, with the database on Neon
+**Decision:** one Vercel project holds the site and the API ([`vercel.json`](../vercel.json)), on one address. The API runs as a function next to the database in Singapore. Migrations run while a new version is being built. Background jobs run after the response, within Vercel's 5-minute limit.
+**Considered:** the API on Render or Railway as one server that stays on, with the site on Vercel.
+**Why:** Render's free server has a tenth of a CPU: with that limit on a laptop, the first start took 136 seconds and a sign-up 11. Vercel's free plan gives each copy a full CPU and 2 GB. Sharing one address also removes CORS from the picture. The cost is that several copies of the server come and go, so nothing may live only in one copy's memory: a job counts as cut off by its age, not because a server started ([`jobs.py`](../backend/app/jobs.py)), and a wiki stops waiting for busy models a minute before the limit, leaving the missing pages for later. The request limits are the exception: each copy counts its own visitors, so with several copies running the real limits are higher.

@@ -1,5 +1,5 @@
-# The API as a container image. Railway builds this (see railway.json); it also
-# runs anywhere Docker does.
+# The API as a container image, to run it anywhere Docker does. The live site doesn't
+# use it: Vercel runs the API as a function (see vercel.json).
 FROM python:3.14-slim
 
 # uv installs exactly the versions pinned in uv.lock.

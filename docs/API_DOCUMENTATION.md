@@ -7,7 +7,7 @@ schema at `/openapi.json`.
 
 ## Conventions
 
-**Base URL.** `http://localhost:8000` locally, or your Render URL in
+**Base URL.** `http://localhost:8000` locally, or the site's own address in
 production. In development the frontend calls `/api` on its own server and
 Vite forwards the request.
 

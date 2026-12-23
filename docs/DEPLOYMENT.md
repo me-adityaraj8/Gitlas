@@ -1,138 +1,130 @@
 # Deployment
 
-Gitlas runs on three free tiers:
+The live site is https://gitlas-app.vercel.app. Everything runs on free plans:
 
 | Part | Host | Config in this repository |
 |---|---|---|
-| Database | Supabase (Postgres with pgvector) | none: migrations run when the API starts |
-| API | Render (Docker web service) | `render.yaml`, `backend/Dockerfile` |
-| Frontend | Vercel (static site) | `frontend/vercel.json` |
+| Frontend and API | Vercel, one project | `vercel.json`, `.vercelignore` |
+| Database | Neon (Postgres with pgvector), added through Vercel | none: migrations run during each build |
 
-Deploy in this order: database, API, frontend. Then go back to the API once to
-tell it the frontend's address.
+`vercel.json` sends `/api/...` to FastAPI and every other path to the React
+app, so both share one address. The API runs as a Vercel Function in
+Singapore, next to the database.
 
-## 1. Database on Supabase
+You need the [Vercel CLI](https://vercel.com/docs/cli). Run every command from
+the project's root folder.
 
-1. Create a project at [supabase.com](https://supabase.com). Choose a region
-   near where you'll run the API, and save the database password in your
-   password manager.
-2. Open **Connect** and copy the **Session pooler** connection string. It
-   looks like
-   `postgresql://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres`.
-   - Use the session pooler, not the direct connection: the direct address
-     is IPv6-only, and Render connects over IPv4.
-   - Don't use the transaction pooler (port 6543): it breaks the prepared
-     statements that psycopg uses.
-3. Put your password into the URL. Gitlas switches `postgresql://` to the
-   psycopg driver by itself, so the URL can be pasted as it is.
+## 1. Create the project and the database
 
-You don't need to create tables or enable pgvector by hand. The first
-migration runs `CREATE EXTENSION IF NOT EXISTS vector`, and the API applies
-migrations every time it starts.
+```bash
+vercel login
+vercel project create gitlas-app
+vercel link --project gitlas-app
+vercel integration add neon --name gitlas-db --billing-plan free_v3 --meta region=sin1 --meta auth=false -e production --no-env-pull
+```
 
-## 2. API on Render
+The last command creates the database and gives its address to the project as
+`DATABASE_URL`. You don't create tables or enable pgvector by hand: the
+migrations do both.
 
-1. At [render.com](https://render.com): **New > Blueprint**, connect your
-   GitHub account and choose this repository. Render reads `render.yaml` and
-   proposes one web service, `gitlas-api`.
-2. Fill in the environment variables it asks for:
+`vercel link` may add lines to `.gitignore` and create `.env.local`. Neither is
+needed here: undo the first and delete the second.
 
-   | Variable | Value |
-   |---|---|
-   | `DATABASE_URL` | The Supabase session pooler URL |
-   | `FRONTEND_ORIGINS` | Your Vercel URL. Put `http://localhost:5173` for now and change it in step 4 |
-   | `GEMINI_API_KEY`, `GROQ_API_KEY` or `ANTHROPIC_API_KEY` | One AI model key, for answers, guides and wikis: [Gemini](https://aistudio.google.com/apikey) and [Groq](https://console.groq.com/keys) have free tiers; Claude keys come from the [Claude Console](https://platform.claude.com). Leave all three empty to turn these features off |
-   | `VOYAGE_API_KEY` | A key from [Voyage AI](https://dash.voyageai.com). Leave empty for keyword search only |
-   | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional, for "Continue with GitHub" and "Continue with Google". Leave empty for now; step 5 fills them in |
-   | `GITHUB_TOKEN` | Optional. A fine-grained token with read-only access to public repositories raises GitHub's limit from 60 to 5,000 requests an hour |
+## 2. Settings
 
-3. Create the service. Render builds `backend/Dockerfile`; on start the
-   container runs `alembic upgrade head`, then the server.
-4. Open `https://<your-service>.onrender.com/api/health`. You should see
-   `"database": "up"`.
+These three aren't secret. Each command asks for its value:
 
-Other settings have working defaults (see `backend/.env.example`). Add them in
-the Render dashboard to change them, for example `LLM_MODEL` to pick another
-model from the same provider.
+```bash
+vercel env add FRONTEND_ORIGINS production    # https://gitlas-app.vercel.app
+vercel env add CLIENT_IP_HEADER production    # X-Real-IP
+vercel env add JOB_SECONDS production         # 300
+```
 
-**The free instance sleeps** after 15 minutes without traffic. The next
-request wakes it, which takes about a minute. An indexing job that is running
-when the instance stops can't finish: on the next start it is marked failed
-with a message, and **Re-index** starts it again.
+## 3. Keys
 
-## 3. Frontend on Vercel
+Put your keys in `backend/.env`, then copy them to Vercel:
 
-1. At [vercel.com](https://vercel.com): **Add New > Project**, import this
-   repository.
-2. Set **Root Directory** to `frontend`. Vercel detects Vite: build command
-   `npm run build`, output directory `dist`.
-3. Add the environment variable `VITE_API_URL` with the Render URL, for
-   example `https://gitlas-api.onrender.com`. It is built into the bundle,
-   so changing it later needs a redeploy.
-4. Deploy. `vercel.json` sends every path to `index.html`, so links like
-   `/repos/3/files` work on reload.
+```bash
+./scripts/vercel-keys.sh
+```
 
-## 4. Connect the two
+It copies the Gemini, Groq and Google keys and prints only their names.
 
-In Render, set `FRONTEND_ORIGINS` to the Vercel URL, exactly as the browser
-shows it, without a trailing slash (`https://gitlas.vercel.app`). To allow
-more than one origin, separate them with commas. Save; Render restarts the
-service.
+**GitHub** needs its own app for the live site. Besides sign-in, it raises
+GitHub's limit from 60 to 5,000 requests an hour, and without that, adding
+repositories fails often: the 60 are shared with other sites on Vercel.
 
-## 5. Sign-in with GitHub and Google (optional)
-
-Each works on its own. The sign-in page shows a button for each one you set up.
-
-**GitHub**
-
-1. On GitHub, open
-   [Settings > Developer settings > OAuth Apps](https://github.com/settings/developers)
+1. Open [Settings > Developer settings > OAuth Apps](https://github.com/settings/developers)
    and choose **New OAuth App**.
-2. Set **Homepage URL** to the Vercel URL and **Redirect URI** to the same URL
-   followed by `/sign-in/github`, for example
-   `https://gitlas.vercel.app/sign-in/github`. Leave wildcard matching, device
-   flow and token expiry off: Gitlas uses none of them.
-3. Copy the client ID, generate a client secret, and put both in Render as
-   `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`.
+2. **Homepage URL**: `https://gitlas-app.vercel.app`. **Redirect URI**:
+   `https://gitlas-app.vercel.app/sign-in/github`. Leave wildcard matching,
+   device flow and token expiry off.
+3. Generate a client secret, then paste the ID and the secret when these ask:
 
-**Google**
+   ```bash
+   vercel env add GITHUB_CLIENT_ID production
+   vercel env add GITHUB_CLIENT_SECRET production --sensitive
+   ```
 
-1. In the [Google Cloud console](https://console.cloud.google.com/auth/overview),
-   create a project and fill in the Google Auth Platform's setup: app name,
-   support email, and **External** as the audience.
-2. Under [Clients](https://console.cloud.google.com/auth/clients), create a
-   client of type **Web application** with the redirect URI
-   `https://gitlas.vercel.app/sign-in/google` (your Vercel URL).
-3. Put its ID and secret in Render as `GOOGLE_CLIENT_ID` and
-   `GOOGLE_CLIENT_SECRET`.
-4. Under **Audience**, publish the app. Until then only the test users you list
-   there can sign in.
+**Google** can use one client for both addresses.
 
-Both send people back to the first address in `FRONTEND_ORIGINS`, so keep the
-Vercel URL first. For local development, make separate apps with
-`http://localhost:5173/sign-in/github` and
-`http://localhost:5173/sign-in/google`, so the live site's secret stays off
-your computer.
+1. Under [Clients](https://console.cloud.google.com/auth/clients), open the
+   client (or create one of type **Web application**) and add the redirect URI
+   `https://gitlas-app.vercel.app/sign-in/google`.
+2. Under [Audience](https://console.cloud.google.com/auth/audience), publish
+   the app. Until then only the test users you list there can sign in.
 
-## 6. Check it works
+Both send people back to the first address in `FRONTEND_ORIGINS`.
 
-1. Open the Vercel URL and create an account.
-2. Add a small repository, such as `https://github.com/sindresorhus/ky`, and
-   watch it index.
-3. Search for a function name. With a Voyage AI key, try **Semantic** too.
+## 4. Deploy
+
+See what will be uploaded first. No file named `.env` may be listed except the
+two `.env.example` files, which hold no values. The CLI doesn't follow
+`.gitignore`; `.vercelignore` is what keeps your keys on your computer.
+
+```bash
+vercel deploy --dry
+```
+
+Then deploy. The build runs the migrations, and the new version goes live only
+if they succeed. Repeat this after changing a setting or a key.
+
+```bash
+vercel deploy --prod
+```
+
+## 5. Check it works
+
+1. Open `https://gitlas-app.vercel.app/api/health`. You should see
+   `"database":"up"` and `"assistant":true`.
+2. Sign in and add a small repository, such as
+   `https://github.com/pallets/flask`.
+3. Search for a function name.
 4. Ask a question and click a citation: the cited lines should open beside
    the answer.
 
+## Limits of the free plans
+
+- **A job may run for 5 minutes.** Indexing and a wiki usually need about one.
+  A wiki stops waiting for busy models a minute before the limit; **Write the
+  missing pages** in the Wiki tab continues it.
+- **Vercel** includes 4 hours of CPU time a month and is for personal,
+  non-commercial projects.
+- **Neon** includes 1 GB and pauses the database after 5 minutes without
+  visitors. The next visit wakes it.
+
 ## Environment variables
 
-Backend (Render, or `backend/.env` locally):
+Backend (Vercel, or `backend/.env` locally):
 
 | Variable | Default | Purpose |
 |---|---|---|
 | `DATABASE_URL` | local Docker database | Postgres connection |
 | `FRONTEND_ORIGINS` | `http://localhost:5173` | Browser origins allowed by CORS, comma-separated |
-| `GITHUB_TOKEN` | empty | Higher GitHub rate limit |
-| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | empty | A GitHub OAuth app, for "Continue with GitHub". Both are needed |
+| `CLIENT_IP_HEADER` | empty | The header where the host puts the visitor's address, for rate limits. `X-Real-IP` on Vercel. Set it only if the host overwrites that header, or visitors could fake it |
+| `JOB_SECONDS` | `0` | How long the host lets a request and its background work run. `300` on Vercel; `0` means no limit |
+| `GITHUB_TOKEN` | empty | Higher GitHub rate limit, if you don't have a GitHub OAuth app |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | empty | A GitHub OAuth app, for "Continue with GitHub" and a higher GitHub rate limit. Both are needed |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | empty | A Google OAuth client, for "Continue with Google". Both are needed |
 | `VOYAGE_API_KEY` | empty | Embeddings for semantic and hybrid search |
 | `EMBEDDING_MODEL` | `voyage-code-4` | |
@@ -156,21 +148,18 @@ Frontend (Vercel, or `frontend/.env.local` locally):
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `VITE_API_URL` | empty | The API's public URL. Leave empty locally: Vite forwards `/api` to `localhost:8000` |
+| `VITE_API_URL` | empty | The API's address, only if it is on another domain. Empty on Vercel, and locally, where Vite forwards `/api` to `localhost:8000` |
 
 ## When something is wrong
 
 | Symptom | Likely cause |
 |---|---|
-| The browser console shows a CORS error | `FRONTEND_ORIGINS` doesn't exactly match the Vercel URL (check `https://` and trailing slashes) |
-| `/api/health` says `"database": "down"` | `DATABASE_URL` is wrong. Check the password, and that it's the session pooler URL |
-| Render log: `Network is unreachable` | The direct Supabase URL was used. Switch to the session pooler |
-| Render log: `password authentication failed` | The pooler user name is `postgres.<project-ref>`, not just `postgres` |
-| Every page after a reload is a 404 | Vercel's root directory isn't `frontend`, so `vercel.json` isn't used |
-| Requests go to the Vercel domain and fail | `VITE_API_URL` wasn't set before the build. Set it and redeploy |
-| A repository shows "interrupted by a server restart" | The free instance slept or restarted mid-job. Re-index it |
+| Sign-in with GitHub or Google reports a wrong redirect address | `FRONTEND_ORIGINS` or the redirect URI in the GitHub or Google app doesn't exactly match the site's address (check `https://` and trailing slashes) |
+| `/api/health` says `"database": "down"` | `DATABASE_URL` is missing or wrong. `vercel integration list` shows whether the database is connected to the project |
+| The build fails at `alembic` | A migration failed, or the build had no `DATABASE_URL`. The old version stays live |
+| Adding a repository says GitHub is limiting requests | `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` aren't set, or the site wasn't redeployed after adding them |
+| A repository shows "interrupted by a server restart" | The job ran into the 5-minute limit. Re-index it |
 | A wiki has missing pages, or answers show only code | Every free model is out of requests. Groq's limits free up within the minute or the day, and Gemini's [reset](https://ai.google.dev/gemini-api/docs/rate-limits) at midnight Pacific time; then use "Write the missing pages" in the Wiki tab. Setting both `GROQ_API_KEY` and `GEMINI_API_KEY` doubles the models available |
 | Search says that search by meaning isn't ready | The vectors are still being made, or Voyage AI's limit was reached (the server log says which). Its limits are small without a payment method. Add a payment method, then raise `EMBEDDING_BATCH_TOKENS` |
 
-Secrets live only in the Render and Vercel dashboards and in your local
-`backend/.env`, which git ignores. Never commit them.
+Secrets live only in Vercel and in your local `backend/.env`, which git ignores. Never commit them.

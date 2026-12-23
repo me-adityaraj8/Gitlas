@@ -7,8 +7,8 @@ reach the browser.
 
 ```mermaid
 flowchart LR
-    browser["React app<br/>(Vercel)"] -- "JSON over HTTPS<br/>Bearer token" --> api["FastAPI server<br/>(Render)"]
-    api -- "SQL" --> db[("Postgres + pgvector<br/>(Supabase)")]
+    browser["React app<br/>(Vercel)"] -- "JSON over HTTPS<br/>Bearer token" --> api["FastAPI server<br/>(Vercel)"]
+    api -- "SQL" --> db[("Postgres + pgvector<br/>(Neon)")]
     api -- "metadata, file list,<br/>one tarball per commit" --> github["GitHub REST API"]
     api -- "code chunks and queries" --> voyage["Voyage AI<br/>embeddings"]
     api -- "question + numbered sources" --> llm["AI model API<br/>(Gemini, Groq or Claude)"]
@@ -21,7 +21,7 @@ that explains it; this table is the map.
 
 | Module | What it does |
 |---|---|
-| `main.py` | Creates the app: CORS, a per-IP request limit, request logging, a clean 500 for crashes, and the routers. On startup it marks interrupted indexing jobs as failed |
+| `main.py` | Creates the app: CORS, a per-IP request limit, request logging, a clean 500 for crashes, and the routers. On startup it marks interrupted jobs as failed |
 | `config.py` | Every setting, read from environment variables or `backend/.env` |
 | `db.py`, `models.py` | The database connection and the tables as Python classes ([DATABASE.md](DATABASE.md)) |
 | `schemas.py` | Pydantic models: the JSON each endpoint accepts and returns |
@@ -37,6 +37,7 @@ that explains it; this table is the map.
 | `code_graph.py` | Which files import which |
 | `insights.py` | Facts about a repository computed while indexing (no AI) |
 | `indexing.py` | The background jobs that index a repository and then make its vectors |
+| `jobs.py` | Time limits for background jobs on a host that stops them (Vercel, after 5 minutes) |
 | `embeddings.py` | Turning text into vectors with Voyage AI |
 | `search.py` | Keyword, semantic and hybrid search |
 | `llm.py` | The `LLM` interface every AI feature uses, and its Claude implementation |
@@ -230,8 +231,8 @@ The frontend is in `frontend/src/`.
 | `lib/` (other) | Small pure helpers (formatting, citations, file tree, matching, wikis), each with its own tests, and `mermaid.ts`, which loads the diagram library on demand |
 
 Server data lives in TanStack Query's cache, not in component state. The
-session token is kept in `localStorage` and sent as a Bearer header, which
-works across domains (Vercel to Render) without cookies. Citations in answers
+session token is kept in `localStorage` and sent as a Bearer header, so it
+works without cookies. Citations in answers
 are buttons: clicking one opens the cited lines beside the answer.
 
 The wiki reader is built to feel instant:
@@ -276,8 +277,8 @@ These choices keep the code small enough to learn. Each has a known upgrade.
 
 | Now | Fine because | Upgrade when needed |
 |---|---|---|
-| Indexing in `BackgroundTasks` inside the API process | One server, one job per user | A job queue (RQ, Celery, Arq) with separate workers |
-| In-memory rate limiter | One server process | Redis, shared by several servers |
+| Indexing in `BackgroundTasks` inside the API process | One job per user, about a minute each | A job queue (RQ, Celery, Arq) with separate workers |
+| In-memory rate limiter | Few visitors, so usually one copy of the server; each copy counts its own | Redis, shared by all copies |
 | Exact vector search (no index) | Searches are within one repository: a few thousand chunks | An HNSW index on `chunks.embedding` |
 | Column-0 rule for JS/TS chunks | Matches most formatted code | tree-sitter grammars |
 | Polling for progress | Short jobs, simple to reason about | Server-sent events |

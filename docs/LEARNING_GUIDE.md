@@ -219,7 +219,7 @@ Try: add a "Copy link to these lines" button in the file viewer.
 ## Week 6: quality and shipping
 
 Read: `tests/fakes.py`, `app/evaluation.py`, `.github/workflows/ci.yml`,
-`backend/Dockerfile`, `render.yaml`, [DEPLOYMENT.md](DEPLOYMENT.md).
+`backend/Dockerfile`, `vercel.json`, `app/jobs.py`, [DEPLOYMENT.md](DEPLOYMENT.md).
 
 Ideas:
 

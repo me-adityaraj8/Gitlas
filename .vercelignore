@@ -1,0 +1,25 @@
+# What `vercel deploy` must not upload. The Vercel CLI doesn't follow .gitignore, so secrets
+# have to be listed here too. Check with: vercel deploy --dry
+.env
+.env.*
+**/.env
+**/.env.*
+
+# Only frontend/, backend/ and vercel.json are needed to build
+.claude
+.github
+.impeccable
+.DS_Store
+docs
+scripts
+CLAUDE.md
+README.md
+docker-compose.yml
+backend/tests
+backend/Dockerfile
+backend/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+frontend/node_modules
+frontend/dist

@@ -168,7 +168,7 @@ docs/             architecture, database, API, deployment, evaluation, learning 
 | [ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the parts fit, indexing, search, answers, security |
 | [DATABASE.md](docs/DATABASE.md) | Tables, relationships, migrations |
 | [API_DOCUMENTATION.md](docs/API_DOCUMENTATION.md) | Every endpoint, with examples and errors |
-| [DEPLOYMENT.md](docs/DEPLOYMENT.md) | Supabase, Render and Vercel, step by step |
+| [DEPLOYMENT.md](docs/DEPLOYMENT.md) | Vercel and Neon, step by step |
 | [EVALUATION.md](docs/EVALUATION.md) | How retrieval and answers are measured, and the results |
 | [LEARNING_GUIDE.md](docs/LEARNING_GUIDE.md) | A six-week plan for studying this codebase |
 | [DECISIONS.md](docs/DECISIONS.md) | Why the main choices were made |
@@ -182,4 +182,4 @@ docs/             architecture, database, API, deployment, evaluation, learning 
 | Backend | Python 3.14, FastAPI, Pydantic, SQLAlchemy, Alembic |
 | Database | PostgreSQL 17 with pgvector |
 | AI | Voyage AI embeddings (`voyage-code-4`); answers from Gemini, Groq or Claude, whichever has a key |
-| Deployment | Vercel (frontend), Render (API, Docker), Supabase (database) |
+| Deployment | Vercel (frontend and API), Neon (database) |

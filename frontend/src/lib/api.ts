@@ -3,7 +3,8 @@
  *
  * - In development VITE_API_URL is empty and requests go to /api on the Vite
  *   server, which proxies them to FastAPI (see vite.config.ts).
- * - In production VITE_API_URL is the API's public URL.
+ * - In production it is empty too: Vercel serves the site and the API on one address
+ *   (see vercel.json). Set it only when the API lives on another domain.
  * - The session token is sent as `Authorization: Bearer <token>`.
  */
 

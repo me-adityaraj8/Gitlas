@@ -68,11 +68,11 @@ Each phase leaves the application runnable. A phase is done when its checklist i
 - [x] CI on every push (`.github/workflows/ci.yml`)
 
 ## Phase 9 — Deployment and documentation
-- [x] Render (API), Vercel (frontend), Supabase (database) configuration
+- [x] Vercel (frontend and API) and Neon (database) configuration
 - [x] Deployment guide and environment variables
 - [x] Final README with architecture diagram, screenshots and evaluation results
 - [x] Learning guide for studying the codebase
-- [ ] Deployed (needs Supabase, Render and Vercel accounts)
+- [x] Deployed: https://gitlas-app.vercel.app
 
 ## Phase 10 — Repository wiki
 - [x] Gemini and Groq as model providers with free tiers, beside Claude

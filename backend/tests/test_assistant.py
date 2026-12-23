@@ -287,6 +287,15 @@ def test_what_does_this_do_reads_only_the_manifest_and_readme(client, auth_heade
     assert re.findall(r'<source id="S\d+" path="([^"]+)"', prompt) == ["package.json", "README.md"]
 
 
+def test_a_question_about_one_function_reads_its_code_first(client, auth_headers, repo_id, llm):
+    # "run" alone would make this a question about the whole project, answered from its README.
+    start(client, auth_headers, repo_id, question="In what order does verify_token run?")
+
+    prompt = llm.calls[0]["messages"][-1]["content"]
+    paths = re.findall(r'<source id="S\d+" path="([^"]+)"', prompt)
+    assert paths.index("app/auth.py") < paths.index("README.md")
+
+
 def test_only_follow_ups_search_with_the_question_before():
     from app.models import Message
     from app.rag import search_query

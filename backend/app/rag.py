@@ -29,7 +29,7 @@ from app.code_graph import is_example_path, is_test_path
 from app.embeddings import Embedder
 from app.llm import LLM, LLMError, LLMResult
 from app.models import Chunk, Message, RepoFile, Repository
-from app.search import STOP_WORDS, Hit, file_names, search
+from app.search import STOP_WORDS, Hit, code_names, file_names, search
 
 logger = logging.getLogger("gitlas.assistant")
 
@@ -254,6 +254,15 @@ def is_project_question(question: str) -> bool:
     return bool(_PROJECT_QUESTION.search(question) or only_names_it)
 
 
+# Batata hai ki sawaal kisi khaas file ya function ka naam leta hai ya nahi. Tab "run" jaisa word
+# hone par bhi sawaal us code ka hai, poore project ka nahi. "TypeScript" bhi function ke naam
+# jaisa dikhta hai, isliye dekhte hain ki code mein "naam(" sach mein likha hai.
+def names_code(question: str, hits: list[Hit]) -> bool:
+    """Whether the question names a file, or a function or class that the search found."""
+    calls = [f"{name}(" for name in code_names(question)]
+    return bool(file_names(question)) or any(call in hit.content for hit in hits for call in calls)
+
+
 # Search ke liye text banata hai. Pichhla sawaal sirf tab jodta hai jab naya sawaal uski taraf
 # ishaara kare ("where is it called?"). Hamesha jodne se purane topic ki files naye jawab mein
 # aa jaati thi.
@@ -297,11 +306,11 @@ def answer_question(
         db, repo.id, search_query(question, previous), "hybrid", embedder, limit=TOP_K * 2
     )
     hits = outcome.hits
-    about_project = is_project_question(question)
+    about_project = is_project_question(question) and not names_code(question, hits)
     project = project_sources(db, repo)
     if about_project and not previous and _words(question) <= STOP_WORDS:
         hits = project  # "what does this do?" has no word worth searching for
-    elif about_project and not file_names(question):
+    elif about_project:
         hits = [*project, *hits]
     else:
         hits = [*hits, *project]

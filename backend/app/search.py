@@ -24,7 +24,8 @@ logger = logging.getLogger("gitlas.search")
 
 RRF_K = 60  # the standard constant from the original RRF paper
 CANDIDATES = 400  # keyword candidates fetched before ranking
-NAMED_FILE_BONUS = 100  # puts files named in the query above any other keyword match
+NAMED_FILE_BONUS = 1000  # puts files named in the query above any other keyword match
+CODE_NAME_WEIGHT = 10  # "verify_token" in a question says far more than "run" or "order"
 
 
 @dataclass
@@ -99,6 +100,15 @@ def file_names(query: str) -> list[str]:
     return re.findall(r"[\w@./-]*\w\.[A-Za-z]\w*", query)[:4]
 
 
+# Sawaal mein likhe function ya class ke naam nikaalta hai, jaise "verify_token" ya "renderOrders".
+# Search mein inka wazan zyada hota hai, warna "run" jaise aam words wali files jeet jaati hain aur
+# model keh deta hai ki woh function hai hi nahi.
+def code_names(query: str) -> list[str]:
+    """Names of functions and classes written in the query: snake_case or camelCase words."""
+    words = re.findall(r"[A-Za-z_$][\w$]*", query)
+    return [word for word in words if "_" in word.strip("_") or re.search(r"[a-z][A-Z]", word)]
+
+
 # Word ko SQL LIKE pattern banata hai, aur "_" ya "%" ko escape karta hai taaki woh wildcard ki
 # tarah kaam na karein.
 def _like(term: str, before: str = "%", after: str = "%") -> str:
@@ -113,6 +123,8 @@ def keyword_search(db: Session, repository_id: int, query: str, limit: int = 20)
     terms = query_terms(query)
     if not terms:
         return []
+    names = {stem(name.lower()) for name in code_names(query)}
+    weights = {term: CODE_NAME_WEIGHT if term in names else 1 for term in terms}
     has_term = [
         or_(
             Chunk.content.ilike(_like(term), escape="\\"),
@@ -121,7 +133,13 @@ def keyword_search(db: Session, repository_id: int, query: str, limit: int = 20)
         )
         for term in terms
     ]
-    matched = sum((case((condition, 1), else_=0) for condition in has_term), literal(0))
+    matched = sum(
+        (
+            case((condition, weight), else_=0)
+            for condition, weight in zip(has_term, weights.values(), strict=True)
+        ),
+        literal(0),
+    )
     # "index.js" names src/index.js as well as index.js; "src/index.js" names only the first.
     named = or_(
         false(),
@@ -142,7 +160,7 @@ def keyword_search(db: Session, repository_id: int, query: str, limit: int = 20)
     phrase = query.strip().lower()
     hits = []
     for chunk, is_named in rows:
-        score = _keyword_score(chunk, terms, phrase) + (NAMED_FILE_BONUS if is_named else 0)
+        score = _keyword_score(chunk, weights, phrase) + (NAMED_FILE_BONUS if is_named else 0)
         if score > 0:
             hits.append(_hit(chunk, score, terms))
     hits.sort(key=lambda hit: hit.score, reverse=True)
@@ -150,10 +168,11 @@ def keyword_search(db: Session, repository_id: int, query: str, limit: int = 20)
 
 
 # Ek chunk ko points deta hai: word kitni baar aaya, function ka naam ya file ka naam usi word pe
-# hai ya nahi, poora phrase mila ya nahi. Tests aur examples ko thoda kam points, taaki asli code
-# upar aaye; par sawaal hi tests ke baare mein ho toh test files ko zyada. Changelog mein har
-# feature ka naam hota hai par samjhaya kuch nahi hota, isliye use aadhe points.
-def _keyword_score(chunk: Chunk, terms: list[str], phrase: str) -> float:
+# hai ya nahi, poora phrase mila ya nahi. `weights` batata hai kaunsa word kitna zaroori hai.
+# Tests aur examples ko thoda kam points, taaki asli code upar aaye; par sawaal hi tests ke baare
+# mein ho toh test files ko zyada. Changelog mein har feature ka naam hota hai par samjhaya kuch
+# nahi hota, isliye use aadhe points.
+def _keyword_score(chunk: Chunk, weights: dict[str, int], phrase: str) -> float:
     text = chunk.content.lower()
     symbol = (chunk.symbol or "").lower()
     path = chunk.path.lower()
@@ -161,19 +180,20 @@ def _keyword_score(chunk: Chunk, terms: list[str], phrase: str) -> float:
 
     score = 0.0
     matched = 0
-    for term in terms:
+    for term, weight in weights.items():
         count = text.count(term)
         in_symbol = term in symbol
         in_path = term in path
         if count or in_symbol or in_path:
-            matched += 1
-        score += min(count, 5)  # more mentions help, up to a point
-        score += 6 if in_symbol else 0  # the function or class is named after it
-        score += 3 if term in name else (1 if in_path else 0)
-    if len(phrase) >= 3 and len(terms) > 1 and phrase in text:
+            matched += weight
+        points = min(count, 5)  # more mentions help, up to a point
+        points += 6 if in_symbol else 0  # the function or class is named after it
+        points += 3 if term in name else (1 if in_path else 0)
+        score += points * weight
+    if len(phrase) >= 3 and len(weights) > 1 and phrase in text:
         score += 8  # the exact phrase appears
-    score *= matched / len(terms)  # chunks with all the words beat chunks with some
-    if is_test_path(chunk.path) and "test" in terms:
+    score *= matched / sum(weights.values())  # chunks with all the words beat chunks with some
+    if is_test_path(chunk.path) and "test" in weights:
         score *= 2  # "where is this tested?" wants the tests
     elif is_test_path(chunk.path) or is_example_path(chunk.path):
         score *= 0.8  # prefer application code over tests and examples

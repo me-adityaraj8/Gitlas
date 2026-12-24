@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 
 import { errorText } from '../lib/api'
@@ -13,6 +13,15 @@ export function OAuthButtons({ next }: { next: string }) {
   const health = useHealth()
   const [busy, setBusy] = useState<OAuthProvider | null>(null)
   const [error, setError] = useState<string | null>(null)
+
+  // GitHub ke page se browser ka Back dabane par yeh page waisa hi wapas aata hai jaisa chhoda tha,
+  // toh dono buttons band reh jaate the. `pageshow` pe unhe phir se chalu karte hain.
+  useEffect(() => {
+    const reset = () => setBusy(null)
+    window.addEventListener('pageshow', reset)
+    return () => window.removeEventListener('pageshow', reset)
+  }, [])
+
   const providers = health.data?.sign_in_with ?? []
   if (providers.length === 0) return null
 

@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { StrictMode } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -100,6 +101,21 @@ describe('sign-in with GitHub or Google', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('expired')
     expect(calls.some((call) => call.method === 'POST')).toBe(false)
+  })
+
+  it('works again after going back from the provider with the browser', async () => {
+    mockApi(apiRoutes())
+    const assign = vi.fn()
+    vi.stubGlobal('location', { ...window.location, assign })
+    renderAt('/sign-in')
+
+    const button = await screen.findByRole('button', { name: 'Continue with GitHub' })
+    await userEvent.click(button)
+    await vi.waitFor(() => expect(assign).toHaveBeenCalledWith(START.url))
+    expect(button).toBeDisabled()
+
+    fireEvent(window, new Event('pageshow')) // the browser shows the page exactly as it was left
+    expect(button).toBeEnabled()
   })
 
   it('says so when the person cancels', async () => {

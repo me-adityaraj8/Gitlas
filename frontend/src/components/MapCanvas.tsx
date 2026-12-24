@@ -36,11 +36,11 @@ function clampZoom(zoom: number): number {
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom))
 }
 
-// Chuni file wali line ka rang: jo wo import karti hai unki line accent rang ki, jo usse import
-// karte hain unki --color-water ki, baaki halki.
-function selectedColor(curve: Curve, selected: string): string {
-  if (curve.ends.some(([from]) => from === selected)) return IMPORTS
-  if (curve.ends.some(([, to]) => to === selected)) return IMPORTED_BY
+// Chuni file (ya pull request ki badli files) wali line ka rang: jo wahan se nikalti hai woh accent
+// rang ki, jo wahan pahunchti hai woh --color-water ki, baaki halki.
+function focusColor(curve: Curve, focus: Set<string>): string {
+  if (curve.ends.some(([from]) => focus.has(from))) return IMPORTS
+  if (curve.ends.some(([, to]) => focus.has(to))) return IMPORTED_BY
   return QUIET
 }
 
@@ -51,6 +51,7 @@ export function MapCanvas({
   plan,
   graph,
   selected,
+  changed,
   onOpen,
   view = 'dependencies',
   wheelPans = false,
@@ -61,6 +62,8 @@ export function MapCanvas({
   plan: MapPlan
   graph: FileGraph
   selected: string | null
+  /** The files a pull request changes, lit up together when no single file is selected. */
+  changed?: string[]
   onOpen: (path: string) => void
   view?: 'dependencies' | 'impact'
   /** Let the wheel pan the map. Leave off where the page itself needs to scroll. */
@@ -79,6 +82,10 @@ export function MapCanvas({
   const [pointed, setPointed] = useState<string[] | null>(null) // files under the pointer
   const markerId = useId()
   const areas = useMemo(() => buildAreas(graph), [graph])
+  const focus = useMemo(() => {
+    const lit = selected ? [selected] : changed
+    return lit ? new Set(lit) : null
+  }, [selected, changed])
 
   const placed = useMemo(() => placeCards(plan), [plan])
   const cards = useMemo(
@@ -231,7 +238,7 @@ export function MapCanvas({
     return new Set([...pointed, ...touching.flat()])
   }, [pointed, plan])
 
-  const changed = Object.keys(moved).length > 0 || collapsed.size > 0
+  const rearranged = Object.keys(moved).length > 0 || collapsed.size > 0
   const dragHandlers = { onPointerMove: continueDrag, onPointerUp: endDrag, onPointerCancel: endDrag }
 
   return (
@@ -264,8 +271,8 @@ export function MapCanvas({
             ))}
           </defs>
           {curves.map((curve) => {
-            const color = selected
-              ? selectedColor(curve, selected)
+            const color = focus
+              ? focusColor(curve, focus)
               : areas.areaOf(curve.ends[0][0]).color
             const away = pointed && !curve.ends.some((link) => link.some((path) => pointed.includes(path)))
             return (
@@ -345,13 +352,13 @@ export function MapCanvas({
                         aria-label={`Map ${path}`}
                         aria-current={path === selected ? 'true' : undefined}
                         className={`flex w-full cursor-pointer items-center gap-2 px-3 text-left transition-colors ${
-                          path === selected
+                          focus?.has(path)
                             ? 'bg-accent font-medium text-accent-ink'
                             : 'text-ink hover:bg-ink/8'
                         } ${near && !near.has(path) ? 'opacity-40' : ''}`}
                         style={{ height: ROW_HEIGHT }}
                       >
-                        <span className={path === selected ? '' : 'text-(--tint)'}>
+                        <span className={focus?.has(path) ? '' : 'text-(--tint)'}>
                           <RoleIcon role={graph.files.get(path)?.role ?? 'library'} />
                         </span>
                         <span className="truncate">{path.split('/').pop()}</span>
@@ -365,7 +372,7 @@ export function MapCanvas({
         })}
       </div>
 
-      <Legend view={view} selected={selected !== null} />
+      <Legend view={view} selected={focus !== null} />
       <div
         onPointerDown={(event) => event.stopPropagation()}
         className="absolute right-3 bottom-3 flex cursor-default items-center rounded-lg border border-line-strong bg-panel p-0.5 text-ink-muted shadow-[0_4px_14px_-6px_rgb(7_23_27/0.3)]"
@@ -388,7 +395,7 @@ export function MapCanvas({
         >
           Fit
         </button>
-        <Control label="Reset the layout" onClick={reset} disabled={!changed}>
+        <Control label="Reset the layout" onClick={reset} disabled={!rearranged}>
           <RotateCcw className="size-3.5" aria-hidden="true" />
         </Control>
         {onFull && (

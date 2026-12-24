@@ -44,7 +44,7 @@ const PER_GROUP = 200 // more than this in one group: filter to find the rest
 
 // Ek file ka button: map pe kisi bhi file pe click karke usi ko chun lete ho. Saari lists (explorer,
 // imports, impact) yahi button use karti hain.
-function FileButton({
+export function FileButton({
   path,
   onOpen,
   active = false,
@@ -266,7 +266,7 @@ export function DependencyDetails({
 
 // Reach ki list: har file ke saath kitne kadam door hai aur kis file ke raaste pahunchi ("via").
 // Impact aur "further down the chain" dono isi se dikhte hain.
-function ReachList({
+export function ReachList({
   items,
   onOpen,
   graph,

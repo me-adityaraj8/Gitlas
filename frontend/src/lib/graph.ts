@@ -5,7 +5,10 @@
  */
 import type { FileRole, GraphFile } from './types'
 
-/** A file reached by following imports, `depth` steps away; `via` is the step before it. */
+/**
+ * A file reached by following imports, `depth` steps away; `via` is the step before it,
+ * or null when that can only be the one file the walk started from.
+ */
 export type Reach = { path: string; depth: number; via: string | null }
 
 export type FileGraph = {
@@ -41,20 +44,21 @@ export function buildGraph(files: GraphFile[]): FileGraph {
   return { files: byPath, importedBy }
 }
 
-// Graph pe breadth-first search: `start` se `next` ke rishte follow karke har file kitne kadam
+// Graph pe breadth-first search: `starts` se `next` ke rishte follow karke har file kitne kadam
 // door hai aur kis file ke raaste pahunchi, yeh deta hai. Impact (ulti disha) aur dependencies
-// (seedhi disha) dono isi se bante hain.
-function walk(start: string, next: (path: string) => string[]): Reach[] {
-  const seen = new Set([start])
+// (seedhi disha) dono isi se bante hain. Ek se zyada starts hon (pull request) toh sab ek saath
+// chalte hain, isliye har file apne sabse paas wale start se gini jaati hai.
+function walk(starts: string[], next: (path: string) => string[]): Reach[] {
+  const seen = new Set(starts)
   const found: Reach[] = []
-  let layer = [start]
+  let layer = starts
   for (let depth = 1; layer.length > 0; depth++) {
     const nextLayer: string[] = []
     for (const from of layer) {
       for (const path of next(from)) {
         if (seen.has(path)) continue
         seen.add(path)
-        found.push({ path, depth, via: depth === 1 ? null : from })
+        found.push({ path, depth, via: depth === 1 && starts.length === 1 ? null : from })
         nextLayer.push(path)
       }
     }
@@ -67,14 +71,21 @@ function walk(start: string, next: (path: string) => string[]): Reach[] {
 // jo unke zariye isse judi hain (indirect). Storm ka "change rehearsal" yahi hai.
 /** Files that import `path`, directly (depth 1) or through other files. */
 export function impactOf(graph: FileGraph, path: string): Reach[] {
-  return walk(path, (from) => graph.importedBy.get(from) ?? [])
+  return impactOfAll(graph, [path])
+}
+
+// Kai files ek saath badlein (jaise ek pull request) toh kahan tak asar ho sakta hai. Jo files khud
+// badli hain woh nateeje mein nahi aati.
+/** Files that import any of `paths`, directly or through other files, leaving out `paths`. */
+export function impactOfAll(graph: FileGraph, paths: string[]): Reach[] {
+  return walk(paths, (from) => graph.importedBy.get(from) ?? [])
 }
 
 // Is file ko chalne ke liye kaunsi files chahiye: jo yeh import karti hai, aur jo woh files aage
 // import karti hain.
 /** Files `path` imports, directly or further down the chain. */
 export function dependenciesOf(graph: FileGraph, path: string): Reach[] {
-  return walk(path, (from) => graph.files.get(from)?.imports.filter((p) => graph.files.has(p)) ?? [])
+  return walk([path], (from) => graph.files.get(from)?.imports.filter((p) => graph.files.has(p)) ?? [])
 }
 
 // Sabse zyada import hone wali files: Map page pe "yahan se shuru karo" ke liye, kyunki inhe

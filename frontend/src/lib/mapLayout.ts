@@ -6,7 +6,7 @@
  *     and collapsed).
  */
 import type { FileGraph } from './graph'
-import { impactOf } from './graph'
+import { impactOfAll } from './graph'
 import type { FileRole } from './types'
 
 export type Link = [from: string, to: string]
@@ -83,13 +83,26 @@ export function planDependencies(graph: FileGraph, path: string, role: FileRole 
 // Impact view ka plan: left mein badli hui file, phir ek kadam door wali, phir do kadam... yaani
 // badlaav lehar ki tarah left se right failta hai. 3 ya zyada kadam wali ek hi column mein.
 export function planImpact(graph: FileGraph, path: string, role: FileRole | null = null): MapPlan {
-  const columns: string[][] = [[path], [], [], []]
-  const links: Link[] = []
-  for (const item of impactOf(graph, path)) {
-    columns[Math.min(item.depth, 3)].push(item.path)
-    links.push([item.via ?? path, item.path])
-  }
+  const { columns, links } = spreadFrom(graph, [path])
   return trim(keepRole(graph, columns, role, path), links, PER_COLUMN)
+}
+
+// Pull request ka plan: Impact jaisa hi, bas pehle column mein ek ki jagah saari badli hui files.
+export function planChanges(graph: FileGraph, paths: string[]): MapPlan {
+  const { columns, links } = spreadFrom(graph, paths)
+  return trim(columns, links, PER_COLUMN)
+}
+
+// Badli hui files se asar kitne kadam door tak jaata hai, usse columns aur links banata hai. Impact
+// aur pull request dono ke map isi se bante hain.
+function spreadFrom(graph: FileGraph, paths: string[]): { columns: string[][]; links: Link[] } {
+  const columns: string[][] = [paths, [], [], []]
+  const links: Link[] = []
+  for (const item of impactOfAll(graph, paths)) {
+    columns[Math.min(item.depth, 3)].push(item.path)
+    links.push([item.via ?? paths[0], item.path])
+  }
+  return { columns, links }
 }
 
 // Koi file chuni na ho tab poore repo ki jhalak: sabse zyada judi hui files, tests aur examples ke

@@ -2,6 +2,7 @@
 import {
   BookOpenText,
   FolderTree,
+  GitPullRequest,
   History,
   LayoutDashboard,
   MessageSquareText,
@@ -16,6 +17,7 @@ export const REPO_PAGES = [
   { path: 'wiki', label: 'Wiki', icon: BookOpenText },
   { path: 'files', label: 'Files', icon: FolderTree },
   { path: 'map', label: 'Map', icon: Waypoints },
+  { path: 'pulls', label: 'Pull requests', icon: GitPullRequest },
   { path: 'search', label: 'Search', icon: Search },
   { path: 'ask', label: 'Ask', icon: MessageSquareText },
   { path: 'architecture', label: 'Architecture', icon: Network },

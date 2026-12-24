@@ -13,6 +13,8 @@ import type {
   FileContent,
   Guide,
   Health,
+  PullRequest,
+  PullSummary,
   RepoFile,
   Repository,
   RepositoryDetail,
@@ -379,3 +381,22 @@ export function useExampleWikis() {
   })
 }
 
+// Repo ke khule pull requests ki list, taaki link dhoondhe bina ek chun sako.
+export function usePulls(repoId: number, enabled = true) {
+  return useQuery({
+    queryKey: ['pulls', repoId],
+    queryFn: () => api<PullSummary[]>(`/api/repositories/${repoId}/pulls`),
+    enabled,
+    staleTime: 60_000,
+  })
+}
+
+// Ek pull request aur uski badli hui files laata hai. Number na ho toh request nahi bhejta.
+export function usePull(repoId: number, number: number | null) {
+  return useQuery({
+    queryKey: ['pull', repoId, number],
+    queryFn: () => api<PullRequest>(`/api/repositories/${repoId}/pulls/${number}`),
+    enabled: number !== null,
+    staleTime: 60_000,
+  })
+}

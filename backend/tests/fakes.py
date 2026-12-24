@@ -90,6 +90,19 @@ class FakeGitHub:
         self.files = DEMO_FILES if files is None else files
         self.fail_at = fail_at  # name of a method that should raise, to test failures
         self.closed = False
+        self.pull = {
+            "number": 7,
+            "title": "Check the token's age",
+            "user": {"login": "ada"},
+            "draft": False,
+            "created_at": "2026-12-20T10:00:00Z",
+            "state": "closed",
+            "merged": True,
+            "html_url": "https://github.com/octo/shop/pull/7",
+            "changed_files": 2,
+            "additions": 4,
+            "deletions": 1,
+        }
 
     def _maybe_fail(self, method: str) -> None:
         if self.fail_at == method:
@@ -133,6 +146,28 @@ class FakeGitHub:
 
     def download_tarball(self, ref: RepoRef, commit_sha: str, max_bytes: int) -> bytes:
         return make_tarball(self.files)
+
+    def list_pulls(self, ref: RepoRef, limit: int = 20) -> list[dict]:
+        self._maybe_fail("list_pulls")
+        return [self.pull]
+
+    def get_pull(self, ref: RepoRef, number: int) -> dict:
+        self._maybe_fail("get_pull")
+        if number != self.pull["number"]:
+            raise _not_found()
+        return self.pull
+
+    def get_pull_files(self, ref: RepoRef, number: int) -> list[dict]:
+        return [
+            {"filename": "app/auth.py", "status": "modified", "additions": 4, "deletions": 1},
+            {
+                "filename": "app/store.py",
+                "previous_filename": "app/db.py",
+                "status": "renamed",
+                "additions": 0,
+                "deletions": 0,
+            },
+        ]
 
     def close(self) -> None:
         self.closed = True

@@ -273,3 +273,20 @@ def test_the_sign_in_app_raises_the_limit_when_there_is_no_token():
 
     expected = "Basic " + base64.b64encode(b"app-id:app-secret").decode()
     assert seen[0].headers["authorization"] == expected
+
+
+# ---------------------------------------------------------------- pull requests
+
+
+def test_reads_the_files_of_a_large_pull_request_page_by_page():
+    pages = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        page = int(request.url.params["page"])
+        pages.append(page)
+        return httpx.Response(200, json=[{"filename": f"{page}-{n}.py"} for n in range(100)])
+
+    client = GitHubClient(transport=httpx.MockTransport(handler))
+
+    assert len(client.get_pull_files(REF, 5)) == 300
+    assert pages == [1, 2, 3]  # and no further, however large it is

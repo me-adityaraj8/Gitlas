@@ -149,6 +149,34 @@ class GraphOut(BaseModel):
     files: list[GraphFileOut]
 
 
+# ---------------------------------------------------------------- pull requests
+
+
+class PullSummaryOut(BaseModel):
+    number: int
+    title: str
+    author: str
+    draft: bool
+    created_at: datetime
+
+
+class PullFileOut(BaseModel):
+    path: str
+    previous_path: str | None  # where a renamed file was before
+    status: str  # GitHub's word: added, removed, modified, renamed, copied, changed or unchanged
+    additions: int
+    deletions: int
+
+
+class PullOut(PullSummaryOut):
+    state: Literal["open", "closed", "merged"]
+    html_url: str
+    changed_files: int  # as GitHub counts them; `files` holds the first 300
+    additions: int
+    deletions: int
+    files: list[PullFileOut]
+
+
 class NotesIn(BaseModel):
     notes: str = Field(max_length=20_000)
 

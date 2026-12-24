@@ -250,3 +250,30 @@ export type FileRole = 'routes' | 'components' | 'library' | 'config' | 'tests' 
 export type GraphFile = { path: string; role: FileRole; imports: string[] }
 
 export type Graph = { commit_sha: string | null; files: GraphFile[] }
+
+export type PullSummary = {
+  number: number
+  title: string
+  author: string
+  draft: boolean
+  created_at: string
+}
+
+export type PullFile = {
+  path: string
+  previous_path: string | null
+  /** GitHub's word: added, removed, modified, renamed, copied, changed or unchanged. */
+  status: string
+  additions: number
+  deletions: number
+}
+
+export type PullRequest = PullSummary & {
+  state: 'open' | 'closed' | 'merged'
+  html_url: string
+  /** As GitHub counts them; `files` holds the first 300. */
+  changed_files: number
+  additions: number
+  deletions: number
+  files: PullFile[]
+}

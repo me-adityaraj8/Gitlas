@@ -10,6 +10,11 @@ API calls used per indexing run (6 in total; without a token GitHub allows 60 an
   GET /repos/{owner}/{repo}/branches/{branch}     the commit to index
   GET /repos/{owner}/{repo}/git/trees/{sha}       every file path and size
   GET /repos/{owner}/{repo}/tarball/{sha}         the whole snapshot, one download
+
+Asked for when someone opens the page that needs it:
+  GET /repos/{owner}/{repo}/pulls                 open pull requests, newest first
+  GET /repos/{owner}/{repo}/pulls/{n}             one pull request
+  GET /repos/{owner}/{repo}/pulls/{n}/files       the files it changes, 100 at a time
 """
 
 import base64
@@ -29,6 +34,8 @@ DOWNLOAD_HOST = "codeload.github.com"
 # with a hyphen); repository names are 1-100 letters, digits, '.', '_' or '-'.
 _OWNER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,38}$")
 _REPO = re.compile(r"^[A-Za-z0-9._-]{1,100}$")
+
+PULL_FILE_PAGES = 3  # at most 300 files of one pull request
 
 
 @dataclass(frozen=True)
@@ -230,6 +237,36 @@ class GitHubClient:
         except httpx.HTTPError as exc:
             raise GitHubError("The download from GitHub failed. Try again in a moment.") from exc
         return bytes(received)
+
+    # ---------------------------------------------------------------- pull requests
+
+    # Repo ke khule pull requests laata hai, naye pehle, taaki user link paste kiye bina hi list se
+    # chun sake.
+    def list_pulls(self, ref: RepoRef, limit: int = 20) -> list[dict]:
+        """The newest open pull requests."""
+        return self._request(
+            f"/repos/{ref.owner}/{ref.name}/pulls",
+            params={"state": "open", "sort": "created", "direction": "desc", "per_page": limit},
+        ).json()
+
+    # Ek pull request laata hai: title, kisne khola, khula hai ya merge ho gaya, kitni files badli.
+    def get_pull(self, ref: RepoRef, number: int) -> dict:
+        return self._request(f"/repos/{ref.owner}/{ref.name}/pulls/{number}").json()
+
+    # Pull request ne kaunsi files badli, unki list. GitHub ek baar mein 100 deta hai, isliye pages
+    # mein laate hain, par 300 pe ruk jaate hain: usse bada PR map pe padha hi nahi jaata.
+    def get_pull_files(self, ref: RepoRef, number: int) -> list[dict]:
+        """The changed files, up to PULL_FILE_PAGES * 100 of them."""
+        files: list[dict] = []
+        for page in range(1, PULL_FILE_PAGES + 1):
+            batch = self._request(
+                f"/repos/{ref.owner}/{ref.name}/pulls/{number}/files",
+                params={"per_page": 100, "page": page},
+            ).json()
+            files += batch
+            if len(batch) < 100:
+                break
+        return files
 
 
 # GitHub ke error status ko aise message mein badalta hai jis pe user kuch kar sake: rate limit kab

@@ -63,8 +63,9 @@ class Settings(BaseSettings):
     max_questions_per_day: int = 50
     session_days: int = 14
 
-    # .env mein `KEY=` khaali chhod do toh use "key nahi hai" maana jaaye. Iske bina khaali string
-    # ko bhi key samjha jaata aur app bina key ke provider ko call kar deta.
+    # .env mein `KEY=` khaali chhod do toh use "key nahi hai" maana jaaye, warna app bina key ke
+    # provider ko call kar deta. Paste karte waqt aas-paas aaye space bhi hataata hai: .env unhe
+    # maaf kar deta hai, par Vercel nahi, aur ek space se bhi provider key ko pehchaanta nahi.
     @field_validator(
         "github_token",
         "github_client_id",
@@ -78,9 +79,9 @@ class Settings(BaseSettings):
         mode="before",
     )
     @classmethod
-    def empty_means_unset(cls, value: str | None) -> str | None:
-        """Treat KEY= (an empty value) the same as a missing key."""
-        return value or None
+    def clean_key(cls, value: str | None) -> str | None:
+        """Drop spaces around a key, and treat KEY= (an empty value) as a missing key."""
+        return (value or "").strip() or None
 
     # LLM_PROVIDER ki value check karta hai (gemini, groq, claude ya khaali). Typo ho toh app start
     # hote hi saaf error deta hai, baad mein koi ajeeb bug nahi.

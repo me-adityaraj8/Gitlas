@@ -23,7 +23,8 @@ names="GEMINI_API_KEY GROQ_API_KEY LLM_PROVIDER GITHUB_CLIENT_ID GITHUB_CLIENT_S
   GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET"
 
 for name in $names; do
-  value=$(sed -n "s/^$name=//p" backend/.env | tail -1 | tr -d "\"'\r")
+  # Quotes and spaces around a value are not part of the key.
+  value=$(sed -n "s/^$name=//p" backend/.env | tail -1 | tr -d "\"'[:space:]")
   if [ -n "$value" ]; then
     send "$name" "$value"
   else

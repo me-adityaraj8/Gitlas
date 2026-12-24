@@ -244,14 +244,6 @@ program runs are invisible to the graph.
 Nothing is recorded until the owner clicks *Read its past*, because every version is a
 download of its own.
 
-```mermaid
-flowchart LR
-    pick["Pick up to 7 releases,<br/>or dates"] --> rows[("One waiting row<br/>per moment")]
-    rows --> read["Download each version,<br/>read its imports"]
-    read --> done[("Graph saved,<br/>row is ready")]
-    done --> page["The page polls, then<br/>loads each graph once"]
-```
-
 1. **Pick.** Releases are read from GitHub, oldest first. Drafts, pre-releases and
    fixes to older versions are left out, because they would make the chart jump
    back. Up to seven of the rest are chosen, evenly spread in time. A repository with
@@ -262,9 +254,10 @@ flowchart LR
    memory and go through the same file rules and limits as indexing. Only paths and
    imports are stored, never the code. A version that can't be read is marked
    `failed`, and the others carry on.
-4. **Draw.** The chart gives every file one fixed spot, sorted by the moment it first
-   appeared. Nothing jumps while the slider moves: folders grow outwards, like the
-   rings of a tree.
+4. **Draw.** The page polls until every row is done, and loads each graph once. The
+   chart gives every file one fixed spot, sorted by the moment it first appeared, so
+   nothing jumps while the slider moves: folders grow outwards, like the rings of a
+   tree.
 
 ## Frontend
 

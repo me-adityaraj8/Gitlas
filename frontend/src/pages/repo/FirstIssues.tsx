@@ -91,13 +91,15 @@ function Shore({ issues, files }: { issues: RankedIssue[]; files: number }) {
 // Tests ke baare mein ek line: badlaav ke baad galti pakdi jaayegi ya nahi. File khud hi test ho toh
 // "koi test nahi" kehna galat hota.
 function testNote(graph: FileGraph, issue: RankedIssue): string {
+  const one = issue.files.length === 1
   if (issue.tests > 0) {
-    return `${formatNumber(issue.tests)} ${issue.tests === 1 ? 'test reaches' : 'tests reach'} them, so a mistake is likely to show.`
+    const tests = `${formatNumber(issue.tests)} ${issue.tests === 1 ? 'test reaches' : 'tests reach'}`
+    return `${tests} ${one ? 'it' : 'them'}, so a mistake is likely to show.`
   }
   if (issue.files.some((file) => graph.files.get(file.path)?.role === 'tests')) {
     return 'It is about a test, so running that test checks your work.'
   }
-  return 'No test reaches these files yet, so adding one is part of the job.'
+  return `No test reaches ${one ? 'this file' : 'these files'} yet, so adding one is part of the job.`
 }
 
 // Ek issue: left mein kitni files tak asar (chart pe likhi gehraai jaisa), right mein title, kis file

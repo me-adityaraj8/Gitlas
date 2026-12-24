@@ -62,7 +62,7 @@ export function FileButton({
       onClick={() => onOpen(path)}
       aria-current={active ? 'true' : undefined}
       title={path}
-      className={`w-full truncate rounded px-2 py-1 text-left text-[13px] transition-colors ${
+      className={`w-full truncate rounded px-2 py-1 text-left text-[13px] transition-colors [&_wbr]:hidden ${
         active ? 'bg-accent/10 text-accent' : 'text-ink-muted hover:bg-raised hover:text-ink'
       }`}
     >

@@ -226,7 +226,7 @@ function FilesReady({ repo }: { repo: RepositoryDetail }) {
                   <button
                     type="button"
                     onClick={() => open(file.path)}
-                    className={`w-full truncate rounded px-2 py-1 text-left text-[13px] hover:bg-raised ${
+                    className={`w-full truncate rounded px-2 py-1 text-left text-[13px] hover:bg-raised [&_wbr]:hidden ${
                       file.path === selected ? 'bg-raised text-ink' : 'text-ink-muted'
                     }`}
                   >

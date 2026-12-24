@@ -53,7 +53,7 @@ describe('First issues tab', () => {
     const shallow = await screen.findByRole('region', { name: 'Shallow water' })
     expect(within(shallow).getByRole('link', { name: /Orders are listed twice/ })).toHaveAttribute('href', ISSUE.html_url)
     expect(within(shallow).getByText('the title says orders')).toBeInTheDocument()
-    expect(within(shallow).getByText(/1 test reaches them/)).toBeInTheDocument()
+    expect(within(shallow).getByText(/1 test reaches it/)).toBeInTheDocument()
     expect(within(screen.getByRole('region', { name: 'Not measured' })).getByText(/Add a logo/)).toBeInTheDocument()
   })
 

@@ -1,6 +1,6 @@
 /** Small building blocks used across pages: buttons, notices, loaders and status marks. */
 import { CircleAlert, CircleCheck, Info, LoaderCircle, TriangleAlert } from 'lucide-react'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
 import { Link } from 'react-router'
 
@@ -204,13 +204,23 @@ export function Kbd({ children }: { children: ReactNode }) {
 }
 
 // File path dikhata hai jisme folder halka aur file ka naam gehra ho, taaki naam turant padh sako.
+// Lambi path pehle slash ke baad tootti hai (<wbr>), naam ke beech mein sirf majboori mein.
 /** A file path with the folder dimmed, so the file name stands out. */
 export function PathLabel({ path, className = '' }: { path: string; className?: string }) {
-  const slash = path.lastIndexOf('/')
+  const folders = path.split('/')
+  const name = folders.pop()
   return (
-    <span className={`font-mono break-all ${className}`}>
-      {slash >= 0 && <span className="text-ink-faint">{path.slice(0, slash + 1)}</span>}
-      <span>{path.slice(slash + 1)}</span>
+    <span className={`font-mono wrap-anywhere ${className}`}>
+      {folders.length > 0 && (
+        <span className="text-ink-faint">
+          {folders.map((folder, position) => (
+            <Fragment key={position}>
+              {folder}/<wbr />
+            </Fragment>
+          ))}
+        </span>
+      )}
+      <span>{name}</span>
     </span>
   )
 }

@@ -18,11 +18,12 @@ erDiagram
     repositories ||--o| repo_guides : "has a guide"
     repositories ||--o| wikis : "has a wiki"
     wikis ||--o{ wiki_pages : contains
+    repositories ||--o{ snapshots : "looked like, in the past"
 ```
 
 Every foreign key uses `ON DELETE CASCADE`. Deleting a user deletes their
-repositories; deleting a repository deletes its files, chunks, guide, wiki and
-conversations.
+repositories; deleting a repository deletes its files, chunks, guide, wiki,
+snapshots and conversations.
 
 ## Tables
 
@@ -146,6 +147,24 @@ A repository's wiki, one per repository, written in the background.
 
 `(wiki_id, slug)` is unique, so a slug names one page of a wiki.
 
+### snapshots
+
+The import graph at one moment of a repository's past, for the Time travel page.
+
+| Column | Meaning |
+|---|---|
+| `label` | What the slider shows: a release like `v2.1.0`, or a date like `4 Mar 2024` |
+| `ref` | The tag or commit that was read |
+| `date` | When the release was published, or the date itself |
+| `status` | `waiting`, `ready` or `failed` |
+| `imports` | Every code file with the files it imports, as one JSONB object: `{"src/flask/app.py": ["src/flask/ctx.py"]}` |
+| `created_at` | When recording was asked for. A row that waits too long after this was cut off |
+
+`(repository_id, label)` is unique. The graph is one value, not a row per file,
+because it is always read whole and never changes. Postgres compresses it: a version of
+Flask takes 1.3 to 2 KB, and the largest one measured (HKUDS/Vibe-Trading, 120 KB) is still
+small.
+
 ## Queries worth knowing
 
 Semantic search, as SQLAlchemy writes it (`<=>` is pgvector's cosine distance):
@@ -176,7 +195,7 @@ uv run alembic revision --autogenerate -m "add a column"  # after changing model
 uv run alembic downgrade -1                               # undo the last one
 ```
 
-The last two migrations cancel out: one adds plans and usage, the next drops them
+Two migrations cancel out: `add_plans_and_usage` and `drop_plans_and_usage`
 ([DECISIONS.md](DECISIONS.md), 22). Both stay, because deployed databases have
 run them.
 

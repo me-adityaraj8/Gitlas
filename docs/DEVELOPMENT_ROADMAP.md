@@ -90,4 +90,10 @@ Each phase leaves the application runnable. A phase is done when its checklist i
 - [x] Notes page: files, questions and to-dos recognised while writing, saved automatically
 - [ ] README screenshot of a complete real wiki
 
+## Phase 11 — Changes, issues and the past
+- [x] Pull requests: what a change could reach on the map, and the tests worth rerunning
+- [x] First issues: beginner issues with the files they are probably about, from safest to riskiest
+- [x] The guesses about issues measured on 152 fixed issues (`app/evaluation_issues.py`)
+- [x] Time travel: the import graph at up to seven past versions, with a slider
+
 Ideas taken from studying similar products are listed, with reasons, in [PRODUCT_RESEARCH.md](PRODUCT_RESEARCH.md).

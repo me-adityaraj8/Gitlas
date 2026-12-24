@@ -38,7 +38,7 @@ const LINKS = [
 const FAQ = [
   {
     question: 'What does Gitlas read?',
-    answer: 'The files on the default branch. It never installs or runs the project. Binaries and secrets files are skipped, and values that look like secrets are redacted before indexing. Your conversations and notes stay private to your account.',
+    answer: 'The files on the default branch and, if you open Time travel, up to seven past versions of them. It never installs or runs the project. Binaries and secrets files are skipped, and values that look like secrets are redacted before indexing. Your conversations and notes stay private to your account.',
   },
   {
     question: 'Which repositories can I index?',

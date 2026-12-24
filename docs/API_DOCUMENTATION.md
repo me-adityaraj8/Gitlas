@@ -184,7 +184,8 @@ the commit changed).
 
 ### `DELETE /api/repositories/{id}`
 
-Deletes the repository with its files, chunks, conversations, guide and wiki. `204`.
+Deletes the repository with its files, chunks, conversations, guide, wiki and
+recorded past versions. `204`.
 
 ### `PUT /api/repositories/{id}/notes`
 
@@ -227,6 +228,106 @@ stored paths; it never touches a filesystem.
 The import graph summarized: `folders` (files and lines per folder),
 `most_imported` files, `folder_links` (how many imports go from one folder to
 another), external `packages` by use, and the number of import `edges`.
+
+### `GET /api/repositories/{id}/graph`
+
+The whole import graph: every Python, JavaScript and TypeScript file, its role
+(`routes`, `components`, `library`, `config`, `tests` or `examples`) and the
+files it imports. The browser follows the links itself, so choosing a file on
+the Map makes no further request.
+
+```json
+{
+  "commit_sha": "43fca52...",
+  "files": [{ "path": "lib/express.js", "role": "library", "imports": ["lib/application.js", "lib/request.js"] }]
+}
+```
+
+## Pull requests
+
+GitHub is asked each time and nothing is stored. What the changes could reach
+is worked out in the browser from the import graph.
+
+### `GET /api/repositories/{id}/pulls`
+
+The 20 newest open pull requests:
+`[{ "number", "title", "author", "draft", "created_at" }]`.
+
+### `GET /api/repositories/{id}/pulls/{number}`
+
+One pull request with the files it changes:
+
+```json
+{
+  "number": 5918, "title": "automatic options as separate route", "author": "davidism",
+  "draft": false, "created_at": "2026-02-13T00:00:00Z",
+  "state": "open", "html_url": "https://github.com/pallets/flask/pull/5918",
+  "changed_files": 9, "additions": 120, "deletions": 80,
+  "files": [{ "path": "src/flask/app.py", "previous_path": null, "status": "modified", "additions": 40, "deletions": 25 }]
+}
+```
+
+The values above show the shape only. `state` is `open`, `closed` or `merged`.
+`files` holds the first 300 files; `changed_files` is GitHub's own count. `404`
+if the repository has no pull request with that number. The browser sends only
+the number, so this can't be used to read another repository.
+
+## First issues
+
+### `GET /api/repositories/{id}/first-issues`
+
+Up to 30 open, unassigned issues for newcomers, each with the files it is
+probably about:
+
+```json
+{
+  "for_beginners": true,
+  "issues": [
+    { "number": 12, "title": "CLI ignores --debug", "author": "someone",
+      "html_url": "https://github.com/owner/name/issues/12", "labels": ["good first issue"],
+      "comments": 2, "created_at": "2026-12-01T00:00:00Z",
+      "files": [{ "path": "src/flask/cli.py", "reason": "the title says cli" }] }
+  ]
+}
+```
+
+The values above show the shape only. `files` holds at most three guesses, best
+first, and is empty when nothing in the issue points to a file. They are guesses:
+[EVALUATION.md](EVALUATION.md#guessing-the-files-of-an-issue) says how often they
+are right. When no issue is marked for beginners, issues that ask for help are
+returned instead and `for_beginners` is `false`.
+
+## Time travel
+
+The import graph at up to seven moments of a repository's past: releases, or
+dates when it has fewer than four releases. They are recorded once, on request.
+
+### `GET /api/repositories/{id}/timeline`
+
+```json
+{
+  "running": true,
+  "moments": [
+    { "id": 41, "label": "0.12.3", "date": "2018-04-26T00:00:00Z", "status": "ready" },
+    { "id": 42, "label": "1.1.1", "date": "2019-07-08T00:00:00Z", "status": "waiting" }
+  ]
+}
+```
+
+Oldest first. `status` is `waiting`, `ready` or `failed`. `moments` is empty
+before the first recording. Poll it while `running` is true.
+
+### `POST /api/repositories/{id}/timeline`
+
+Pick the moments and record them in the background. `202` with the same object as
+above. Moments that are already recorded are kept, so calling it again fills in
+only what is missing or failed. `409` if the repository isn't ready. While a
+recording runs, another call starts nothing.
+
+### `GET /api/repositories/{id}/timeline/{moment_id}`
+
+The files at that moment, in the shape of `files` in the graph above. `404` until
+the moment is `ready`. A finished moment never changes.
 
 ## Search
 

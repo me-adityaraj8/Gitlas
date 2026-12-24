@@ -100,3 +100,18 @@ Short records of the important technical decisions: what was chosen, what else w
 **Decision:** every account gets the same limits, 10 repositories and 50 questions a day, set in [`config.py`](../backend/app/config.py). There is no paid plan and no pricing page.
 **Considered:** a Free and a Pro plan, with credits for paid models. It was built and online for part of 25 December 2026, then removed.
 **Why:** Gitlas runs on free models, so there is nothing to charge for, and plans added a table, a ledger and a page that only described features that didn't exist. The limits stay because everyone shares the same free model quotas. The migration `add_plans_and_usage` stays in the history, because deployed databases have already run it, and `drop_plans_and_usage` undoes it.
+
+## 23. Pull requests, first issues and time travel use the import graph, not a model
+**Decision:** the three pages are built from GitHub's public data and the import graph that indexing already makes. No AI model takes part.
+**Considered:** asking a model to review a pull request, to choose the files of an issue, or to describe each release.
+**Why:** "what could this change reach?" is a search through a graph, with one right answer that anyone can check by following the imports; a model could only guess at it. It is also free, gives the same answer every time, and leaves the 50 questions a day for questions. The cost is that the graph holds only what imports show, in Python, JavaScript and TypeScript. The pages say so, and call a reached file a lead, not a bug.
+
+## 24. An issue's files are guessed with rules, and the guesses are measured
+**Decision:** [`issue_files.py`](../backend/app/issue_files.py) looks for three clues: a file the issue names, a function or class that is defined in a file, and a word of the title that is a file's name. It gives up to three files, each with its reason. An issue without a clue is listed as not measured, never as safe.
+**Considered:** a model; semantic search over the issue's text; Gitlas's own keyword search.
+**Why:** a rule can say why it picked a file ("defines save_session"), and the reader needs that to judge a guess. Fixed issues make the rules measurable, because the pull request that closed an issue shows which files it was about. On 152 of them, the first guess was right 82 times and one of three was right 95 times ([EVALUATION.md](EVALUATION.md#guessing-the-files-of-an-issue)). Good enough to rank by, but wrong often, so the page calls them guesses and shows the reason.
+
+## 25. The past is recorded on request, and only as graphs
+**Decision:** Time travel reads up to seven past versions of a repository, the first time someone asks for it. Releases are preferred to dates. Only paths and imports are stored.
+**Considered:** recording every repository while it is indexed; cloning the full history; a stop for every release.
+**Why:** each version is a full download, which took 1.2 to 5.3 seconds for Flask and Express, and most visits don't need it. Downloads need neither `git` nor a disk, which suits a host whose servers come and go. Releases are the moments a project chose for itself, and seven of them fit under a slider. A finished version never changes, so it is recorded once and kept.

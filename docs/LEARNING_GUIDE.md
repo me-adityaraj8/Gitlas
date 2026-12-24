@@ -1,6 +1,6 @@
 # Learning guide
 
-A six-week plan for understanding Gitlas well enough to explain any part of
+A seven-week plan for understanding Gitlas well enough to explain any part of
 it in an interview. Each week has files to read in order, the ideas they
 teach, questions to answer out loud, and small changes to try.
 
@@ -216,7 +216,93 @@ Answer out loud:
 
 Try: add a "Copy link to these lines" button in the file viewer.
 
-## Week 6: quality and shipping
+## Week 6: the import graph at work
+
+In week 2, `code_graph.py` found out which file imports which. This week is about
+what that one piece of data is good for: the Map, and three pages built on it without
+any AI.
+
+Read first: `lib/graph.ts`, `lib/areas.ts`, `lib/mapLayout.ts`, `pages/repo/Map.tsx`.
+
+The idea under all of it is **breadth-first search**: start from a file, take
+everything that imports it, then everything that imports those, one layer at a time.
+Layers give two things for free: the number of steps to each file, and the shortest way
+there. A set of files already seen keeps circular imports from looping forever. Each file
+and each import is looked at once, so the time grows with the size of the graph, O(files +
+imports).
+
+### Pull requests
+
+Read: `routes/pulls.py`, `lib/pulls.ts`, `pages/repo/PullRequests.tsx`, `tests/test_pulls.py`.
+
+- **What it does:** shows what a pull request could reach, and which tests to rerun.
+- **Data flow:** link → number → the server asks GitHub for the changed files →
+  the browser finds them on its graph → one search that starts from all of them → the
+  map and the list of tests.
+- **Why this way:** the browser already has the graph, so the server only fetches what
+  GitHub alone knows, and nothing has to be stored or kept up to date.
+- **Easy to miss:** a renamed file is on the map under its old name. A deleted file that
+  others still import is listed first, because that one does break.
+- **Alternatives:** a model that reviews the change (costs requests, can invent links), or
+  coverage data that records which test runs which line (exact, but the project's code
+  would have to be run).
+
+### First issues
+
+Read: `issue_files.py`, `routes/issues.py`, `lib/firstIssues.ts`, `evaluation_issues.py`,
+`tests/test_first_issues.py`.
+
+- **What it does:** ranks beginner issues from safest to riskiest.
+- **Data flow:** GitHub's search finds issues by label → the server collects clues in their
+  words (file names, function names, title words) → up to three files with reasons → the
+  browser counts how much depends on those files → shallow, open or deep water.
+- **Why this way:** a rule can say why it chose a file. And because fixed issues show the
+  right answer, the rules can be measured: see
+  [EVALUATION.md](EVALUATION.md#guessing-the-files-of-an-issue).
+- **Easy to miss:** an issue without a clue is "not measured", never "safe". Not knowing
+  and knowing it is safe are different things.
+- **A bug worth remembering:** the first version found names with one clever regular
+  expression. On one very long word it took 15.7 seconds, because it tried every way to
+  split the word. Anyone can write such an issue, so this is a security problem (it is
+  called ReDoS). A plain pattern and three lines of Python take 0.003 seconds.
+- **Alternatives:** embeddings of the issue and the code, or a model with the file list.
+
+### Time travel
+
+Read: `timeline.py`, `routes/timeline.py`, `lib/timeline.ts`, `pages/repo/TimeTravel.tsx`,
+`tests/test_timeline.py`. "Recording the past" in [ARCHITECTURE.md](ARCHITECTURE.md) has a
+picture of the steps.
+
+- **What it does:** replays how a repository grew, over up to seven past versions.
+- **Data flow:** pick releases → one `waiting` row each → a background job downloads two at
+  a time and saves each graph → the page polls, then loads every graph once.
+- **Why this way:** each version is a full download, so it happens on request and only
+  once. A past version never changes, which makes the result safe to keep for good.
+- **Easy to miss:** `with_for_update` locks the repository's row, so two clicks can't start
+  two jobs. One version that fails doesn't stop the others.
+- **The drawing:** the dots sit like the seeds of a sunflower. Dot number *n* is √n from the
+  middle, turned by the golden angle (137.5°) each time, which spaces them evenly for 3
+  files or 3,000. Files are sorted by when they first appeared, so nothing moves when newer
+  ones arrive.
+- **Alternatives:** cloning the full history (needs `git` and a disk), or comparing the file
+  hashes of two versions and reading only what changed (faster, more code).
+
+Answer out loud:
+
+1. Why breadth-first and not depth-first search, when both find the same files?
+2. A pull request renames a file that 20 others import, and forgets to update two of them.
+   What does the page show, and which function works it out?
+3. The first guess about an issue is right 54% of the time. Is that good? What would you
+   compare it with before you answer?
+4. Someone double-clicks "Read its past". Follow both requests through `start_timeline`.
+5. The server is stopped halfway through a recording. What does the page show an hour
+   later, and which code sees to it?
+
+Try: give `issue_files.py` a fourth clue, for example a label that is the name of a
+folder. Run `evaluation_issues.py` before and after, and let the numbers decide whether it
+stays.
+
+## Week 7: quality and shipping
 
 Read: `tests/fakes.py`, `app/evaluation.py`, `.github/workflows/ci.yml`,
 `backend/Dockerfile`, `vercel.json`, `app/jobs.py`, [DEPLOYMENT.md](DEPLOYMENT.md).
@@ -251,6 +337,8 @@ Short prompts; the answers are all in this repository.
 - How do you stop the model from inventing files or line numbers?
 - How do you defend against prompt injection from repository content?
 - How did you measure retrieval quality? What were the results?
+- How do you show what a change could break, without asking an AI model?
+- Which feature did you build with rules instead of AI, and how do you know the rules work?
 - What happens when the embeddings API is down? When the AI model is down or rate-limited?
 - How do you keep one user's data away from another's?
 - How are passwords and sessions stored?
@@ -273,4 +361,6 @@ Short prompts; the answers are all in this repository.
 | Prompt injection | Text in the input that tries to override the model's instructions |
 | ORM | Object-relational mapper: tables as classes, rows as objects |
 | Migration | A versioned, ordered change to the database schema |
+| Import graph | Files as points, and an arrow for each import between them |
+| Breadth-first search | Visiting a graph layer by layer: everything one step away, then two steps, and so on |
 | Dependency injection | The framework builds what a function declares it needs (a session, the user) |

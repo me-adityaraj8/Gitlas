@@ -91,8 +91,33 @@ owner shares it. Then anyone can read it at the same path as on GitHub: `github.
   </tr>
 </table>
 
+### Check a pull request
+
+Pick an open pull request or paste a link. Gitlas shows the files it changes,
+everything they could affect through imports, and the tests worth rerunning. If it
+moves or deletes a file that others still import, that warning comes first.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/pull-request-dark.webp">
+  <img src="docs/images/pull-request-light.webp" alt="Pull request 5918 of Flask: it changes 5 files and could reach 70 more. Beside the list of 27 tests to rerun, a map leads from the changed files to everything that imports them">
+</picture>
+
+### Time travel
+
+Gitlas reads up to seven past releases and draws each one as a sea chart. Every
+folder is an island and every file is a dot on it. Drag the slider, or press
+play, to watch folders rise, grow and sink. Below, Flask has just moved its code
+from `flask` to `src`.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/time-travel-dark.webp">
+  <img src="docs/images/time-travel-light.webp" alt="Flask 1.1.1 as a sea chart: the flask and scripts folders are empty outlines marked gone, while src, tests and examples are islands full of dots. Below it, a slider runs from version 0.12.3 in 2018 to today">
+</picture>
+
 ### Also included
 
+- **First issues** for newcomers: a repository's open beginner issues, from the
+  safest to the riskiest, each with the files it is probably about and why.
 - **File explorer** with syntax highlighting, links to line ranges, and what each
   file imports and is imported by.
 - **Command palette** (`⌘K` or `Ctrl K`) to jump to any file or page.
@@ -146,6 +171,14 @@ that answer it, using keyword search on a laptop (22 December 2026):
 |---|---|---|---|---|---|---|
 | 0.77 | 0.88 | 0.92 | 1.00 | 0.836 | 68 ms | 107 ms |
 
+**Guessing the files of an issue.** First issues names up to three files for each
+issue. Tested on 152 issues from four repositories that a merged pull request
+had already fixed (25 December 2026):
+
+| The first file is right | One of the three is right | No guess made |
+|---|---|---|
+| 82 of 152 (54%) | 95 of 152 (63%) | 25 of 152 (16%) |
+
 **Speed on gitlas.com.** One run with
 [pallets/itsdangerous](https://github.com/pallets/itsdangerous), 41 files
 (24 December 2026):
@@ -154,9 +187,9 @@ that answer it, using keyword search on a laptop (22 December 2026):
 |---|---|---|
 | 4.9 s | 15 s | 2.8 s |
 
-The search test is a regression check on a small set, not a benchmark. Semantic search,
-hybrid search and answer quality haven't been evaluated yet. The method, the
-result for each question and the limitations are in [EVALUATION.md](docs/EVALUATION.md).
+Both tests are small regression checks, not benchmarks. Semantic search, hybrid
+search and answer quality haven't been evaluated yet. The methods, every single
+result and the limitations are in [EVALUATION.md](docs/EVALUATION.md).
 
 ## Quick start
 
@@ -252,16 +285,17 @@ docs/               the documents listed below
 | [Decisions](docs/DECISIONS.md) | Why the main choices were made, and what else was considered |
 | [API](docs/API_DOCUMENTATION.md) | Every endpoint, with examples and errors |
 | [Database](docs/DATABASE.md) | Tables, relationships and migrations |
-| [Evaluation](docs/EVALUATION.md) | How search and answers are measured, and the results |
+| [Evaluation](docs/EVALUATION.md) | How search and issue guesses are measured, and the results |
 | [Deployment](docs/DEPLOYMENT.md) | Running Gitlas on Vercel and Neon, step by step |
-| [Learning guide](docs/LEARNING_GUIDE.md) | A six-week plan for studying this codebase |
+| [Learning guide](docs/LEARNING_GUIDE.md) | A seven-week plan for studying this codebase |
 | [Roadmap](docs/DEVELOPMENT_ROADMAP.md) | What is done and what comes next |
 
 ## Current limits
 
 - Public repositories only, up to 5,000 files and 30 MB of source each. In a
   larger one, the main code is indexed first and tests last.
-- Maps and architecture cover Python, JavaScript and TypeScript. Files in other
+- Everything drawn from imports covers Python, JavaScript and TypeScript: maps,
+  architecture, pull request checks, first issues and time travel. Files in other
   languages can still be browsed, searched and asked about.
 - Semantic search is off on gitlas.com for now; search there is by keyword.
 - Gitlas is free, with no paid plan. Each account can add 10 repositories and

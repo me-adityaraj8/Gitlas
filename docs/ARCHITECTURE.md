@@ -35,6 +35,8 @@ that explains it; this table is the map.
 | `file_filter.py` | Which files to index, decoding them, redacting secrets |
 | `chunking.py` | Splitting files into chunks with line ranges and symbol names |
 | `code_graph.py` | Which files import which |
+| `issue_files.py` | Which files an issue is probably about, guessed from its words (no AI) |
+| `timeline.py` | Time travel: picks moments of a repository's past and records the import graph at each one |
 | `insights.py` | Facts about a repository computed while indexing (no AI) |
 | `indexing.py` | The background jobs that index a repository and then make its vectors |
 | `jobs.py` | Time limits for background jobs on a host that stops them (Vercel, after 5 minutes) |
@@ -46,7 +48,7 @@ that explains it; this table is the map.
 | `rag.py` | Answers and guides written from retrieved code, with citations |
 | `wiki.py` | The repository wiki: plan an outline, write each page from its sources, a few at a time |
 | `usage.py` | The daily question limit |
-| `evaluation.py` | The retrieval and answer evaluation ([EVALUATION.md](EVALUATION.md)) |
+| `evaluation.py`, `evaluation_issues.py` | Measure search, answers and the guesses about issues ([EVALUATION.md](EVALUATION.md)) |
 
 ## A request, start to finish
 
@@ -220,6 +222,48 @@ nobody can see what other people add. The landing page lists only chosen
 examples that are shared. The response holds the whole wiki, so the app switches pages without
 another request, and it is compressed and carries an ETag.
 
+## What the import graph is used for
+
+Which file imports which is worked out once, while indexing, by reading the code.
+The browser loads the whole graph in one request and follows the links itself. The
+pages below answer at once, use no AI model, and give the same answer every time.
+
+| Page | Question | How it is answered |
+|---|---|---|
+| Map | What does this file use, and what could a change to it reach? | A breadth-first search from the file, through the files that import it (`lib/graph.ts`) |
+| Pull requests | What could this change reach, and which tests should run again? | GitHub lists the changed files, and the same search starts from all of them at once (`lib/pulls.ts`) |
+| First issues | Which beginner issue is safest to start with? | The server guesses each issue's files from its words (`issue_files.py`). The browser ranks the issues by how much depends on those files (`lib/firstIssues.ts`) |
+| Time travel | How did the project grow? | The graphs of up to seven past versions (`timeline.py`), drawn as islands that grow (`lib/timeline.ts`) |
+
+A file that could be reached is a lead, not proof that it will break. Imports
+don't show everything either: templates, configuration and modules chosen while the
+program runs are invisible to the graph.
+
+### Recording the past
+
+```mermaid
+flowchart LR
+    click["Read its past"] --> pick["Pick up to 7 releases,<br/>or dates"]
+    pick --> rows[("One waiting row<br/>per moment")]
+    rows --> read["Download each version,<br/>read its imports"]
+    read --> done[("Graph saved,<br/>row is ready")]
+    done --> page["The page polls, then<br/>loads each graph once"]
+```
+
+1. **Pick.** Releases are read from GitHub, oldest first. Drafts, pre-releases and
+   fixes to older versions are left out, because they would make the chart jump
+   back. Up to seven of the rest are chosen, evenly spread in time. A repository with
+   fewer than four releases gets evenly spaced dates instead.
+2. **Reserve.** Each moment gets a `waiting` row. The repository's row is locked
+   meanwhile, so two clicks can't start two recordings.
+3. **Record.** In the background, two versions at a time are downloaded into
+   memory and go through the same file rules and limits as indexing. Only paths and
+   imports are stored, never the code. A version that can't be read is marked
+   `failed`, and the others carry on.
+4. **Draw.** The chart gives every file one fixed spot, sorted by the moment it first
+   appeared. Nothing jumps while the slider moves: folders grow outwards, like the
+   rings of a tree.
+
 ## Frontend
 
 The frontend is in `frontend/src/`.
@@ -227,12 +271,12 @@ The frontend is in `frontend/src/`.
 | Folder | What's there |
 |---|---|
 | `App.tsx` | The routes. Pages under `/repos` require sign-in; `/repos/:repoId/*` is the repository workspace |
-| `pages/` | One component per screen: landing (its sections are in `pages/landing/`), sign-in, dashboard, add repository, the public wiki (`PublicWiki.tsx`), and `pages/repo/` for the workspace (overview, wiki, files, search, ask, architecture, notes, history) |
+| `pages/` | One component per screen: landing (its sections are in `pages/landing/`), sign-in, dashboard, add repository, the public wiki (`PublicWiki.tsx`), and `pages/repo/` for the workspace (overview, wiki, files, map, time travel, pull requests, first issues, search, ask, architecture, notes, history) |
 | `components/` | Shared pieces: the app shell, command palette, code viewer, Markdown with citation chips, Mermaid diagrams, the wiki reader (`WikiView.tsx`), the landing page's wiki finder (`WikiFinder.tsx`), the notes page (`Logbook.tsx`), file tree, source panel |
 | `data/`, `assets/` | The example on the landing page: Flask's files and imports, answers Gitlas gave about it, and the pictures of its relief map, which `frontend/scripts/terrain/` draws |
 | `lib/api.ts` | The only place that calls the backend. Adds the token, turns error responses into `ApiError` |
 | `lib/queries.ts` | TanStack Query hooks: caching, loading and error states, and polling while a repository is indexing |
-| `lib/` (other) | Small pure helpers (formatting, citations, file tree, matching, wikis, notes), each with its own tests, and `mermaid.ts`, which loads the diagram library on demand |
+| `lib/` (other) | Small pure helpers (the import graph and what is drawn from it, formatting, citations, file tree, matching, wikis, notes), each with its own tests, and `mermaid.ts`, which loads the diagram library on demand |
 
 Server data lives in TanStack Query's cache, not in component state. The
 session token is kept in `localStorage` and sent as a Bearer header, so it
@@ -263,6 +307,8 @@ The wiki reader is built to feel instant:
   filters by the signed-in user's id. A wiki is the one thing its owner
   can share: then anyone can read it, without the user's notes,
   conversations or account.
+- **Strangers' words stay words.** The titles of pull requests and the text of issues
+  are shown and searched for names. They are never stored, run or sent to a model.
 - **No path traversal.** File paths in requests are looked up in the database
   for that repository. No request path ever touches the filesystem.
 - **No generated SQL or shell.** The model only writes text. Queries are built
@@ -286,5 +332,6 @@ These choices keep the code small enough to learn. Each has a known upgrade.
 | Exact vector search (no index) | Searches are within one repository: a few thousand chunks | An HNSW index on `chunks.embedding` |
 | Column-0 rule for JS/TS chunks | Matches most formatted code | tree-sitter grammars |
 | Polling for progress | Short jobs, simple to reason about | Server-sent events |
+| Time travel downloads each past version whole | At most seven, once per repository | Compare the file hashes in GitHub's trees and read only what changed |
 
 The reasons behind the bigger decisions are in [DECISIONS.md](DECISIONS.md).

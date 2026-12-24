@@ -241,10 +241,12 @@ program runs are invisible to the graph.
 
 ### Recording the past
 
+Nothing is recorded until the owner clicks *Read its past*, because every version is a
+download of its own.
+
 ```mermaid
 flowchart LR
-    click["Read its past"] --> pick["Pick up to 7 releases,<br/>or dates"]
-    pick --> rows[("One waiting row<br/>per moment")]
+    pick["Pick up to 7 releases,<br/>or dates"] --> rows[("One waiting row<br/>per moment")]
     rows --> read["Download each version,<br/>read its imports"]
     read --> done[("Graph saved,<br/>row is ready")]
     done --> page["The page polls, then<br/>loads each graph once"]

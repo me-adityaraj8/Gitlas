@@ -426,14 +426,16 @@ def _save_page(db: Session, wiki: Wiki, job: PageJob, result: LLMResult) -> None
 
 
 # Saare pages likhwata hai, kuch ek saath threads mein. Jo fail hon unhe ek-ek karke ek baar aur try
-# karta hai, kyunki free tier ek saath aayi requests mana kar deta hai. Aakhri error lautata hai
-# taaki user ko wajah dikhe. Deadline nikal jaaye toh bache pages "failed" ho jaate hain, aur user
-# unhe baad mein likhwa sakta hai.
+# karta hai, kyunki free tier ek saath aayi requests mana kar deta hai. Jis page mein ek bhi source
+# na ho use bhi dobara likhwata hai, warna reader kuch check hi nahi kar paata. Aakhri error lautata
+# hai taaki user ko wajah dikhe. Deadline nikal jaaye toh bache pages "failed" ho jaate hain, aur
+# user unhe baad mein likhwa sakta hai.
 def _write_pages(
     db: Session, wiki: Wiki, jobs: list[PageJob], llm: LLM, deadline: float
 ) -> str | None:
     """Write every page, a few at a time. Pages that fail get one more try, one at a time,
-    because free tiers often turn away requests sent together. Returns the last error."""
+    because free tiers often turn away requests sent together. So do pages that cite nothing.
+    Returns the last error."""
 
     # Ek page ke liye model ko call karta hai. Sirf yahi threads mein chalta hai; DB ka kaam main
     # thread pe hi hota hai.
@@ -452,12 +454,17 @@ def _write_pages(
                 _save_page(db, wiki, job, future.result())
             except LLMError:
                 retry.append(job)
+            else:
+                if job.sources and not job.row.citations:
+                    retry.append(job)
 
     last_error = None
     for job in sorted(retry, key=lambda job: job.row.position):
         try:
             _save_page(db, wiki, job, call(job))
         except LLMError as exc:
+            if job.row.status == "ready":
+                continue  # its first version, which cites nothing, is better than no page
             last_error = str(exc)
             job.row.status = "failed"
             db.commit()

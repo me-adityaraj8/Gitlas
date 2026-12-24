@@ -3,6 +3,7 @@
 import json
 import re
 import threading
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -71,6 +72,22 @@ class FakeWikiLLM:
                 raise LLMError("Gemini's rate limit was reached.")
             text = PAGE.format(title=title)
         return LLMResult(text, "fake-model", input_tokens=1000, output_tokens=200, latency_ms=5)
+
+
+class ForgetfulLLM(FakeWikiLLM):
+    """Cites nothing the first time it writes a page. The second time works, or fails if told to."""
+
+    def __init__(self, fails_later: bool = False) -> None:
+        super().__init__()
+        self.fails_later = fails_later
+
+    def complete(self, system: str, messages: list[dict], max_tokens: int = 16_000):
+        result = super().complete(system, messages, max_tokens)
+        if len(self.calls) <= 4:  # the outline, and the first try of all three pages
+            return replace(result, text=re.sub(r"\[S\d+\]", "", result.text))
+        if self.fails_later:
+            raise LLMError("Groq's rate limit was reached.")
+        return result
 
 
 @pytest.fixture
@@ -182,6 +199,23 @@ def test_only_the_missing_pages_are_written_again(client, auth_headers, add_repo
     assert len(llm.calls) == 1
     assert 'Write the wiki page "2 Web client"' in llm.calls[0]["prompt"]
     assert second["input_tokens"] == first["input_tokens"] + 1000
+
+
+def test_a_page_that_cites_nothing_is_written_once_more(client, auth_headers, add_repo):
+    repo_id = add_repo(ForgetfulLLM())
+
+    wiki = client.get(f"/api/repositories/{repo_id}/wiki", headers=auth_headers).json()
+
+    assert [bool(page["citations"]) for page in wiki["pages"]] == [True, True, True]
+
+
+def test_a_page_keeps_its_first_version_when_the_second_try_fails(client, auth_headers, add_repo):
+    repo_id = add_repo(ForgetfulLLM(fails_later=True))
+
+    wiki = client.get(f"/api/repositories/{repo_id}/wiki", headers=auth_headers).json()
+
+    assert (wiki["status"], wiki["error"]) == ("ready", None)
+    assert all("handles requests" in page["content"] for page in wiki["pages"])
 
 
 def test_the_wiki_fails_when_no_page_can_be_written(client, auth_headers, add_repo):

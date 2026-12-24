@@ -71,6 +71,22 @@ describe('Landing', () => {
     expect(next).toBe(`/repos/new?url=${encodeURIComponent('chalk/chalk')}`)
   })
 
+  it('hands the example notes over to the visitor', async () => {
+    renderLanding()
+    const notes = section('notes')
+    const box = notes.getByLabelText<HTMLTextAreaElement>('Notes about Flask')
+
+    await userEvent.click(box) // the page is still being written: a click finishes it
+    expect(notes.getByRole('link', { name: 'src/flask/ctx.py' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('github.com/pallets/flask/blob/'),
+    )
+    expect(notes.getByRole('link', { name: 'Ask Gitlas' })).toHaveAttribute('href', '#answers')
+
+    await userEvent.type(box, '{Enter}See src/flask/blueprints.py')
+    expect(notes.getByRole('link', { name: 'src/flask/blueprints.py' })).toBeInTheDocument()
+  })
+
   it('takes a pasted link through sign-up', async () => {
     const router = renderLanding()
     await userEvent.type(screen.getByLabelText('GitHub repository to map'), 'github.com/octo/shop')

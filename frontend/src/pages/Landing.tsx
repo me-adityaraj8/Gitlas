@@ -20,6 +20,7 @@ import { COMMIT, flaskSource } from './landing/flask'
 import { Hero } from './landing/Hero'
 import { Impact } from './landing/Impact'
 import { Insets } from './landing/Insets'
+import { NotesDemo } from './landing/NotesDemo'
 import { Heading, Section } from './landing/Section'
 import { WikiSample } from './landing/WikiSample'
 import { Workspace } from './landing/Workspace'
@@ -29,6 +30,7 @@ const LINKS = [
   { href: '#map', label: 'Map' },
   { href: '#answers', label: 'Answers' },
   { href: '#impact', label: 'Impact' },
+  { href: '#notes', label: 'Notes' },
   { href: '#wikis', label: 'Wikis' },
   { href: '#questions', label: 'Questions' },
 ]
@@ -230,6 +232,16 @@ export function Landing() {
           </Heading>
           <div className="mt-12">
             <Insets />
+          </div>
+        </Section>
+
+        <Section id="notes" className="border-t border-line">
+          <Heading title="Notes that know the code.">
+            Write plain text. Gitlas marks the files you name, lists your questions and counts your
+            to-dos. Only you can see your notes.
+          </Heading>
+          <div className="mt-12">
+            <NotesDemo />
           </div>
         </Section>
 

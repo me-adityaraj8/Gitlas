@@ -44,7 +44,7 @@ function renderNotes(notes = '', save: { status?: number } = {}) {
     </QueryClientProvider>,
   )
   const saved = () => calls.filter((call) => call.method === 'PUT').map((call) => call.body)
-  return { box: screen.getByLabelText<HTMLTextAreaElement>('Notes about octo/shop'), router, saved }
+  return { box: screen.getByLabelText<HTMLTextAreaElement>('Notes about shop'), router, saved }
 }
 
 afterEach(() => vi.unstubAllGlobals())

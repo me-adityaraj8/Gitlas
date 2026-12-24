@@ -227,7 +227,7 @@ The frontend is in `frontend/src/`.
 |---|---|
 | `App.tsx` | The routes. Pages under `/repos` require sign-in; `/repos/:repoId/*` is the repository workspace |
 | `pages/` | One component per screen: landing (its sections are in `pages/landing/`), sign-in, dashboard, add repository, the public wiki (`PublicWiki.tsx`), and `pages/repo/` for the workspace (overview, wiki, files, search, ask, architecture, notes, history) |
-| `components/` | Shared pieces: the app shell, command palette, code viewer, Markdown with citation chips, Mermaid diagrams, the wiki reader (`WikiView.tsx`), the landing page's wiki finder (`WikiFinder.tsx`), file tree, source panel |
+| `components/` | Shared pieces: the app shell, command palette, code viewer, Markdown with citation chips, Mermaid diagrams, the wiki reader (`WikiView.tsx`), the landing page's wiki finder (`WikiFinder.tsx`), the notes page (`Logbook.tsx`), file tree, source panel |
 | `data/`, `assets/` | The example on the landing page: Flask's files and imports, answers Gitlas gave about it, and the pictures of its relief map, which `frontend/scripts/terrain/` draws |
 | `lib/api.ts` | The only place that calls the backend. Adds the token, turns error responses into `ApiError` |
 | `lib/queries.ts` | TanStack Query hooks: caching, loading and error states, and polling while a repository is indexing |

@@ -5,6 +5,8 @@
  */
 import type { Insights } from './types'
 
+export const MAX_LENGTH = 20_000
+
 export type NotePart = { text: string; path?: string }
 export type NoteLine = {
   kind: 'text' | 'heading' | 'todo' | 'done' | 'question'

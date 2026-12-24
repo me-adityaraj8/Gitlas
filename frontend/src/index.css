@@ -379,6 +379,35 @@
     box-shadow: 0 1px 2px rgb(7 23 27 / 0.05), 0 12px 28px -18px rgb(7 23 27 / 0.25);
   }
 
+  /* On the front page the sheet lies on a few more pages of the same book. */
+  .log-stack .log-sheet {
+    position: relative;
+  }
+
+  .log-stack .log-paper {
+    min-height: calc(var(--rule) * 13);
+  }
+
+  .log-stack .log-sheet::before,
+  .log-stack .log-sheet::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 5px 5px -7px;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 10px;
+    background: var(--color-panel);
+  }
+
+  .log-stack .log-sheet::after {
+    z-index: -2;
+    inset: 10px 10px -13px;
+  }
+
+  .log-stack {
+    isolation: isolate;
+  }
+
   .log-sheet:focus-within {
     border-color: var(--color-ink-faint);
   }

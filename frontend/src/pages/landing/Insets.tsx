@@ -1,8 +1,8 @@
 /**
  * The rest of the app, as insets on one chart sheet. Each holds what Gitlas really
- * returned for Flask; only the note is written for this page.
+ * returned for Flask.
  */
-import { Lock, Search } from 'lucide-react'
+import { Search } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { CodeView } from '../../components/CodeView'
@@ -13,15 +13,6 @@ import { lineRange } from '../../lib/format'
 import type { Citation } from '../../lib/types'
 import { sourceLabel } from '../../lib/wiki'
 import { flaskSource } from './flask'
-
-const NOTE = `Request order so far:
-1. preprocess_request
-2. dispatch_request
-3. finalize_request
-
-A before_request function can end the request early by returning something. The view then never runs.
-
-Reread app.py 1409-1439 before touching the auth check.`
 
 // Sheet ka ek hissa: upar chhota title aur ek line, neeche asli content.
 function Inset({
@@ -125,7 +116,7 @@ function ExplainInset() {
   return (
     <>
       <p className="text-[15px] font-semibold">{question}</p>
-      <div className="mt-3 text-[14px]">
+      <div className="mt-3 text-[14px] lg:columns-2 lg:gap-16 [&_li]:break-inside-avoid">
         <Markdown citations={sources} renderCitation={(citation) => <SourceChip citation={citation} />}>
           {text.replace('### What it does\n', '')}
         </Markdown>
@@ -134,20 +125,7 @@ function ExplainInset() {
   )
 }
 
-// Notes ka inset: app ke Notes page jaisa box.
-function NotesInset() {
-  return (
-    <div className="rounded-lg border border-line-strong bg-panel/50">
-      <p className="p-4 font-mono text-[13px] leading-relaxed whitespace-pre-wrap">{NOTE}</p>
-      <p className="flex items-center gap-2 border-t border-line px-4 py-2.5 text-[12.5px] text-ink-muted">
-        <Lock className="size-3.5" aria-hidden="true" />
-        Only your account can see this
-      </p>
-    </div>
-  )
-}
-
-// Poori sheet: ek hi frame mein chaar alag naap ke insets, jaise chart ke kone mein bandargaah ke
+// Poori sheet: ek hi frame mein teen alag naap ke insets, jaise chart ke kone mein bandargaah ke
 // bade naksho hote hain. Beech ki lines grid ke 1px gap se banti hain.
 export function Insets() {
   return (
@@ -170,12 +148,9 @@ export function Insets() {
         <Inset
           title="Explain"
           text="Ask about the file you picked, in a panel beside the map."
-          className="lg:col-span-7"
+          className="lg:col-span-12"
         >
           <ExplainInset />
-        </Inset>
-        <Inset title="Notes" text="Keep what you learn next to the code." className="lg:col-span-5">
-          <NotesInset />
         </Inset>
       </div>
     </div>

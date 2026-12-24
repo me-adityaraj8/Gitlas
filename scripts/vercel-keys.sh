@@ -1,6 +1,6 @@
 #!/bin/sh
-# Gives the live site its keys. They are stored encrypted on Vercel, and only their names
-# are printed here, never their values. Run it again after changing a key, then redeploy
+# Copies the keys in backend/.env to the live site. They are stored encrypted on Vercel, and only
+# their names are printed here, never their values. Run it again after changing a key, then redeploy
 # with: vercel deploy --prod
 cd "$(dirname "$0")/.." || exit 1
 
@@ -19,8 +19,10 @@ send() {
   fi
 }
 
-# These are the same here and on the live site, so they come from backend/.env.
-for name in GEMINI_API_KEY GROQ_API_KEY LLM_PROVIDER GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET; do
+names="GEMINI_API_KEY GROQ_API_KEY LLM_PROVIDER GITHUB_CLIENT_ID GITHUB_CLIENT_SECRET
+  GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET"
+
+for name in $names; do
   value=$(sed -n "s/^$name=//p" backend/.env | tail -1 | tr -d "\"'\r")
   if [ -n "$value" ]; then
     send "$name" "$value"
@@ -29,25 +31,9 @@ for name in GEMINI_API_KEY GROQ_API_KEY LLM_PROVIDER GOOGLE_CLIENT_ID GOOGLE_CLI
   fi
 done
 
-# The live site has a GitHub app of its own, so these two are asked for.
-printf "\nClient ID of the live site's GitHub app (press Enter to skip): "
-read -r id
-if [ -n "$id" ]; then
-  # Typing is hidden before the question appears, so even a quick paste never shows on screen.
-  trap 'stty echo 2>/dev/null' EXIT INT TERM
-  stty -echo 2>/dev/null
-  printf "Its client secret (stays hidden while you paste): "
-  read -r secret
-  stty echo 2>/dev/null
-  echo
-  send GITHUB_CLIENT_ID "$id"
-  send GITHUB_CLIENT_SECRET "$secret"
-fi
-
 # Ask Vercel what it has now, instead of trusting the lines above.
 printf "\nOn the live site now:\n"
 there=$(vercel env ls --environment production 2>/dev/null)
-for name in GEMINI_API_KEY GROQ_API_KEY LLM_PROVIDER GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET \
-  GITHUB_CLIENT_ID GITHUB_CLIENT_SECRET; do
+for name in $names; do
   if echo "$there" | grep -qw "$name"; then echo "  yes  $name"; else echo "  NO   $name"; fi
 done

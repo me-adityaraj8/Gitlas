@@ -42,19 +42,22 @@ vercel env add JOB_SECONDS --environment production         # 300
 
 ## 3. Keys
 
-Put your Gemini, Groq and Google keys in `backend/.env`. Set up these two apps:
+Put your Gemini, Groq, GitHub and Google keys in `backend/.env`. Your computer
+and the live site share one GitHub app and one Google client. Each needs the
+live site's address added.
 
-**GitHub** needs its own app for the live site. Besides sign-in, it raises
-GitHub's limit from 60 to 5,000 requests an hour, and without that, adding
-repositories fails often: the 60 are shared with other sites on Vercel.
+**GitHub.** Besides sign-in, the app raises GitHub's limit from 60 to 5,000
+requests an hour. Without it, adding repositories fails often: the 60 are
+shared with other sites on Vercel.
 
-1. Open [Register a new OAuth app](https://github.com/settings/applications/new).
-2. **Homepage URL**: `https://gitlas-app.vercel.app`. **Redirect URI**:
-   `https://gitlas-app.vercel.app/sign-in/github`. Leave wildcard matching,
-   device flow and token expiry off.
-3. Generate a client secret and keep the page open.
+1. Under [OAuth apps](https://github.com/settings/developers), open the app (or
+   register one) and choose **Add redirect URI**:
+   `https://gitlas-app.vercel.app/sign-in/github`. Leave wildcard matching and
+   device flow off.
+2. Set the name to `Gitlas` and the homepage to `https://gitlas-app.vercel.app`.
+   People see the name when they sign in.
 
-**Google** can use one client for both addresses.
+**Google.**
 
 1. Under [Clients](https://console.cloud.google.com/auth/clients), open the
    client (or create one of type **Web application**) and add the redirect URI
@@ -62,7 +65,9 @@ repositories fails often: the 60 are shared with other sites on Vercel.
 2. Under [Audience](https://console.cloud.google.com/auth/audience), publish
    the app. Until then only the test users you list there can sign in.
 
-Both send people back to the first address in `FRONTEND_ORIGINS`.
+Both send people back to the first address in `FRONTEND_ORIGINS`. A team would
+use separate apps for the live site, so that a secret leaked from one computer
+couldn't be used there.
 
 Then give the live site its keys:
 
@@ -70,9 +75,8 @@ Then give the live site its keys:
 ./scripts/vercel-keys.sh
 ```
 
-It copies the Gemini, Groq and Google keys from `backend/.env`, asks for the
-GitHub app's ID and secret, and prints only their names. At the end it asks Vercel
-which of them the live site has: all seven should say `yes`.
+It copies them from `backend/.env` and prints only their names. At the end it
+asks Vercel which ones the live site has: all seven should say `yes`.
 
 ## 4. Deploy
 

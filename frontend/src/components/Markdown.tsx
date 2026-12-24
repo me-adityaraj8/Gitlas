@@ -41,6 +41,17 @@ export function CitationChip({
   )
 }
 
+// Sphinx, the tool behind most Python docs, marks names like this: :class:`~flask.Flask`.
+const SPHINX_NAME = /```[\s\S]*?```|:(?:[a-z]+:)?[a-z]+:`([^`\n]+)`/g
+
+// Python docs ka markup model kabhi waisa hi copy kar deta hai, aur page pe ":class:" dikhta hai.
+// Yahan sirf naam rakhte hain, jaise `Flask`. Code blocks ko nahi chhedte.
+function withoutSphinx(markdown: string): string {
+  return markdown.replace(SPHINX_NAME, (all, name?: string) =>
+    name ? `\`${name.replace(/^(~.*\.|[~.])/, '')}\`` : all,
+  )
+}
+
 // Model ka likha Markdown (answers, guide, wiki) render karta hai. Raw HTML render nahi hota
 // (safety), links naye tab mein khulte hain, [S1] citation chip ya custom link ban jaata hai, code
 // blocks highlight hote hain aur ```mermaid diagram ban jaata hai.
@@ -107,7 +118,7 @@ export function Markdown({
           },
         }}
       >
-        {linkCitations(children)}
+        {linkCitations(withoutSphinx(children))}
       </ReactMarkdown>
     </div>
   )

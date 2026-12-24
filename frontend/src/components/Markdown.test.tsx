@@ -31,6 +31,16 @@ describe('Markdown', () => {
     expect(container.querySelector('img')).toBeNull()
   })
 
+  it('shows names without the markup that Python docs put around them', () => {
+    const { container } = render(
+      <Markdown>
+        {'A :class:`Signer` has :py:meth:`~flask.Flask.run`.\n\n```\n:class:`Signer`\n```'}
+      </Markdown>,
+    )
+    expect(container.querySelector('p')).toHaveTextContent('A Signer has run.')
+    expect(container.querySelector('.code-block')).toHaveTextContent(':class:`Signer`') // code is quoted as it is
+  })
+
   it('renders fenced code with syntax highlighting', () => {
     const { container } = render(<Markdown>{'```python\nx = 1\n```'}</Markdown>)
     expect(container.querySelector('.code-block [data-line="1"]')).toHaveTextContent('x = 1')

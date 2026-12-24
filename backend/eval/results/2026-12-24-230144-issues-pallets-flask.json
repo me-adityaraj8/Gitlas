@@ -1,0 +1,563 @@
+{
+  "repository": "pallets/flask",
+  "commit": "49943b5a94413a530761350f04e896f76e8d620e",
+  "ran_at": "2026-12-24T23:01:44+00:00",
+  "issues": 55,
+  "first_guess_right": 27,
+  "one_of_three_right": 31,
+  "no_guess": 11,
+  "details": [
+    {
+      "number": 6093,
+      "guessed": [
+        "tests/test_testing.py"
+      ],
+      "changed": [
+        "src/flask/app.py",
+        "src/flask/testing.py"
+      ]
+    },
+    {
+      "number": 5916,
+      "guessed": [
+        "src/flask/views.py"
+      ],
+      "changed": [
+        "src/flask/sansio/app.py"
+      ]
+    },
+    {
+      "number": 5895,
+      "guessed": [
+        "src/flask/helpers.py",
+        "src/flask/sansio/app.py"
+      ],
+      "changed": [
+        "src/flask/helpers.py",
+        "src/flask/sansio/app.py"
+      ]
+    },
+    {
+      "number": 5816,
+      "guessed": [],
+      "changed": [
+        "src/flask/app.py",
+        "src/flask/sansio/app.py"
+      ]
+    },
+    {
+      "number": 5815,
+      "guessed": [
+        "src/flask/ctx.py",
+        "src/flask/app.py",
+        "src/flask/sansio/scaffold.py"
+      ],
+      "changed": [
+        "src/flask/app.py",
+        "src/flask/ctx.py",
+        "src/flask/templating.py"
+      ]
+    },
+    {
+      "number": 5776,
+      "guessed": [],
+      "changed": [
+        "src/flask/helpers.py"
+      ]
+    },
+    {
+      "number": 5729,
+      "guessed": [
+        "src/flask/sansio/app.py"
+      ],
+      "changed": [
+        "src/flask/sansio/app.py",
+        "src/flask/sansio/blueprints.py"
+      ]
+    },
+    {
+      "number": 5639,
+      "guessed": [
+        "src/flask/ctx.py",
+        "src/flask/app.py",
+        "src/flask/sansio/app.py"
+      ],
+      "changed": [
+        "src/flask/app.py",
+        "src/flask/cli.py",
+        "src/flask/ctx.py",
+        "src/flask/debughelpers.py",
+        "src/flask/globals.py",
+        "src/flask/helpers.py",
+        "src/flask/json/__init__.py",
+        "src/flask/sansio/app.py",
+        "src/flask/sansio/scaffold.py",
+        "src/flask/templating.py",
+        "src/flask/testing.py"
+      ]
+    },
+    {
+      "number": 5636,
+      "guessed": [
+        "src/flask/ctx.py"
+      ],
+      "changed": [
+        "src/flask/app.py"
+      ]
+    },
+    {
+      "number": 5628,
+      "guessed": [],
+      "changed": [
+        "src/flask/cli.py"
+      ]
+    },
+    {
+      "number": 5625,
+      "guessed": [
+        "src/flask/wrappers.py"
+      ],
+      "changed": [
+        "src/flask/app.py",
+        "src/flask/wrappers.py"
+      ]
+    },
+    {
+      "number": 5621,
+      "guessed": [],
+      "changed": [
+        "src/flask/app.py",
+        "src/flask/sessions.py"
+      ]
+    },
+    {
+      "number": 5553,
+      "guessed": [
+        "src/flask/helpers.py"
+      ],
+      "changed": [
+        "src/flask/app.py"
+      ]
+    },
+    {
+      "number": 5504,
+      "guessed": [
+        "examples/tutorial/flaskr/schema.sql",
+        "src/flask/app.py"
+      ],
+      "changed": [
+        "src/flask/app.py",
+        "src/flask/blueprints.py"
+      ]
+    },
+    {
+      "number": 5472,
+      "guessed": [
+        "src/flask/sessions.py"
+      ],
+      "changed": [
+        "src/flask/app.py",
+        "src/flask/sessions.py"
+      ]
+    },
+    {
+      "number": 5428,
+      "guessed": [],
+      "changed": [
+        "src/flask/app.py",
+        "src/flask/sessions.py"
+      ]
+    },
+    {
+      "number": 5388,
+      "guessed": [
+        "src/flask/sansio/scaffold.py"
+      ],
+      "changed": [
+        "src/flask/sansio/scaffold.py"
+      ]
+    },
+    {
+      "number": 5381,
+      "guessed": [
+        "src/flask/json/__init__.py",
+        "src/flask/sessions.py",
+        "src/flask/json/provider.py"
+      ],
+      "changed": [
+        "src/flask/json/tag.py"
+      ]
+    },
+    {
+      "number": 5342,
+      "guessed": [
+        "src/flask/cli.py"
+      ],
+      "changed": [
+        "src/flask/cli.py"
+      ]
+    },
+    {
+      "number": 5322,
+      "guessed": [
+        "src/flask/templating.py",
+        "src/flask/sansio/scaffold.py",
+        "src/flask/config.py"
+      ],
+      "changed": [
+        "src/flask/typing.py"
+      ]
+    },
+    {
+      "number": 5320,
+      "guessed": [
+        "src/flask/helpers.py"
+      ],
+      "changed": [
+        "src/flask/helpers.py"
+      ]
+    },
+    {
+      "number": 5258,
+      "guessed": [
+        "src/flask/helpers.py"
+      ],
+      "changed": [
+        "src/flask/app.py"
+      ]
+    },
+    {
+      "number": 5230,
+      "guessed": [],
+      "changed": [
+        "src/flask/__init__.py"
+      ]
+    },
+    {
+      "number": 5160,
+      "guessed": [
+        "src/flask/app.py",
+        "src/flask/sansio/scaffold.py"
+      ],
+      "changed": [
+        "src/flask/helpers.py"
+      ]
+    },
+    {
+      "number": 5084,
+      "guessed": [
+        "src/flask/__init__.py"
+      ],
+      "changed": [
+        "src/flask/__init__.py"
+      ]
+    },
+    {
+      "number": 5056,
+      "guessed": [],
+      "changed": [
+        "src/flask/__init__.py",
+        "src/flask/signals.py"
+      ]
+    },
+    {
+      "number": 5051,
+      "guessed": [
+        "src/flask/sessions.py"
+      ],
+      "changed": [
+        "src/flask/helpers.py",
+        "src/flask/sessions.py"
+      ]
+    },
+    {
+      "number": 5010,
+      "guessed": [
+        "src/flask/blueprints.py",
+        "src/flask/sansio/blueprints.py"
+      ],
+      "changed": [
+        "src/flask/blueprints.py"
+      ]
+    },
+    {
+      "number": 5004,
+      "guessed": [
+        "src/flask/sansio/app.py",
+        "src/flask/sansio/blueprints.py"
+      ],
+      "changed": [
+        "src/flask/cli.py"
+      ]
+    },
+    {
+      "number": 4993,
+      "guessed": [
+        "src/flask/sansio/app.py",
+        "src/flask/wrappers.py",
+        "src/flask/sansio/scaffold.py"
+      ],
+      "changed": [
+        "src/flask/app.py",
+        "src/flask/helpers.py"
+      ]
+    },
+    {
+      "number": 4989,
+      "guessed": [
+        "src/flask/config.py",
+        "tests/static/config.toml"
+      ],
+      "changed": [
+        "src/flask/config.py"
+      ]
+    },
+    {
+      "number": 4834,
+      "guessed": [
+        "src/flask/sansio/blueprints.py",
+        "src/flask/blueprints.py"
+      ],
+      "changed": [
+        "src/flask/blueprints.py"
+      ]
+    },
+    {
+      "number": 4831,
+      "guessed": [
+        "src/flask/cli.py",
+        "src/flask/templating.py"
+      ],
+      "changed": [
+        "src/flask/app.py"
+      ]
+    },
+    {
+      "number": 4777,
+      "guessed": [
+        "src/flask/cli.py"
+      ],
+      "changed": [
+        "src/flask/cli.py"
+      ]
+    },
+    {
+      "number": 4740,
+      "guessed": [
+        "src/flask/app.py",
+        "src/flask/sansio/scaffold.py"
+      ],
+      "changed": [
+        "src/flask/app.py"
+      ]
+    },
+    {
+      "number": 4733,
+      "guessed": [],
+      "changed": [
+        "src/flask/app.py",
+        "src/flask/blueprints.py",
+        "src/flask/json/provider.py"
+      ]
+    },
+    {
+      "number": 4732,
+      "guessed": [],
+      "changed": [
+        "src/flask/app.py",
+        "src/flask/blueprints.py",
+        "src/flask/json/provider.py"
+      ]
+    },
+    {
+      "number": 4716,
+      "guessed": [
+        "src/flask/app.py",
+        "src/flask/sansio/app.py",
+        ".github/ISSUE_TEMPLATE/config.yml"
+      ],
+      "changed": [
+        "src/flask/app.py",
+        "src/flask/helpers.py",
+        "src/flask/sessions.py"
+      ]
+    },
+    {
+      "number": 4715,
+      "guessed": [],
+      "changed": [
+        "src/flask/app.py",
+        "src/flask/cli.py"
+      ]
+    },
+    {
+      "number": 4714,
+      "guessed": [
+        "src/flask/sansio/app.py"
+      ],
+      "changed": [
+        "src/flask/app.py",
+        "src/flask/cli.py",
+        "src/flask/helpers.py"
+      ]
+    },
+    {
+      "number": 4605,
+      "guessed": [
+        "src/flask/sansio/scaffold.py"
+      ],
+      "changed": [
+        "src/flask/app.py",
+        "src/flask/blueprints.py"
+      ]
+    },
+    {
+      "number": 4600,
+      "guessed": [
+        "src/flask/typing.py"
+      ],
+      "changed": [
+        "src/flask/app.py",
+        "src/flask/blueprints.py",
+        "src/flask/ctx.py",
+        "src/flask/typing.py",
+        "src/flask/views.py"
+      ]
+    },
+    {
+      "number": 4574,
+      "guessed": [
+        ".github/workflows/tests.yaml",
+        "src/flask/testing.py",
+        "src/flask/typing.py"
+      ],
+      "changed": [
+        "src/flask/app.py",
+        "src/flask/blueprints.py",
+        "src/flask/typing.py"
+      ]
+    },
+    {
+      "number": 4571,
+      "guessed": [
+        "src/flask/blueprints.py",
+        "src/flask/sansio/blueprints.py",
+        "src/flask/sansio/scaffold.py"
+      ],
+      "changed": [
+        "src/flask/app.py",
+        "src/flask/blueprints.py"
+      ]
+    },
+    {
+      "number": 4570,
+      "guessed": [
+        "src/flask/cli.py"
+      ],
+      "changed": [
+        "src/flask/cli.py"
+      ]
+    },
+    {
+      "number": 4569,
+      "guessed": [
+        "src/flask/sansio/app.py",
+        "src/flask/helpers.py",
+        "src/flask/json/__init__.py"
+      ],
+      "changed": [
+        "src/flask/__init__.py",
+        "src/flask/app.py",
+        "src/flask/helpers.py"
+      ]
+    },
+    {
+      "number": 4568,
+      "guessed": [
+        "src/flask/helpers.py",
+        "src/flask/json/__init__.py",
+        "src/flask/app.py"
+      ],
+      "changed": [
+        "src/flask/app.py",
+        "src/flask/helpers.py"
+      ]
+    },
+    {
+      "number": 4567,
+      "guessed": [
+        "src/flask/helpers.py",
+        "src/flask/json/__init__.py",
+        "src/flask/app.py"
+      ],
+      "changed": [
+        "src/flask/__init__.py",
+        "src/flask/app.py",
+        "src/flask/helpers.py"
+      ]
+    },
+    {
+      "number": 4519,
+      "guessed": [
+        "src/flask/json/__init__.py"
+      ],
+      "changed": [
+        "src/flask/json/__init__.py"
+      ]
+    },
+    {
+      "number": 4485,
+      "guessed": [
+        "src/flask/sessions.py"
+      ],
+      "changed": [
+        "src/flask/sessions.py"
+      ]
+    },
+    {
+      "number": 4474,
+      "guessed": [
+        "src/flask/ctx.py"
+      ],
+      "changed": [
+        "src/flask/ctx.py",
+        "src/flask/testing.py"
+      ]
+    },
+    {
+      "number": 4460,
+      "guessed": [],
+      "changed": [
+        "src/flask/cli.py"
+      ]
+    },
+    {
+      "number": 4453,
+      "guessed": [
+        "src/flask/app.py",
+        "src/flask/sessions.py"
+      ],
+      "changed": [
+        "src/flask/app.py"
+      ]
+    },
+    {
+      "number": 4419,
+      "guessed": [
+        "src/flask/cli.py"
+      ],
+      "changed": [
+        "src/flask/cli.py"
+      ]
+    },
+    {
+      "number": 4349,
+      "guessed": [
+        "src/flask/json/__init__.py"
+      ],
+      "changed": [
+        "src/flask/json/__init__.py"
+      ]
+    }
+  ]
+}

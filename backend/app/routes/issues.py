@@ -36,7 +36,9 @@ HELP_LABELS = ("help wanted", "help-wanted")
 # In issues mein likhe function aur class kis file mein bane hain, yeh index se dhoondhta hai. Saare
 # issues ke naam ek hi query mein, warna 30 issues pe 30 queries lagti. Symbol "Flask.route" jaisa
 # ho sakta hai, isliye poora naam aur aakhri hissa dono dekhte hain.
-def _definitions(db: DbSession, repository_id: int, issues: list[IssueText]) -> dict[str, set[str]]:
+def find_definitions(
+    db: DbSession, repository_id: int, issues: list[IssueText]
+) -> dict[str, set[str]]:
     names = {name for issue in issues for name in issue.names}
     last_part = func.split_part(Chunk.symbol, ".", -1)
     rows = db.execute(
@@ -74,7 +76,7 @@ def first_issues(repository_id: int, db: DbSession, user: CurrentUser, github: G
         github.close()
 
     texts = [read_issue(item["title"], item.get("body")) for item in found]
-    definitions = _definitions(db, repository_id, texts)
+    definitions = find_definitions(db, repository_id, texts)
     paths = list(db.scalars(select(RepoFile.path).where(RepoFile.repository_id == repository_id)))
     issues = [
         IssueOut(

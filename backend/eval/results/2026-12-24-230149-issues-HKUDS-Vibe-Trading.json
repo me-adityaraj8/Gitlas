@@ -1,0 +1,244 @@
+{
+  "repository": "HKUDS/Vibe-Trading",
+  "commit": "5dc5c03acc4b36211cf2fcf1e65fe936c71a6ade",
+  "ran_at": "2026-12-24T23:01:49+00:00",
+  "issues": 26,
+  "first_guess_right": 9,
+  "one_of_three_right": 11,
+  "no_guess": 9,
+  "details": [
+    {
+      "number": 2578,
+      "guessed": [],
+      "changed": [
+        "agent/backtest/metrics.py"
+      ]
+    },
+    {
+      "number": 2576,
+      "guessed": [],
+      "changed": [
+        "agent/backtest/metrics.py"
+      ]
+    },
+    {
+      "number": 2568,
+      "guessed": [
+        "agent/SKILL.md",
+        "agent/mcp_server.py"
+      ],
+      "changed": [
+        "agent/src/market_data.py"
+      ]
+    },
+    {
+      "number": 2567,
+      "guessed": [
+        "agent/SKILL.md"
+      ],
+      "changed": [
+        "agent/src/market_data.py"
+      ]
+    },
+    {
+      "number": 2566,
+      "guessed": [
+        "agent/SKILL.md"
+      ],
+      "changed": [
+        "agent/src/market_data.py"
+      ]
+    },
+    {
+      "number": 2564,
+      "guessed": [],
+      "changed": [
+        "agent/src/market_data.py"
+      ]
+    },
+    {
+      "number": 2562,
+      "guessed": [
+        "agent/backtest/metrics.py"
+      ],
+      "changed": [
+        "agent/backtest/metrics.py"
+      ]
+    },
+    {
+      "number": 2561,
+      "guessed": [
+        "agent/src/market_data.py"
+      ],
+      "changed": [
+        "agent/src/market_data.py"
+      ]
+    },
+    {
+      "number": 2527,
+      "guessed": [],
+      "changed": [
+        "agent/src/market_data.py"
+      ]
+    },
+    {
+      "number": 2524,
+      "guessed": [
+        "agent/backtest/metrics.py"
+      ],
+      "changed": [
+        "agent/backtest/metrics.py"
+      ]
+    },
+    {
+      "number": 2518,
+      "guessed": [
+        "agent/mcp_server.py",
+        "guides/project.md",
+        "agent/backtest/models.py"
+      ],
+      "changed": [
+        "agent/api_server.py",
+        "agent/cli/main.py",
+        "agent/mcp_server.py"
+      ]
+    },
+    {
+      "number": 2435,
+      "guessed": [],
+      "changed": [
+        "agent/mcp_server.py"
+      ]
+    },
+    {
+      "number": 2416,
+      "guessed": [],
+      "changed": [
+        "agent/backtest/risk_xray.py"
+      ]
+    },
+    {
+      "number": 2401,
+      "guessed": [
+        "guides/research.md",
+        "agent/backtest/frozen.py"
+      ],
+      "changed": [
+        "agent/backtest/frozen.py",
+        "agent/backtest/run_card.py",
+        "agent/backtest/runner.py"
+      ]
+    },
+    {
+      "number": 2389,
+      "guessed": [
+        "agent/mcp_server.py"
+      ],
+      "changed": [
+        "agent/mcp_server.py"
+      ]
+    },
+    {
+      "number": 2378,
+      "guessed": [
+        "agent/backtest/frozen.py"
+      ],
+      "changed": [
+        "agent/backtest/frozen.py"
+      ]
+    },
+    {
+      "number": 2341,
+      "guessed": [
+        "agent/backtest/benchmark.py",
+        "agent/backtest/frozen.py",
+        "agent/cli/input.py"
+      ],
+      "changed": [
+        "agent/backtest/benchmark.py",
+        "agent/backtest/frozen.py",
+        "agent/backtest/run_card.py",
+        "agent/backtest/runner.py"
+      ]
+    },
+    {
+      "number": 2293,
+      "guessed": [],
+      "changed": [
+        "agent/backtest/runner.py"
+      ]
+    },
+    {
+      "number": 2290,
+      "guessed": [
+        "agent/SKILL.md",
+        "agent/mcp_server.py"
+      ],
+      "changed": [
+        "agent/mcp_server.py"
+      ]
+    },
+    {
+      "number": 2271,
+      "guessed": [
+        "agent/backtest/runner.py",
+        "agent/backtest/frozen.py"
+      ],
+      "changed": [
+        "agent/backtest/runner.py"
+      ]
+    },
+    {
+      "number": 2263,
+      "guessed": [
+        "agent/backtest/metrics.py"
+      ],
+      "changed": [
+        "agent/backtest/metrics.py"
+      ]
+    },
+    {
+      "number": 2252,
+      "guessed": [
+        "agent/mcp_server.py",
+        "agent/src/market_data.py"
+      ],
+      "changed": [
+        "agent/backtest/runner.py"
+      ]
+    },
+    {
+      "number": 2206,
+      "guessed": [],
+      "changed": [
+        "agent/backtest/risk_xray.py",
+        "agent/backtest/risk_xray_drawdowns.py"
+      ]
+    },
+    {
+      "number": 2203,
+      "guessed": [],
+      "changed": [
+        "agent/backtest/risk_xray.py"
+      ]
+    },
+    {
+      "number": 2198,
+      "guessed": [
+        "tools/ci_grep_gates.sh"
+      ],
+      "changed": [
+        "agent/mcp_server.py"
+      ]
+    },
+    {
+      "number": 2196,
+      "guessed": [
+        "tools/ci_grep_gates.sh"
+      ],
+      "changed": [
+        "agent/mcp_server.py"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,574 @@
+{
+  "repository": "DietrichGebert/ponytail",
+  "commit": "c01848810e995f356b91dfcf5d1d24fa8c5dda67",
+  "ran_at": "2026-12-24T23:01:46+00:00",
+  "issues": 53,
+  "first_guess_right": 32,
+  "one_of_three_right": 39,
+  "no_guess": 5,
+  "details": [
+    {
+      "number": 1611,
+      "guessed": [
+        "hooks/band/register.tsx",
+        "hooks/band/metrics.ts",
+        "tests/band.test.tsx"
+      ],
+      "changed": [
+        "hooks/band/ledger.js",
+        "hooks/band/metrics.ts",
+        "hooks/band/register.tsx",
+        "hooks/band/types.d.ts",
+        "hooks/ponytail-band-import.js"
+      ]
+    },
+    {
+      "number": 1602,
+      "guessed": [
+        "hooks/ponytail-band-import.js",
+        "hooks/band/register.tsx",
+        "hooks/band/board.ts"
+      ],
+      "changed": [
+        "hooks/band/ledger.js",
+        "hooks/band/metrics.ts",
+        "hooks/band/register.tsx",
+        "hooks/ponytail-band-import.js"
+      ]
+    },
+    {
+      "number": 1588,
+      "guessed": [
+        "hooks/ponytail-band-import.js",
+        "hooks/band/threads.js"
+      ],
+      "changed": [
+        "hooks/ponytail-band-import.js"
+      ]
+    },
+    {
+      "number": 1587,
+      "guessed": [
+        "hooks/ponytail-band-import.js"
+      ],
+      "changed": [
+        "hooks/band/ledger.js",
+        "hooks/band/metrics.ts",
+        "hooks/band/register.tsx",
+        "hooks/ponytail-band-import.js"
+      ]
+    },
+    {
+      "number": 1586,
+      "guessed": [
+        "hooks/band/register.tsx"
+      ],
+      "changed": [
+        "hooks/band/metrics.ts",
+        "hooks/band/register.tsx",
+        "hooks/band/types.d.ts",
+        "hooks/ponytail-band-import.js"
+      ]
+    },
+    {
+      "number": 1560,
+      "guessed": [
+        "hooks/band/register.tsx",
+        "hooks/band/ledger.js"
+      ],
+      "changed": [
+        "hooks/band/register.tsx"
+      ]
+    },
+    {
+      "number": 1553,
+      "guessed": [
+        "hooks/ponytail-runtime.js",
+        "hooks/ponytail-mode-tracker.js"
+      ],
+      "changed": [
+        ".opencode/plugins/ponytail.mjs",
+        "hooks/ponytail-config.js",
+        "hooks/ponytail-runtime.js"
+      ]
+    },
+    {
+      "number": 1498,
+      "guessed": [
+        "hooks/ponytail-band-import.js",
+        "hooks/band/ledger.js"
+      ],
+      "changed": [
+        "hooks/band/board.ts",
+        "hooks/band/ledger.js",
+        "hooks/band/metrics.ts",
+        "hooks/band/register.tsx",
+        "hooks/band/types.d.ts",
+        "hooks/ponytail-band-import.js"
+      ]
+    },
+    {
+      "number": 1494,
+      "guessed": [],
+      "changed": [
+        "hooks/ponytail-activate.js",
+        "hooks/ponytail-mode-tracker.js",
+        "hooks/ponytail-subagent.js"
+      ]
+    },
+    {
+      "number": 1482,
+      "guessed": [
+        "hooks/band/ledger.js",
+        "hooks/band/rows.mjs"
+      ],
+      "changed": [
+        "hooks/ponytail-band-import.js"
+      ]
+    },
+    {
+      "number": 1470,
+      "guessed": [
+        "hooks/ponytail-config.js"
+      ],
+      "changed": [
+        "hooks/ponytail-config.js",
+        "hooks/ponytail-mode-tracker.js"
+      ]
+    },
+    {
+      "number": 1460,
+      "guessed": [
+        "tests/band-import.test.js"
+      ],
+      "changed": [
+        "hooks/ponytail-band-import.js"
+      ]
+    },
+    {
+      "number": 1443,
+      "guessed": [
+        "hooks/band/metrics.ts",
+        "hooks/band/register.tsx"
+      ],
+      "changed": [
+        "hooks/band/definition-search.mjs",
+        "hooks/band/metrics.ts",
+        "hooks/band/register.tsx"
+      ]
+    },
+    {
+      "number": 1416,
+      "guessed": [
+        "hooks/band/register.tsx"
+      ],
+      "changed": [
+        "hooks/band/register.tsx"
+      ]
+    },
+    {
+      "number": 1312,
+      "guessed": [
+        ".claude-plugin/plugin.json",
+        "hooks/ponytail-band-import.js",
+        "tests/band.test.tsx"
+      ],
+      "changed": [
+        "hooks/band/register.tsx"
+      ]
+    },
+    {
+      "number": 1301,
+      "guessed": [],
+      "changed": [
+        "hooks/band/register.tsx"
+      ]
+    },
+    {
+      "number": 1300,
+      "guessed": [
+        "hooks/band/metrics.ts"
+      ],
+      "changed": [
+        "hooks/band/metrics.ts",
+        "hooks/band/register.tsx",
+        "hooks/band/types.d.ts"
+      ]
+    },
+    {
+      "number": 1290,
+      "guessed": [
+        "hooks/band/register.tsx"
+      ],
+      "changed": [
+        "hooks/band/register.tsx"
+      ]
+    },
+    {
+      "number": 1257,
+      "guessed": [
+        "hooks/ponytail-config.js",
+        "hooks/ponytail-mode-tracker.js",
+        "scripts/cursor-hooks.js"
+      ],
+      "changed": [
+        "hooks/ponytail-config.js",
+        "hooks/ponytail-mode-tracker.js"
+      ]
+    },
+    {
+      "number": 1206,
+      "guessed": [
+        "hooks/band/board.ts"
+      ],
+      "changed": [
+        "hooks/band/board.ts"
+      ]
+    },
+    {
+      "number": 1197,
+      "guessed": [
+        "tests/band.test.tsx"
+      ],
+      "changed": [
+        "hooks/band/register.tsx"
+      ]
+    },
+    {
+      "number": 1186,
+      "guessed": [
+        "hooks/ponytail-mode-tracker.js",
+        "hooks/band/register.tsx"
+      ],
+      "changed": [
+        "hooks/band/register.tsx"
+      ]
+    },
+    {
+      "number": 1160,
+      "guessed": [
+        "hooks/band/metrics.ts",
+        "hooks/band/register.tsx",
+        ".clinerules/ponytail.md"
+      ],
+      "changed": [
+        "hooks/band/register.tsx"
+      ]
+    },
+    {
+      "number": 1157,
+      "guessed": [
+        "hooks/ponytail-activate.js",
+        "hooks/ponytail-map.js"
+      ],
+      "changed": [
+        "hooks/ponytail-activate.js"
+      ]
+    },
+    {
+      "number": 1149,
+      "guessed": [
+        "hooks/ponytail-map.js",
+        "tests/activation-map.test.js",
+        "tests/hooks.test.js"
+      ],
+      "changed": [
+        "hooks/ponytail-map.js"
+      ]
+    },
+    {
+      "number": 1140,
+      "guessed": [
+        "hooks/band/register.tsx"
+      ],
+      "changed": [
+        "hooks/band/register.tsx"
+      ]
+    },
+    {
+      "number": 1121,
+      "guessed": [
+        "__init__.py",
+        "docs/cursor-hooks.md"
+      ],
+      "changed": [
+        "__init__.py"
+      ]
+    },
+    {
+      "number": 1114,
+      "guessed": [
+        "hooks/ponytail-mode-tracker.js"
+      ],
+      "changed": [
+        "hooks/ponytail-mode-tracker.js"
+      ]
+    },
+    {
+      "number": 1091,
+      "guessed": [
+        ".opencode/plugins/ponytail.mjs"
+      ],
+      "changed": [
+        ".opencode/plugins/ponytail.mjs"
+      ]
+    },
+    {
+      "number": 1087,
+      "guessed": [
+        ".opencode/plugins/ponytail.mjs"
+      ],
+      "changed": [
+        ".opencode/plugins/ponytail.mjs"
+      ]
+    },
+    {
+      "number": 1086,
+      "guessed": [
+        ".opencode/plugins/ponytail.mjs"
+      ],
+      "changed": [
+        ".opencode/plugins/ponytail.mjs"
+      ]
+    },
+    {
+      "number": 1081,
+      "guessed": [
+        "hooks/ponytail-subagent.js",
+        ".clinerules/ponytail.md",
+        "commands/ponytail.toml"
+      ],
+      "changed": [
+        "pi-extension/index.js"
+      ]
+    },
+    {
+      "number": 1079,
+      "guessed": [
+        "hooks/ponytail-map.js",
+        "hooks/ponytail-activate.js",
+        "hooks/ponytail-config.js"
+      ],
+      "changed": [
+        "hooks/ponytail-activate.js"
+      ]
+    },
+    {
+      "number": 1071,
+      "guessed": [
+        "hooks/ponytail-activate.js",
+        "hooks/ponytail-map.js",
+        "tests/map.test.js"
+      ],
+      "changed": [
+        "hooks/ponytail-map.js"
+      ]
+    },
+    {
+      "number": 1058,
+      "guessed": [
+        "scripts/cursor-hooks.js"
+      ],
+      "changed": [
+        "scripts/cursor-hooks.js"
+      ]
+    },
+    {
+      "number": 1056,
+      "guessed": [
+        "hooks/ponytail-mode-tracker.js",
+        "scripts/uninstall.js"
+      ],
+      "changed": [
+        "hooks/ponytail-config.js",
+        "hooks/ponytail-runtime.js",
+        "scripts/uninstall.js"
+      ]
+    },
+    {
+      "number": 1051,
+      "guessed": [
+        "scripts/cursor-hooks.js"
+      ],
+      "changed": [
+        "scripts/cursor-hooks.js"
+      ]
+    },
+    {
+      "number": 1043,
+      "guessed": [
+        "hooks/ponytail-subagent.js",
+        "hooks/ponytail-activate.js",
+        "hooks/ponytail-mode-tracker.js"
+      ],
+      "changed": [
+        "hooks/ponytail-runtime.js"
+      ]
+    },
+    {
+      "number": 1032,
+      "guessed": [
+        "hooks/ponytail-activate.js",
+        "hooks/ponytail-statusline.sh",
+        "scripts/uninstall.js"
+      ],
+      "changed": [
+        "hooks/ponytail-activate.js",
+        "scripts/uninstall.js"
+      ]
+    },
+    {
+      "number": 953,
+      "guessed": [],
+      "changed": [
+        "pi-extension/index.js"
+      ]
+    },
+    {
+      "number": 941,
+      "guessed": [
+        "opencode.json",
+        "hooks/ponytail-config.js",
+        "hooks/ponytail-instructions.js"
+      ],
+      "changed": [
+        ".opencode/plugins/index.js",
+        ".opencode/plugins/ponytail-frontmatter.cjs",
+        ".opencode/plugins/ponytail.mjs"
+      ]
+    },
+    {
+      "number": 874,
+      "guessed": [
+        "__init__.py",
+        "hooks/ponytail-instructions.js",
+        "docs/agent-portability.md"
+      ],
+      "changed": [
+        "__init__.py"
+      ]
+    },
+    {
+      "number": 854,
+      "guessed": [],
+      "changed": [
+        "hooks/ponytail-activate.js",
+        "hooks/ponytail-runtime.js",
+        "scripts/uninstall.js"
+      ]
+    },
+    {
+      "number": 817,
+      "guessed": [],
+      "changed": [
+        "hooks/ponytail-activate.js",
+        "hooks/ponytail-mode-tracker.js",
+        "hooks/ponytail-runtime.js",
+        "scripts/cursor-hooks.js",
+        "scripts/uninstall.js"
+      ]
+    },
+    {
+      "number": 809,
+      "guessed": [
+        "hooks/ponytail-runtime.js",
+        "hooks/ponytail-activate.js",
+        "hooks/ponytail-mode-tracker.js"
+      ],
+      "changed": [
+        "hooks/ponytail-runtime.js",
+        "scripts/uninstall.js"
+      ]
+    },
+    {
+      "number": 798,
+      "guessed": [
+        "hooks/ponytail-runtime.js",
+        "hooks/claude-codex-hooks.json",
+        "hooks/ponytail-activate.js"
+      ],
+      "changed": [
+        "hooks/ponytail-activate.js",
+        "hooks/ponytail-runtime.js"
+      ]
+    },
+    {
+      "number": 790,
+      "guessed": [
+        "hooks/claude-codex-hooks.json",
+        "hooks/ponytail-mode-tracker.js",
+        "hooks/ponytail-subagent.js"
+      ],
+      "changed": [
+        "hooks/ponytail-mode-tracker.js",
+        "hooks/ponytail-subagent.js"
+      ]
+    },
+    {
+      "number": 783,
+      "guessed": [
+        "plugin.yaml",
+        "__init__.py"
+      ],
+      "changed": [
+        "benchmarks/agentic/tasks.py"
+      ]
+    },
+    {
+      "number": 776,
+      "guessed": [
+        "AGENTS.md",
+        "pi-extension/index.js"
+      ],
+      "changed": [
+        "pi-extension/index.js"
+      ]
+    },
+    {
+      "number": 736,
+      "guessed": [
+        "hooks/ponytail-config.js",
+        "hooks/ponytail-instructions.js",
+        "hooks/ponytail-subagent.js"
+      ],
+      "changed": [
+        "hooks/ponytail-mode-tracker.js"
+      ]
+    },
+    {
+      "number": 662,
+      "guessed": [
+        "hooks/ponytail-runtime.js",
+        "hooks/ponytail-activate.js",
+        "hooks/ponytail-subagent.js"
+      ],
+      "changed": [
+        "hooks/ponytail-runtime.js",
+        "scripts/uninstall.js"
+      ]
+    },
+    {
+      "number": 658,
+      "guessed": [
+        "hooks/ponytail-subagent.js"
+      ],
+      "changed": [
+        "hooks/ponytail-subagent.js"
+      ]
+    },
+    {
+      "number": 639,
+      "guessed": [
+        ".opencode/plugins/ponytail.mjs",
+        "hooks/ponytail-mode-tracker.js",
+        "pi-extension/index.js"
+      ],
+      "changed": [
+        ".opencode/plugins/ponytail.mjs",
+        "__init__.py",
+        "hooks/ponytail-mode-tracker.js",
+        "pi-extension/index.js"
+      ]
+    }
+  ]
+}

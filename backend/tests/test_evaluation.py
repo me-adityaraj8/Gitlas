@@ -8,6 +8,7 @@ from app.evaluation import (
     ranked_files,
     retrieval_metrics,
 )
+from app.evaluation_issues import score
 
 
 def test_chunk_paths_collapse_into_ranked_files():
@@ -27,6 +28,22 @@ def test_hit_rate_and_mrr():
     assert metrics["hit@3"] == 0.5
     assert metrics["hit@10"] == 0.5
     assert metrics["mrr"] == pytest.approx((1 + 1 / 3 + 1 / 12) / 4)
+
+
+def test_guessed_files_are_scored_against_the_files_a_fix_changed():
+    rows = [
+        {"guessed": ["a.py", "b.py"], "changed": ["a.py"]},
+        {"guessed": ["a.py", "b.py"], "changed": ["b.py", "c.py"]},
+        {"guessed": ["a.py"], "changed": ["c.py"]},
+        {"guessed": [], "changed": ["c.py"]},
+    ]
+
+    assert score(rows) == {
+        "issues": 4,
+        "first_guess_right": 1,
+        "one_of_three_right": 2,
+        "no_guess": 1,
+    }
 
 
 def test_question_set_is_well_formed():

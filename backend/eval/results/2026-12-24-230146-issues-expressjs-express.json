@@ -1,0 +1,180 @@
+{
+  "repository": "expressjs/express",
+  "commit": "43fca52d28a422c8be48fd489cbd4f2d6152bab6",
+  "ran_at": "2026-12-24T23:01:46+00:00",
+  "issues": 18,
+  "first_guess_right": 14,
+  "one_of_three_right": 14,
+  "no_guess": 0,
+  "details": [
+    {
+      "number": 7365,
+      "guessed": [
+        "lib/request.js",
+        "lib/response.js"
+      ],
+      "changed": [
+        "lib/request.js"
+      ]
+    },
+    {
+      "number": 6935,
+      "guessed": [
+        "lib/request.js"
+      ],
+      "changed": [
+        "lib/request.js"
+      ]
+    },
+    {
+      "number": 6896,
+      "guessed": [
+        "lib/application.js"
+      ],
+      "changed": [
+        "lib/application.js"
+      ]
+    },
+    {
+      "number": 6481,
+      "guessed": [
+        "lib/application.js",
+        "lib/express.js",
+        "lib/request.js"
+      ],
+      "changed": [
+        "index.js"
+      ]
+    },
+    {
+      "number": 6462,
+      "guessed": [
+        "lib/application.js"
+      ],
+      "changed": [
+        "lib/application.js"
+      ]
+    },
+    {
+      "number": 6391,
+      "guessed": [
+        "lib/response.js"
+      ],
+      "changed": [
+        "lib/response.js"
+      ]
+    },
+    {
+      "number": 5640,
+      "guessed": [
+        "lib/response.js"
+      ],
+      "changed": [
+        "lib/response.js"
+      ]
+    },
+    {
+      "number": 5058,
+      "guessed": [
+        "lib/response.js"
+      ],
+      "changed": [
+        "lib/response.js"
+      ]
+    },
+    {
+      "number": 4592,
+      "guessed": [
+        "lib/response.js"
+      ],
+      "changed": [
+        "lib/response.js"
+      ]
+    },
+    {
+      "number": 2729,
+      "guessed": [
+        "lib/response.js"
+      ],
+      "changed": [
+        "lib/response.js"
+      ]
+    },
+    {
+      "number": 2294,
+      "guessed": [
+        "lib/response.js",
+        "lib/application.js",
+        "lib/express.js"
+      ],
+      "changed": [
+        "lib/response.js"
+      ]
+    },
+    {
+      "number": 1826,
+      "guessed": [
+        "lib/response.js"
+      ],
+      "changed": [
+        "lib/response.js"
+      ]
+    },
+    {
+      "number": 1734,
+      "guessed": [
+        "lib/application.js",
+        "lib/response.js"
+      ],
+      "changed": [
+        "lib/utils.js"
+      ]
+    },
+    {
+      "number": 1606,
+      "guessed": [
+        "lib/express.js"
+      ],
+      "changed": [
+        "index.js"
+      ]
+    },
+    {
+      "number": 1557,
+      "guessed": [
+        "lib/utils.js"
+      ],
+      "changed": [
+        "lib/utils.js"
+      ]
+    },
+    {
+      "number": 1449,
+      "guessed": [
+        "lib/response.js"
+      ],
+      "changed": [
+        "lib/response.js"
+      ]
+    },
+    {
+      "number": 1419,
+      "guessed": [
+        "lib/response.js",
+        "lib/application.js"
+      ],
+      "changed": [
+        "lib/response.js"
+      ]
+    },
+    {
+      "number": 696,
+      "guessed": [
+        "lib/application.js"
+      ],
+      "changed": [
+        "lib/utils.js"
+      ]
+    }
+  ]
+}

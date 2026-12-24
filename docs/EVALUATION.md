@@ -1,11 +1,14 @@
 # Evaluation
 
-How well does Gitlas find the code that answers a question? This page explains
-how that is measured and records the results of real runs. Nothing here is
-estimated: every number comes from a run of `app/evaluation.py`, and its raw
-output is saved in `backend/eval/results/`.
+How well does Gitlas find the code that answers a question, and how often does it
+guess the right file for an issue? This page explains how both are measured and
+records the results of real runs. Nothing here is estimated: every number comes from
+a run of `app/evaluation.py` or `app/evaluation_issues.py`, and the raw output is saved in
+`backend/eval/results/`.
 
-## What is measured
+## Finding the code that answers a question
+
+### What is measured
 
 **The question set** is `backend/eval/questions.json`: 26 questions about
 [expressjs/express](https://github.com/expressjs/express). For each question it
@@ -35,7 +38,7 @@ note the rank of the first relevant file.
 Answer relevance (is the answer actually right?) needs a person to judge it.
 The answers are saved in the results file for that review.
 
-## How to run it
+### How to run it
 
 The repository must be indexed in your local database first (add
 `https://github.com/expressjs/express` in the app). Then, from `backend/`:
@@ -53,9 +56,9 @@ which counts against that provider's limits. Semantic and hybrid rows run only w
 `VOYAGE_API_KEY` is set and the repository was indexed with embeddings;
 otherwise they are reported as skipped.
 
-## Results
+### Results
 
-### Run 2: keyword retrieval, 22 December 2026
+#### Run 2: keyword retrieval, 22 December 2026
 
 - Same repository, commit, questions and machine as run 1
 - Raw output: `backend/eval/results/2026-12-22-135447-expressjs-express.json`
@@ -72,7 +75,7 @@ Three changes to keyword search since run 1:
 - "dependency" and "dependencies" find each other, and questions about tests
   prefer test files.
 
-### Run 1: keyword retrieval, 19 December 2026
+#### Run 1: keyword retrieval, 19 December 2026
 
 - Repository: expressjs/express at commit `43fca52`
 - 176 files indexed, 726 chunks, no embeddings (no embeddings key was set)
@@ -117,7 +120,7 @@ Rank of the first relevant file for each question (keyword search):
 | How does a request decide whether the client's cached copy is still fresh? | `lib/request.js` | 2 | `History.md` |
 | How does res.download make the browser save a file? | `lib/response.js` | 1 | `lib/response.js` |
 
-### What the keyword run shows
+#### What the keyword run shows
 
 - When a question uses the same words as the code (`res.redirect`, `app.listen`),
   keyword search puts the right file first.
@@ -131,7 +134,7 @@ Rank of the first relevant file for each question (keyword search):
   words is what semantic search is for. The next run, with embeddings, will show
   whether hybrid search fixes these.
 
-## Limitations
+### Limitations
 
 - 26 questions about one JavaScript repository, written by the developer of
   Gitlas. It is a regression check, not a benchmark.
@@ -139,3 +142,48 @@ Rank of the first relevant file for each question (keyword search):
   answer is in one function of a long file.
 - Latency is measured on one laptop. It doesn't include network time between
   the browser and the server.
+
+## Guessing the files of an issue
+
+The First issues page guesses which files an issue is about from its words
+(`app/issue_files.py`). Fixed issues show how good those guesses are, because GitHub knows
+which pull request closed each one, and so which files had to change.
+
+### What is measured
+
+For each repository, the latest 100 issues closed by a merged pull request are
+fetched. The files are guessed from the issue's title and text alone, as on the page, and
+compared with the code files that the fix changed. Issues fixed only in documents or tests
+are left out.
+
+```bash
+uv run python -m app.evaluation_issues pallets/flask
+```
+
+It needs the repository in your local database and GitHub's command line tool, `gh`, signed
+in. It makes no AI calls.
+
+### Results, 25 December 2026
+
+| Repository | Issues | First guess right | One of three right | No guess |
+|---|---|---|---|---|
+| pallets/flask | 55 | 27 | 31 | 11 |
+| expressjs/express | 18 | 14 | 14 | 0 |
+| DietrichGebert/ponytail | 53 | 32 | 39 | 5 |
+| HKUDS/Vibe-Trading | 26 | 9 | 11 | 9 |
+| **All** | **152** | **82 (54%)** | **95 (63%)** | **25 (16%)** |
+
+- The rules were written while looking at issues of Flask and Express. The other two were
+  measured afterwards, with nothing changed. The first guess was right for 41 of 73
+  issues in the first pair and 41 of 79 in the second, so the rules carry over to
+  repositories they weren't written for.
+- Vibe-Trading does worst, partly because only 987 of its 3,979 files are in the local index.
+  For 75 of its 79 issues that changed code, some of that code isn't there to be found.
+- With no clue there is no guess. The page lists those issues last, as not measured.
+
+### Limitations
+
+- The index is newer than the fixes. A function that a fix added can be found by its name, which
+  isn't possible for an open issue.
+- One right file is enough to count, even if the fix changed several.
+- Closed issues of four repositories may not be like the open beginner issues of another.

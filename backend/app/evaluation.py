@@ -169,6 +169,20 @@ def print_summary(results: dict) -> None:
         )
 
 
+# Local database mein "owner/name" ka sabse naya indexed repo dhoondhta hai. Dono evaluation scripts
+# isi pe chalte hain; na mile toh batata hai ki pehle app mein index karo.
+def find_indexed(db, full_name: str) -> Repository:
+    owner, name = full_name.split("/")
+    repo = db.scalar(
+        select(Repository)
+        .where(Repository.owner == owner, Repository.name == name, Repository.status == "ready")
+        .order_by(Repository.indexed_at.desc())
+    )
+    if repo is None:
+        raise SystemExit(f"Index {full_name} in the app first, then run this again.")
+    return repo
+
+
 # Command line ka entry point: questions.json padhta hai, indexed repo dhoondhta hai, teeno search
 # modes (aur --answers pe jawab bhi) naapta hai, aur results ki JSON file eval/results mein save
 # karta hai.
@@ -180,18 +194,11 @@ def main() -> None:
     args = parser.parse_args()
 
     spec = json.loads(QUESTIONS_FILE.read_text())
-    owner, name = spec["repository"].split("/")
     questions = spec["questions"]
     embedder = get_embedder()
 
     with SessionLocal() as db:
-        repo = db.scalar(
-            select(Repository)
-            .where(Repository.owner == owner, Repository.name == name, Repository.status == "ready")
-            .order_by(Repository.indexed_at.desc())
-        )
-        if repo is None:
-            raise SystemExit(f"Index {spec['repository']} in the app first, then run this again.")
+        repo = find_indexed(db, spec["repository"])
 
         results = {
             "repository": spec["repository"],
@@ -212,7 +219,7 @@ def main() -> None:
 
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     stamp = datetime.fromisoformat(results["ran_at"]).strftime("%Y-%m-%d-%H%M%S")
-    path = RESULTS_DIR / f"{stamp}-{owner}-{name}.json"
+    path = RESULTS_DIR / f"{stamp}-{spec['repository'].replace('/', '-')}.json"
     path.write_text(json.dumps(results, indent=2))
     print_summary(results)
     print(f"\nFull results: {path}")

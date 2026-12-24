@@ -91,7 +91,7 @@ path as on GitHub: `github.com/pallets/itsdangerous` becomes
   </tr>
 </table>
 
-### And the rest
+### Also included
 
 - **File explorer** with syntax highlighting, links to line ranges, and what each
   file imports and is imported by.
@@ -153,7 +153,7 @@ that answer it, using keyword search on a laptop (22 December 2026):
 |---|---|---|
 | 4.9 s | 15 s | 2.8 s |
 
-This is a regression check on a small set, not a benchmark. Semantic search,
+The search test is a regression check on a small set, not a benchmark. Semantic search,
 hybrid search and answer quality haven't been evaluated yet. The method, the
 result for each question and the limitations are in [EVALUATION.md](docs/EVALUATION.md).
 
@@ -205,8 +205,8 @@ switched on in `backend/.env`:
 | Higher GitHub limits | `GITHUB_TOKEN` | A [fine-grained token](https://github.com/settings/personal-access-tokens) with read-only access to public repositories |
 
 On a free tier, the provider may use what Gitlas sends (public code and your
-questions) to improve its products. All settings, with their defaults, are in
-[`backend/.env.example`](backend/.env.example).
+questions) to improve its products. Every setting and its default is in
+[`backend/app/config.py`](backend/app/config.py).
 
 ## Development
 

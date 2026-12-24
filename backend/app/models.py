@@ -14,7 +14,6 @@ from sqlalchemy import (
     Boolean,
     DateTime,
     ForeignKey,
-    Index,
     Integer,
     String,
     Text,
@@ -48,24 +47,6 @@ class User(Base):
     password_hash: Mapped[str | None] = mapped_column(String(255))
     github_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
     google_id: Mapped[str | None] = mapped_column(String(255), unique=True)
-    plan: Mapped[str] = mapped_column(String(20), default="free", server_default="free")
-    # When the user asked for early access to Pro; empty if they haven't.
-    early_access_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    created_at: Mapped[datetime] = _created_at()
-
-
-class Usage(Base):
-    """One piece of AI work a user's plan paid for: an answer, a guide or a wiki.
-
-    It belongs to the user, not to the repository, so deleting a repository keeps it."""
-
-    __tablename__ = "usage"
-    __table_args__ = (Index("ix_usage_user_id_created_at", "user_id", "created_at"),)
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    kind: Mapped[str] = mapped_column(String(20))  # question | wiki
-    credits: Mapped[int] = mapped_column(Integer)
     created_at: Mapped[datetime] = _created_at()
 
 

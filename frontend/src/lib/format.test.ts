@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatBytes, githubLines, lineRange, relativeTime, shortSha } from './format'
+import { dailyResetTime, formatBytes, githubLines, lineRange, relativeTime, shortSha } from './format'
 
 describe('format helpers', () => {
   it('says how long ago something happened', () => {
@@ -26,5 +26,13 @@ describe('format helpers', () => {
     expect(githubLines('https://github.com/o/r', null, 'a.py', 5)).toBe(
       'https://github.com/o/r/blob/HEAD/a.py#L5',
     )
+  })
+})
+
+describe('dailyResetTime', () => {
+  it('gives the next midnight UTC in local time', () => {
+    const local = new Date('2026-12-26T00:00:00Z')
+    const expected = local.toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' })
+    expect(dailyResetTime(new Date('2026-12-25T18:00:00Z'))).toBe(expected)
   })
 })

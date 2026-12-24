@@ -138,7 +138,7 @@ rule and see whether Hit@1 and MRR go up or down.
 
 ## Week 4: the assistant (RAG)
 
-Read: `llm.py`, `rag.py`, `plans.py`, `usage.py`, `routes/conversations.py`,
+Read: `llm.py`, `rag.py`, `usage.py`, `routes/conversations.py`,
 `routes/guide.py`, `wiki.py`, `routes/wiki.py`, `tests/test_assistant.py`,
 `tests/test_llm.py`, `tests/test_wiki.py`.
 

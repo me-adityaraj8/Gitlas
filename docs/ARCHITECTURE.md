@@ -45,8 +45,7 @@ that explains it; this table is the map.
 | `fallback.py` | Several models behind one: when a model is busy, the next one answers |
 | `rag.py` | Answers and guides written from retrieved code, with citations |
 | `wiki.py` | The repository wiki: plan an outline, write each page from its sources, a few at a time |
-| `plans.py` | What each plan allows, all in one place |
-| `usage.py` | What a user has used of their plan, and the checks before adding or asking for more |
+| `usage.py` | The daily question limit |
 | `evaluation.py` | The retrieval and answer evaluation ([EVALUATION.md](EVALUATION.md)) |
 
 ## A request, start to finish
@@ -189,8 +188,8 @@ background, so they wait for a per-minute limit to pass instead.
 
 The **repository guide** uses the same pipeline with a fixed request (what the
 project does, how it is organized, where to start reading). It is saved per
-commit and marked outdated after a re-index. Each answer, guide and wiki adds a
-row to `usage`, which is checked against the user's plan before the next one.
+commit and marked outdated after a re-index. Answers and guides count toward a
+daily limit per user (50 by default), computed from stored rows.
 
 ## The wiki
 
@@ -228,7 +227,7 @@ The frontend is in `frontend/src/`.
 | Folder | What's there |
 |---|---|
 | `App.tsx` | The routes. Pages under `/repos` require sign-in; `/repos/:repoId/*` is the repository workspace |
-| `pages/` | One component per screen: landing (its sections are in `pages/landing/`), pricing (`pages/pricing/`), sign-in, dashboard, add repository, the public wiki (`PublicWiki.tsx`), and `pages/repo/` for the workspace (overview, wiki, files, search, ask, architecture, notes, history) |
+| `pages/` | One component per screen: landing (its sections are in `pages/landing/`), sign-in, dashboard, add repository, the public wiki (`PublicWiki.tsx`), and `pages/repo/` for the workspace (overview, wiki, files, search, ask, architecture, notes, history) |
 | `components/` | Shared pieces: the app shell, command palette, code viewer, Markdown with citation chips, Mermaid diagrams, the wiki reader (`WikiView.tsx`), the landing page's wiki finder (`WikiFinder.tsx`), the notes page (`Logbook.tsx`), file tree, source panel |
 | `data/`, `assets/` | The example on the landing page: Flask's files and imports, answers Gitlas gave about it, and the pictures of its relief map, which `frontend/scripts/terrain/` draws |
 | `lib/api.ts` | The only place that calls the backend. Adds the token, turns error responses into `ApiError` |
@@ -273,8 +272,8 @@ The wiki reader is built to feel instant:
   or Google uses `state` and PKCE, and the provider's access token is never
   stored.
 - **Limits.** 10 sign-in attempts per 5 minutes per IP, 300 API requests a
-  minute per IP, and per-plan limits on repositories, stored code, questions
-  and wikis (`plans.py`).
+  minute per IP, 10 repositories and 50 questions a day per user, and size
+  limits on what gets indexed.
 
 ## Deliberately simple
 

@@ -1,11 +1,12 @@
-"""The repository guide (a generated onboarding overview) and starter questions."""
+"""The repository guide (a generated onboarding overview), starter questions and usage."""
 
 import logging
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 
+from app.config import settings
 from app.deps import CurrentUser, DbSession
 from app.llm import LLM, LLMError
 from app.models import RepoGuide, Repository
@@ -13,8 +14,8 @@ from app.providers import get_llm
 from app.rag import generate_guide, starter_questions
 from app.routes.conversations import require_llm, require_ready
 from app.routes.repositories import get_owned_repository
-from app.schemas import GuideOut
-from app.usage import check_question_quota, record_usage, start_of_today
+from app.schemas import GuideOut, UsageOut
+from app.usage import check_question_quota, questions_today, start_of_today
 
 logger = logging.getLogger("gitlas.assistant")
 router = APIRouter(tags=["guide"])
@@ -82,7 +83,6 @@ def create_guide(
         latency_ms=answer.latency_ms,
     )
     db.add(guide)
-    record_usage(db, user.id, "question")
     db.commit()
     logger.info(
         "guide repo=%s sources=%s tokens=%s/%s latency=%sms",
@@ -100,3 +100,20 @@ def create_guide(
 @router.get("/repositories/{repository_id}/suggestions", response_model=list[str])
 def get_suggestions(repository_id: int, db: DbSession, user: CurrentUser) -> list[str]:
     return starter_questions(get_owned_repository(db, user, repository_id))
+
+
+# GET /api/usage: user ne aaj kitne sawaal pooche, kitne bache, kitne repos hain, aur ek repo kitna
+# bada ho sakta hai, yeh batata hai. Frontend saari limits yahin se dikhata hai.
+@router.get("/usage", response_model=UsageOut)
+def get_usage(db: DbSession, user: CurrentUser) -> UsageOut:
+    used = questions_today(db, user)
+    repositories = db.scalar(select(func.count()).where(Repository.user_id == user.id))
+    return UsageOut(
+        questions_today=used,
+        questions_per_day=settings.max_questions_per_day,
+        questions_left=max(0, settings.max_questions_per_day - used),
+        repositories=repositories,
+        repositories_max=settings.max_repos_per_user,
+        max_repo_files=settings.max_repo_files,
+        max_repo_bytes=settings.max_total_bytes,
+    )

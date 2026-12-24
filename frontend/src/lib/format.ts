@@ -93,3 +93,10 @@ export function formatBytes(bytes: number): string {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
+
+// Roz ke sawaal kab wapas milenge, user ke apne time mein. Server UTC ke hisaab se ginta hai,
+// isliye India mein din 5:30 baje badalta hai; "midnight UTC" padh ke hisaab na lagana pade.
+export function dailyResetTime(now = new Date()): string {
+  const midnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1)
+  return new Date(midnight).toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' })
+}

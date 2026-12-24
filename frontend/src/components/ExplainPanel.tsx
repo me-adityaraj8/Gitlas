@@ -8,7 +8,6 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router'
 
-import { questionsLeftText } from '../lib/plans'
 import { useAsk, useConversation, useHealth, useUsage } from '../lib/queries'
 import { repoPath } from '../lib/repoPages'
 import type { Citation, Repository } from '../lib/types'
@@ -178,7 +177,7 @@ export function ExplainPanel({ repo, path }: { repo: Repository; path: string })
         </div>
         {usage.data && (
           <p className="mt-1.5 px-1 text-[12px] text-ink-faint">
-            {questionsLeftText(usage.data)}
+            {usage.data.questions_left} of {usage.data.questions_per_day} questions left today
           </p>
         )}
       </form>

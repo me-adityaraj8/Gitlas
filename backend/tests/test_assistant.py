@@ -2,6 +2,7 @@ import re
 
 import pytest
 
+from app.config import settings
 from app.llm import LLMError
 from app.main import app
 from app.providers import get_embedder, get_github_client, get_llm
@@ -131,6 +132,20 @@ def test_assistant_is_off_without_credentials(client, auth_headers, repo_id):
 
     assert response.status_code == 503
     assert "no AI model key" in response.json()["detail"]
+
+
+def test_daily_question_limit(client, auth_headers, repo_id, llm, monkeypatch):
+    monkeypatch.setattr(settings, "max_questions_per_day", 1)
+
+    assert start(client, auth_headers, repo_id).status_code == 201
+    over = start(client, auth_headers, repo_id)
+
+    assert over.status_code == 429
+    usage = client.get("/api/usage", headers=auth_headers).json()
+    assert usage["questions_today"] == 1
+    assert usage["questions_left"] == 0
+    assert usage["max_repo_files"] == settings.max_repo_files
+    assert usage["max_repo_bytes"] == settings.max_total_bytes
 
 
 def test_conversations_are_private(client, auth_headers, repo_id, llm):

@@ -222,21 +222,9 @@ export function useSuggestions(repoId: number, enabled = true) {
   })
 }
 
-// User ka plan, uski limits aur ab tak ka istemaal laata hai: dashboard ka meter, "questions left"
-// aur pricing page ke liye. Signed out ho toh `enabled` false rakho.
-export function useUsage(enabled = true) {
-  return useQuery({ queryKey: ['usage'], queryFn: () => api<Usage>('/api/usage'), enabled })
-}
-
-// Pro ki early-access list mein naam daalne ya hataane ki mutation. Server ka naya usage seedha cache
-// mein jaata hai, isliye button turant badalta hai.
-export function useEarlyAccess() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (wanted: boolean) =>
-      api<Usage>('/api/early-access', { method: 'PUT', body: { wanted } }),
-    onSuccess: (usage) => queryClient.setQueryData(['usage'], usage),
-  })
+// Aaj ke sawaal aur repo limits laata hai, dashboard pe dikhane ke liye.
+export function useUsage() {
+  return useQuery({ queryKey: ['usage'], queryFn: () => api<Usage>('/api/usage') })
 }
 
 // Ek repo ki saari conversations ki list laata hai, History page ke liye.

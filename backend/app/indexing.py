@@ -33,8 +33,7 @@ from app.embeddings import Embedder, EmbeddingError, document_text, make_batches
 from app.file_filter import classify_path, decode_source, redact_secrets
 from app.github_client import GitHubClient, GitHubError, RepoRef, TreeEntry, read_tarball
 from app.insights import IndexedFile, compute_insights, github_details
-from app.models import Chunk, RepoFile, Repository, User
-from app.plans import Plan, plan_of
+from app.models import Chunk, RepoFile, Repository
 
 logger = logging.getLogger("gitlas.indexing")
 
@@ -108,9 +107,9 @@ def _importance(path: str) -> tuple:
     return is_test_path(path), is_example_path(path), path.count("/"), path
 
 
-# Paths aur sizes dekh ke chunta hai ki kaunsi files index hongi, user ke plan ki limits ke
-# andar. Saath mein batata hai ki baaki kyun chhodi gayi.
-def _select_files(entries: list[TreeEntry], plan: Plan) -> tuple[dict[str, str], Counter[str]]:
+# Paths aur sizes dekh ke chunta hai ki kaunsi files index hongi, limits ke andar. Saath mein
+# batata hai ki baaki kyun chhodi gayi.
+def _select_files(entries: list[TreeEntry]) -> tuple[dict[str, str], Counter[str]]:
     """The files to index (path -> language), and how many were skipped for each reason."""
     skipped: Counter[str] = Counter()
     eligible = []
@@ -126,8 +125,8 @@ def _select_files(entries: list[TreeEntry], plan: Plan) -> tuple[dict[str, str],
     total_bytes = 0
     for entry, language in eligible:
         if (
-            len(selected) >= plan.files_per_repository
-            or total_bytes + entry.size > plan.bytes_per_repository
+            len(selected) >= settings.max_repo_files
+            or total_bytes + entry.size > settings.max_total_bytes
         ):
             skipped[OVER_LIMITS] += 1
             continue
@@ -169,7 +168,6 @@ def _known_vectors(db: Session, repo: Repository) -> dict[str, list[float]]:
 def _run(db: Session, repository_id: int, github: GitHubClient) -> None:
     repo = _set_stage(db, repository_id, "fetching", status="indexing", error=None, warning=None)
     ref = RepoRef(repo.owner, repo.name)
-    plan = plan_of(db.get(User, repo.user_id))
 
     # 1. Metadata and the commit to index.
     metadata = github.get_repo(ref)
@@ -189,7 +187,7 @@ def _run(db: Session, repository_id: int, github: GitHubClient) -> None:
             raise IndexingError(
                 "This repository has too many files: GitHub returned only part of the list."
             )
-        selected, skipped = _select_files(entries, plan)
+        selected, skipped = _select_files(entries)
         if not selected:
             raise IndexingError("No supported source files were found in this repository.")
         _set_stage(

@@ -41,7 +41,7 @@ from sqlalchemy.engine import make_url  # noqa: E402
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 TABLES = (
     "users, auth_sessions, repositories, files, chunks, conversations, messages, "
-    "repo_guides, wikis, wiki_pages, usage"
+    "repo_guides, wikis, wiki_pages"
 )
 
 

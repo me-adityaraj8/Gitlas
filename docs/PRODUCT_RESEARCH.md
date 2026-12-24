@@ -31,7 +31,7 @@ On 19 December 2026 we looked at [repolens.live](https://www.repolens.live/), a 
 
 ### What we leave out
 
-- **Payments.** Free and Pro plans came later (`DECISIONS.md`, 22), but nothing can be bought.
+- **Billing and pricing.** Gitlas is free for everyone, with no paid plan (`DECISIONS.md`, 22).
 - **Share links.** Publishing conversations would open a path for exposing data. Per-user isolation matters more here. (Wikis are the exception, added later: an owner can share one, see section 2.)
 - **Multiple workspaces and notifications.** One user has one workspace. Indexing progress shows in the app.
 - **A job queue (BullMQ or similar).** FastAPI background tasks are enough for one server. If indexing moves to separate workers, the upgrade path is a Redis-backed queue such as RQ, arq or Celery (see `DECISIONS.md`).
@@ -141,7 +141,7 @@ What we took:
 
 Gitlas maps Python as well as JavaScript and TypeScript. The whole graph comes in one request (`GET /api/repositories/{id}/graph`) and the browser follows the links, so choosing files and switching views makes no further requests.
 
-Left out: storm's checkout. Gitlas later got Free and Pro plans of its own; Pro isn't on sale.
+Left out: storm's Free and Pro plans and checkout. Gitlas keeps its single repository limit per account.
 
 On expressjs/express (commit 43fca52), the map holds 142 code files. Changing `lib/utils.js` may reach 12 of them: 7 directly and 5 further down the chain, 6 of them tests.
 

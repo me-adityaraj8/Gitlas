@@ -5,16 +5,44 @@
  */
 import { ExternalLink, Star } from 'lucide-react'
 import { useEffect } from 'react'
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 
-import { PublicHeader } from '../components/PublicHeader'
+import { Wordmark } from '../components/Logo'
+import { ThemeToggle } from '../components/ThemeToggle'
 import { ButtonLink, ErrorNotice, Notice, PageLoader, Spinner } from '../components/ui'
 import { WikiView } from '../components/WikiView'
 import { ApiError } from '../lib/api'
+import { useAuth } from '../lib/auth'
 import { formatNumber, relativeTime, shortSha } from '../lib/format'
 import { usePublicWiki } from '../lib/queries'
 import type { Wiki } from '../lib/types'
 import { findPage, isWriting, publicWikiPath, writtenPages } from '../lib/wiki'
+
+// Public wiki ki upar ki bar: logo, aur signed in ho toh "Your repositories", warna "Sign in".
+// Email yahan nahi dikhta.
+function PublicHeader() {
+  const { user, loading } = useAuth()
+  return (
+    <header className="sticky top-0 z-30 flex h-12 items-center gap-4 border-b border-line bg-canvas/85 px-4 backdrop-blur">
+      <Link to="/" className="shrink-0 rounded-md" aria-label="Gitlas home">
+        <Wordmark />
+      </Link>
+      <div className="ml-auto flex items-center gap-1">
+        <ThemeToggle />
+        {!loading &&
+          (user ? (
+            <ButtonLink to="/repos" variant="ghost">
+              Your repositories
+            </ButtonLink>
+          ) : (
+            <ButtonLink to="/sign-in" variant="ghost">
+              Sign in
+            </ButtonLink>
+          ))}
+      </div>
+    </header>
+  )
+}
 
 // Wiki ke upar repo ki jaankari: naam, description, stars, kis commit se likhi gayi, kab likhi
 // gayi, aur GitHub link.

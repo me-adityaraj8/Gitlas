@@ -184,21 +184,12 @@ export type Guide = {
   outdated: boolean
 }
 
-/** The user's plan. A limit is null when the plan doesn't count that way. */
 export type Usage = {
-  plan: 'free' | 'pro'
-  early_access: boolean
   questions_today: number
-  questions_per_day: number | null
+  questions_per_day: number
   questions_left: number
-  wikis_this_month: number
-  wikis_per_month: number | null
-  credits_used: number
-  credits_per_month: number | null
   repositories: number
   repositories_max: number
-  bytes_stored: number
-  bytes_stored_max: number
   max_repo_files: number
   max_repo_bytes: number
 }

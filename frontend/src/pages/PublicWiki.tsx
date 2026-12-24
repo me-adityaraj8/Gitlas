@@ -1,6 +1,6 @@
 /**
  * The public wiki at /owner/name (and /owner/name/page-slug), like a docs site:
- * anyone can read it, signed in or not. Source links open GitHub at the commit
+ * once its owner shares it, anyone can read it, signed in or not. Source links open GitHub at the commit
  * the wiki was written from.
  */
 import { ExternalLink, Star } from 'lucide-react'
@@ -81,19 +81,19 @@ function RepositoryBar({ wiki }: { wiki: Wiki }) {
   )
 }
 
-// Wiki na mile tab dikhta hai: ya toh URL GitHub repo jaisa nahi hai, ya us repo ki wiki abhi bani
-// nahi; doosre case mein "Index owner/name" button deta hai.
+// Wiki na mile tab dikhta hai: ya toh URL GitHub repo jaisa nahi hai, ya us repo ki wiki bani nahi
+// ya share nahi hui (server dono mein same jawaab deta hai); doosre case mein "Index owner/name" button deta hai.
 function Missing({ owner, name, invalid }: { owner: string; name: string; invalid: boolean }) {
   const githubUrl = `https://github.com/${owner}/${name}`
   return (
     <div className="mx-auto max-w-lg py-16">
       <h1 className="text-2xl">
-        {invalid ? 'That isn’t a GitHub repository' : `There’s no wiki for ${owner}/${name} yet`}
+        {invalid ? 'That isn’t a GitHub repository' : `There’s no shared wiki for ${owner}/${name}`}
       </h1>
       <p className="mt-2 text-ink-muted">
         {invalid
           ? 'Wiki addresses follow GitHub: /owner/name, for example /expressjs/express.'
-          : 'Wikis are written for public GitHub repositories after they are indexed on Gitlas.'}
+          : 'Wikis stay private until their owner shares them. If this one is yours, share it from its Wiki tab. Otherwise, index the repository to get your own.'}
       </p>
       <div className="mt-6 flex flex-wrap gap-2">
         {!invalid && (
@@ -110,7 +110,7 @@ function Missing({ owner, name, invalid }: { owner: string; name: string; invali
   )
 }
 
-// /owner/name page: bina sign in kisi bhi repo ki wiki. Loading, error, wiki nahi mili, aur likhi
+// /owner/name page: bina sign in share ki hui wiki. Loading, error, wiki nahi mili, aur likhi
 // ja rahi wiki (progress ke saath) sab states sambhalta hai, aur browser tab ka title page ke naam
 // pe rakhta hai.
 export function PublicWiki() {

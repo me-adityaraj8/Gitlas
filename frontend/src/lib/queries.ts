@@ -326,6 +326,20 @@ export function useWriteWiki(repoId: number) {
   })
 }
 
+// Wiki ko share ya private karne ki mutation. Server ka naya jawaab cache mein daalta hai, aur us
+// repo ki public copy hata deta hai taaki public page purani haalat na dikhaye.
+export function useShareWiki(repoId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (shared: boolean) =>
+      api<Wiki>(`/api/repositories/${repoId}/wiki/sharing`, { method: 'PUT', body: { shared } }),
+    onSuccess: (wiki) => {
+      queryClient.setQueryData(['wiki', repoId], wiki)
+      queryClient.removeQueries({ queryKey: ['public-wiki'] })
+    },
+  })
+}
+
 // Public wiki ki query settings ek jagah: owner/name lowercase key mein, taaki "Express" aur
 // "express" ek hi cache use karein.
 const publicWikiQuery = (owner: string, name: string) => ({
@@ -334,10 +348,10 @@ const publicWikiQuery = (owner: string, name: string) => ({
   staleTime: 60_000,
 })
 
-// Kisi ki bhi wiki owner/name se laata hai. Poori wiki ek response mein aati hai, isliye pages
+// Share ki hui wiki owner/name se laata hai. Poori wiki ek response mein aati hai, isliye pages
 // badalne pe koi request nahi jaati; likhi ja rahi ho toh har 3 second poll.
 /**
- * Anyone's wiki, by GitHub name. The whole wiki comes in one response, so moving
+ * A shared wiki, by GitHub name. The whole wiki comes in one response, so moving
  * between its pages needs no request at all.
  */
 export function usePublicWiki(owner: string, name: string) {

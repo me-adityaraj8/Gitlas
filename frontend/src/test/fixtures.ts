@@ -51,6 +51,7 @@ export const WIKI: Wiki = {
     stars: 42,
   },
   commit_sha: 'c0ffee0000000000000000000000000000000000',
+  shared: false,
   status: 'ready',
   error: null,
   model: 'test-model',

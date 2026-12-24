@@ -221,6 +221,8 @@ export type WikiRepository = {
 export type Wiki = {
   repository: WikiRepository
   commit_sha: string
+  /** Anyone with the link can read it. */
+  shared: boolean
   status: WikiStatus
   error: string | null
   model: string | null

@@ -84,17 +84,17 @@ describe('PublicWiki', () => {
     expect(router.state.location.pathname).toBe('/octo/shop')
   })
 
-  it('offers to index a repository that has no wiki', async () => {
+  it('offers to index a repository that has no shared wiki', async () => {
     mockApi({
       'GET /api/wikis/octo/empty': () => ({
         status: 404,
-        body: { detail: "There's no wiki for octo/empty yet." },
+        body: { detail: "There's no shared wiki for octo/empty." },
       }),
     })
     renderPublicWiki('/octo/empty')
 
     expect(
-      await screen.findByRole('heading', { name: 'There’s no wiki for octo/empty yet' }),
+      await screen.findByRole('heading', { name: 'There’s no shared wiki for octo/empty' }),
     ).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Index octo/empty' })).toHaveAttribute(
       'href',

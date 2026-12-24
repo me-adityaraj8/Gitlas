@@ -78,6 +78,7 @@ Each phase leaves the application runnable. A phase is done when its checklist i
 - [x] Gemini and Groq as model providers with free tiers, beside Claude
 - [x] A wiki written in the background after indexing: a planned outline, then cited pages
 - [x] A Wiki tab in each repository, and a public page at `/owner/name`
+- [x] Wikis private until their owner shares them
 - [x] One compressed request per wiki, with an ETag; none when changing pages
 - [x] Mermaid diagrams, loaded only when a wiki has one
 - [x] Landing page: open a wiki from a GitHub link, and example wikis

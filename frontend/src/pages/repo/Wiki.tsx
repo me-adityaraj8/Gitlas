@@ -1,8 +1,17 @@
 /**
  * A repository's wiki tab: write the wiki, watch its pages arrive, read it, and
- * share its public link. The reading itself is done by WikiView.
+ * share it with a public link. The reading itself is done by WikiView.
  */
-import { BookOpenText, Check, Copy, ExternalLink, RefreshCw, Sparkles } from 'lucide-react'
+import {
+  BookOpenText,
+  Check,
+  Copy,
+  ExternalLink,
+  Globe,
+  Lock,
+  RefreshCw,
+  Sparkles,
+} from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 
@@ -19,7 +28,7 @@ import {
 import { WikiView } from '../../components/WikiView'
 import { buttonClass } from '../../lib/styles'
 import { relativeTime, shortSha } from '../../lib/format'
-import { useHealth, useRepoWiki, useWriteWiki } from '../../lib/queries'
+import { useHealth, useRepoWiki, useShareWiki, useWriteWiki } from '../../lib/queries'
 import { useRepo } from '../../lib/repo'
 import { repoPath } from '../../lib/repoPages'
 import type { RepositoryDetail, Wiki as WikiData } from '../../lib/types'
@@ -48,8 +57,57 @@ function CopyLinkButton({ path }: { path: string }) {
       ) : (
         <Copy className="size-3.5" aria-hidden="true" />
       )}
-      {copied ? 'Copied' : 'Copy public link'}
+      {copied ? 'Copied' : 'Copy link'}
     </Button>
+  )
+}
+
+// Wiki kaun padh sakta hai: private ho toh "Share", share ki hui ho toh link copy, public page aur
+// wapas private karne ka button. Shuru mein har wiki private hoti hai.
+function Sharing({ wiki, repoId }: { wiki: WikiData; repoId: number }) {
+  const share = useShareWiki(repoId)
+  const publicPath = publicWikiPath(wiki.repository.owner, wiki.repository.name)
+  const Icon = wiki.shared ? Globe : Lock
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-lg border border-line bg-panel px-4 py-3">
+        <p className="flex items-center gap-2.5 text-[14px]" role="status">
+          <Icon className="size-4 shrink-0 text-ink-muted" aria-hidden="true" />
+          {wiki.shared
+            ? 'Shared. Anyone with the link can read this wiki.'
+            : 'Private. Only you can read this wiki.'}
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          {wiki.shared && (
+            <>
+              <CopyLinkButton path={publicPath} />
+              <Link
+                to={publicPath}
+                target="_blank"
+                rel="noreferrer"
+                className={buttonClass('ghost', 'h-8 px-2.5')}
+              >
+                <ExternalLink className="size-3.5" aria-hidden="true" />
+                Public page
+              </Link>
+            </>
+          )}
+          <Button
+            onClick={() => share.mutate(!wiki.shared)}
+            disabled={share.isPending}
+            className="h-8"
+          >
+            {wiki.shared ? (
+              <Lock className="size-3.5" aria-hidden="true" />
+            ) : (
+              <Globe className="size-3.5" aria-hidden="true" />
+            )}
+            {wiki.shared ? 'Make private' : 'Share'}
+          </Button>
+        </div>
+      </div>
+      {share.isError && <ErrorNotice error={share.error} />}
+    </div>
   )
 }
 
@@ -77,8 +135,8 @@ function WritingProgress({ wiki }: { wiki: WikiData }) {
 }
 
 // Repo ke Wiki tab ka asli kaam: wiki na ho toh "Write the wiki", likhi ja rahi ho toh progress,
-// fail ho toh error, aur ready ho toh commit/model ki jaankari, public link copy, missing pages
-// dobara likhna, aur neeche WikiView.
+// fail ho toh error, aur ready ho toh commit/model ki jaankari, sharing, missing pages dobara
+// likhna, aur neeche WikiView.
 function WikiReady({ repo }: { repo: RepositoryDetail }) {
   const { slug } = useParams()
   const wiki = useRepoWiki(repo.id)
@@ -110,7 +168,7 @@ function WikiReady({ repo }: { repo: RepositoryDetail }) {
         <p>
           A set of linked pages that explain {repo.full_name}: what it does and how its parts
           fit together, each page citing the files and lines it describes. Pages appear as
-          they&apos;re written, and anyone with the link can read the wiki.
+          they&apos;re written. Only you can read the wiki until you share it.
         </p>
         {modelOff && (
           <p className="mt-2 text-failed">
@@ -130,7 +188,6 @@ function WikiReady({ repo }: { repo: RepositoryDetail }) {
   let rewriteLabel = 'Write it again'
   if (current.outdated) rewriteLabel = 'Rewrite for the new commit'
   else if (written > 0) rewriteLabel = missing === 1 ? 'Write the missing page' : 'Write the missing pages'
-  const publicPath = publicWikiPath(current.repository.owner, current.repository.name)
   const rewrite = (
     <Button
       onClick={() => write.mutate()}
@@ -146,6 +203,7 @@ function WikiReady({ repo }: { repo: RepositoryDetail }) {
     <>
       <div className="mb-6 space-y-3">
         {isWriting(current) && <WritingProgress wiki={current} />}
+        {current.status !== 'failed' && <Sharing wiki={current} repoId={repo.id} />}
 
         {current.status === 'failed' && (
           <Notice tone="error" action={rewrite}>
@@ -160,19 +218,7 @@ function WikiReady({ repo }: { repo: RepositoryDetail }) {
               {current.finished_at && <> {relativeTime(current.finished_at)}</>}
               {current.model && <> by {current.model}</>}
             </p>
-            <div className="flex flex-wrap items-center gap-2">
-              {canRewrite && rewrite}
-              <CopyLinkButton path={publicPath} />
-              <Link
-                to={publicPath}
-                target="_blank"
-                rel="noreferrer"
-                className={buttonClass('ghost', 'h-8 px-2.5')}
-              >
-                <ExternalLink className="size-3.5" aria-hidden="true" />
-                Public page
-              </Link>
-            </div>
+            {canRewrite && rewrite}
           </div>
         )}
 

@@ -312,6 +312,7 @@ class WikiPageOut(BaseModel):
 class WikiOut(BaseModel):
     repository: WikiRepositoryOut
     commit_sha: str
+    shared: bool  # anyone with the link can read it
     status: Literal["queued", "planning", "writing", "ready", "failed"]
     error: str | None
     model: str | None
@@ -324,8 +325,12 @@ class WikiOut(BaseModel):
     pages: list[WikiPageOut]
 
 
+class WikiSharingIn(BaseModel):
+    shared: bool
+
+
 class WikiSummaryOut(BaseModel):
-    """A ready wiki in the public list."""
+    """A shared wiki in the public list."""
 
     owner: str
     name: str

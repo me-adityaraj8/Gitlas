@@ -68,7 +68,7 @@ describe('Wiki tab', () => {
     expect(within(pages).getByText('(being written)')).toBeInTheDocument()
   })
 
-  it('links citations to the file explorer and shares the public page', async () => {
+  it('links citations to the file explorer and offers to write a missing page', async () => {
     mockApi({ 'GET /api/health': HEALTH, 'GET /api/repositories/1/wiki': WIKI })
     renderWiki()
 
@@ -77,10 +77,36 @@ describe('Wiki tab', () => {
       'href',
       '/repos/1/files?path=app%2Fmain.py&lines=3-9',
     )
-    expect(screen.getByRole('link', { name: /Public page/ })).toHaveAttribute('href', '/octo/shop')
-    expect(screen.getByRole('button', { name: 'Copy public link' })).toBeInTheDocument()
     // One page failed, so writing just that page is offered.
     expect(screen.getByText(/One page couldn.t be written/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Write the missing page' })).toBeInTheDocument()
+  })
+
+  it('is private until shared, and can be made private again', async () => {
+    let shared = false
+    const calls = mockApi({
+      'GET /api/health': HEALTH,
+      'GET /api/repositories/1/wiki': () => ({ body: { ...WIKI, shared } }),
+      'PUT /api/repositories/1/wiki/sharing': () => {
+        shared = !shared
+        return { body: { ...WIKI, shared } }
+      },
+    })
+    renderWiki()
+
+    expect(await screen.findByText('Private. Only you can read this wiki.')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Public page' })).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Share' }))
+    expect(await screen.findByRole('link', { name: 'Public page' })).toHaveAttribute(
+      'href',
+      '/octo/shop',
+    )
+    expect(screen.getByRole('button', { name: 'Copy link' })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Make private' }))
+    expect(await screen.findByText('Private. Only you can read this wiki.')).toBeInTheDocument()
+    const sent = calls.filter((call) => call.method === 'PUT').map((call) => call.body)
+    expect(sent).toEqual([{ shared: true }, { shared: false }])
   })
 })

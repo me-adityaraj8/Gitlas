@@ -249,7 +249,8 @@ export function Landing() {
           <div className="grid gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)]">
             <div>
               <Heading title="Read a wiki, no account needed.">
-                Wikis describe public code, so anyone with the link can open them.
+                Your wikis are private until you share them. Then anyone with the link can read
+                them.
               </Heading>
               <div className="mt-8">
                 <WikiFinder />

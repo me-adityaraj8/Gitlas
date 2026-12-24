@@ -11,12 +11,14 @@ from typing import Any
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     DateTime,
     ForeignKey,
     Integer,
     String,
     Text,
     UniqueConstraint,
+    false,
     func,
     text,
 )
@@ -223,7 +225,8 @@ class Wiki(Base):
 
     It is written in the background. `status` goes queued -> planning -> writing ->
     ready, or failed with `error`. Pages appear one by one while it is being written.
-    A ready wiki is public: anyone can read it at /<owner>/<name> without signing in.
+    It is private until its owner shares it. Then anyone can read it at /<owner>/<name>
+    without signing in.
     """
 
     __tablename__ = "wikis"
@@ -233,6 +236,7 @@ class Wiki(Base):
         ForeignKey("repositories.id", ondelete="CASCADE"), unique=True
     )
     commit_sha: Mapped[str] = mapped_column(String(40))  # the indexed commit it describes
+    shared: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     status: Mapped[str] = mapped_column(String(20), default="queued")
     error: Mapped[str | None] = mapped_column(Text)
     model: Mapped[str | None] = mapped_column(String(100))

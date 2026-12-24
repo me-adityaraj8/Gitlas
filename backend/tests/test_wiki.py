@@ -228,8 +228,44 @@ def test_the_wiki_fails_when_no_page_can_be_written(client, auth_headers, add_re
     assert "rate limit" in wiki["error"]
 
 
-def test_anyone_can_read_a_ready_wiki_and_browsers_can_reuse_it(client, add_repo):
-    add_repo(FakeWikiLLM())
+def share(client, repo_id, headers, shared=True):
+    url = f"/api/repositories/{repo_id}/wiki/sharing"
+    return client.put(url, json={"shared": shared}, headers=headers)
+
+
+def test_a_wiki_is_private_until_its_owner_shares_it(client, auth_headers, add_repo, monkeypatch):
+    monkeypatch.setattr(wiki_routes, "EXAMPLES", ("octo/shop",))
+    repo_id = add_repo(FakeWikiLLM())
+    stranger = register(client, "eve@example.com")
+
+    private = client.get("/api/wikis/octo/shop")
+    missing = client.get("/api/wikis/octo/elsewhere")
+    assert private.status_code == missing.status_code == 404
+    assert private.json()["detail"].replace("shop", "elsewhere") == missing.json()["detail"]
+    assert client.get("/api/wikis").json() == []
+    assert share(client, repo_id, stranger).status_code == 404
+    assert client.get("/api/wikis/octo/shop").status_code == 404
+
+    assert share(client, repo_id, auth_headers).json()["shared"] is True
+    etag = client.get("/api/wikis/octo/shop").headers["etag"]
+    assert share(client, repo_id, auth_headers, shared=False).json()["shared"] is False
+    again = client.get("/api/wikis/octo/shop", headers={"If-None-Match": etag})
+    assert again.status_code == 404  # a browser's old copy isn't confirmed either
+
+
+def test_a_rewritten_wiki_stays_shared(client, auth_headers, add_repo, db):
+    repo_id = add_repo(FakeWikiLLM(fail_titles=("Web client",)))
+    share(client, repo_id, auth_headers)
+
+    app.dependency_overrides[get_llm] = lambda: FakeWikiLLM()
+    rewrite = client.post(f"/api/repositories/{repo_id}/wiki", headers=auth_headers)
+
+    assert rewrite.status_code == 202
+    assert client.get("/api/wikis/octo/shop").status_code == 200
+
+
+def test_anyone_can_read_a_shared_wiki_and_browsers_can_reuse_it(client, auth_headers, add_repo):
+    share(client, add_repo(FakeWikiLLM()), auth_headers)
 
     first = client.get("/api/wikis/OCTO/Shop")  # no sign-in; names match in any case
     etag = first.headers["etag"]
@@ -238,15 +274,15 @@ def test_anyone_can_read_a_ready_wiki_and_browsers_can_reuse_it(client, add_repo
     assert first.status_code == 200
     assert first.json()["repository"]["full_name"] == "octo/shop"
     assert "user_id" not in first.text and "notes" not in first.text
-    assert first.headers["cache-control"].startswith("public, max-age=60")
+    assert first.headers["cache-control"] == "private, no-cache"
     assert first.headers["content-encoding"] == "gzip"  # compressed on the way out
     assert second.status_code == 304
     assert client.get("/api/wikis/octo/elsewhere").status_code == 404
     assert client.get("/api/wikis/octo/bad%20name").status_code == 422
 
 
-def test_the_public_list_shows_examples_but_not_what_people_add(client, add_repo, monkeypatch):
-    add_repo(FakeWikiLLM())
+def test_the_public_list_shows_only_chosen_examples(client, auth_headers, add_repo, monkeypatch):
+    share(client, add_repo(FakeWikiLLM()), auth_headers)
     assert client.get("/api/wikis").json() == []
 
     monkeypatch.setattr(wiki_routes, "EXAMPLES", ("pallets/flask", "octo/shop"))

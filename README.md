@@ -59,8 +59,8 @@ number opens the lines behind it, side by side with the text.
 ### A wiki for each repository
 
 Once a repository is indexed, Gitlas writes up to 12 linked pages about it, with
-references to the code and diagrams where they help. A wiki is public at the same
-path as on GitHub: `github.com/pallets/itsdangerous` becomes
+references to the code and diagrams where they help. A wiki is private until its
+owner shares it. Then anyone can read it at the same path as on GitHub: `github.com/pallets/itsdangerous` becomes
 [`gitlas.com/pallets/itsdangerous`](https://gitlas.com/pallets/itsdangerous).
 
 <picture>

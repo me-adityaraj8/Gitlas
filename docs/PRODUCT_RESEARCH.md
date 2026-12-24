@@ -32,10 +32,10 @@ On 19 December 2026 we looked at [repolens.live](https://www.repolens.live/), a 
 ### What we leave out
 
 - **Billing and pricing.** There are no payments in a portfolio project.
-- **Share links.** Publishing conversations would open a path for exposing data. Per-user isolation matters more here. (Wikis are the exception, added later: they only describe public code, see section 2.)
+- **Share links.** Publishing conversations would open a path for exposing data. Per-user isolation matters more here. (Wikis are the exception, added later: an owner can share one, see section 2.)
 - **Multiple workspaces and notifications.** One user has one workspace. Indexing progress shows in the app.
 - **A job queue (BullMQ or similar).** FastAPI background tasks are enough for one server. If indexing moves to separate workers, the upgrade path is a Redis-backed queue such as RQ, arq or Celery (see `DECISIONS.md`).
-- **A live demo without signing in.** It would need a shared account, which can be abused. The landing page lets you explore one real repository, Flask, instead, and since section 2, anyone can read the public wikis.
+- **A live demo without signing in.** It would need a shared account, which can be abused. The landing page lets you explore one real repository, Flask, instead, and since section 2, anyone can read the shared wikis.
 
 ### Where we differ on purpose
 
@@ -77,7 +77,7 @@ The first view is fast because it is pre-rendered and cached. Moving between pag
 | Idea | How Gitlas does it |
 |---|---|
 | A wiki per repository | Written in the background after indexing: one model call plans up to 12 pages and their key files, then each page is written from its own sources ([ARCHITECTURE.md](ARCHITECTURE.md#the-wiki)). |
-| The GitHub path | Public wikis live at `/owner/name`. The landing page also opens one from any pasted GitHub link, including links to a branch or a file. |
+| The GitHub path | Shared wikis live at `/owner/name`. The landing page also opens one from any pasted GitHub link, including links to a branch or a file. |
 | Numbered page tree | Sections "1", "2" and pages inside them "2.1", in a list beside the page that folds away on phones. |
 | Relevant source files | A folded list at the top of each page, linking to the file explorer in the app or to GitHub on the public page. |
 | Citations with line ranges | `file:lines` chips inside the text. The server only keeps citations that point at sources it handed to the model. |
@@ -89,7 +89,7 @@ The first view is fast because it is pre-rendered and cached. Moving between pag
 - **One request per wiki, none per page.** The API sends the whole wiki at once (gzip, with an ETag for `304`s), so changing pages is only a route change. This suits wikis of at most 12 pages; DeepWiki's per-page loading suits much larger ones.
 - **Diagrams on demand.** Mermaid is split into its own files and downloaded only when a wiki has a diagram, so other pages don't pay for it.
 - **No pre-rendered HTML.** Gitlas is a single-page app, so the first view needs its JavaScript and search engines see less. Pre-rendering would need a server-side framework, which isn't worth it for this project.
-- **Indexing needs an account.** Anyone can read a wiki, but writing one costs model calls, so only signed-in users can start it.
+- **Indexing needs an account.** Anyone can read a shared wiki, but writing one costs model calls, so only signed-in users can start it.
 
 ### Measured in Gitlas
 

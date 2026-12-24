@@ -1,9 +1,8 @@
-"""Repository wikis: write one, read your own, and read anyone's without signing in.
+"""Repository wikis: write one, read your own, share it, and read shared ones without signing in.
 
-Wikis only describe public GitHub repositories (private ones can't be added), so a
-ready wiki is public, like a page on a docs site: GET /api/wikis/{owner}/{name}
-needs no account. Everything else a user has (notes, conversations) stays private, and
-so does what they added: only a few examples are ever listed.
+A wiki is private until its owner shares it. Then GET /api/wikis/{owner}/{name} serves it
+to anyone, like a page on a docs site. A private wiki gets the same 404 as one that
+doesn't exist, so nobody can find out which repositories other people added.
 
 The public endpoint is built to be fast: the whole wiki comes in one response, so
 the app switches pages without another request; it is compressed (GZip, in
@@ -33,7 +32,13 @@ from app.models import Repository, Wiki, WikiPage
 from app.providers import get_embedder, get_llm
 from app.routes.conversations import require_llm, require_ready
 from app.routes.repositories import get_owned_repository
-from app.schemas import WikiOut, WikiPageOut, WikiRepositoryOut, WikiSummaryOut
+from app.schemas import (
+    WikiOut,
+    WikiPageOut,
+    WikiRepositoryOut,
+    WikiSharingIn,
+    WikiSummaryOut,
+)
 from app.wiki import WRITING, start_wiki, write_wiki
 
 router = APIRouter(tags=["wiki"])
@@ -57,6 +62,7 @@ def wiki_out(db: Session, wiki: Wiki, repo: Repository) -> WikiOut:
     return WikiOut(
         repository=WikiRepositoryOut.model_validate(repo),
         commit_sha=wiki.commit_sha,
+        shared=wiki.shared,
         status=wiki.status,
         error=wiki.error,
         model=wiki.model,
@@ -122,12 +128,27 @@ def create_wiki(
     return wiki_out(db, wiki, repo)
 
 
-# GET /api/wikis: landing page ke example wikis. Sirf EXAMPLES wale repos aate hain, kyunki sabki
-# wikis dikhane se pata chal jaata ki log kaunse repos dekh rahe hain. Ek repo kai users ne add kiya
-# ho toh bhi ek hi baar dikhta hai.
+# PUT /api/repositories/{id}/wiki/sharing: wiki ko share ya private karta hai. Sirf owner kar sakta
+# hai; band karte hi public link 404 dene lagta hai.
+@router.put("/repositories/{repository_id}/wiki/sharing", response_model=WikiOut)
+def set_sharing(
+    repository_id: int, body: WikiSharingIn, db: DbSession, user: CurrentUser
+) -> WikiOut:
+    repo = get_owned_repository(db, user, repository_id)
+    wiki = db.scalar(select(Wiki).where(Wiki.repository_id == repo.id))
+    if wiki is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "This repository has no wiki yet.")
+    wiki.shared = body.shared
+    db.commit()
+    return wiki_out(db, wiki, repo)
+
+
+# GET /api/wikis: landing page ke example wikis. Sirf EXAMPLES wale repos aate hain, aur
+# woh bhi tab jab owner ne wiki share ki ho. Ek repo kai users ne share kiya ho toh bhi ek hi baar
+# dikhta hai.
 @router.get("/wikis", response_model=list[WikiSummaryOut])
 def list_example_wikis(db: DbSession) -> list[WikiSummaryOut]:
-    """The example wikis that are ready, in the order of EXAMPLES. Public."""
+    """The example wikis that are ready and shared, in the order of EXAMPLES. Public."""
     page_count = (
         select(func.count())
         .where(WikiPage.wiki_id == Wiki.id, WikiPage.status == "ready")
@@ -137,7 +158,7 @@ def list_example_wikis(db: DbSession) -> list[WikiSummaryOut]:
     rows = db.execute(
         select(Wiki, Repository, page_count)
         .join(Repository, Repository.id == Wiki.repository_id)
-        .where(Wiki.status == "ready", full_name.in_(EXAMPLES))
+        .where(Wiki.status == "ready", Wiki.shared, full_name.in_(EXAMPLES))
         .order_by(Wiki.finished_at)
     ).all()
     newest = {  # several users may have the same repository: the last one, the newest, stays
@@ -155,14 +176,15 @@ def list_example_wikis(db: DbSession) -> list[WikiSummaryOut]:
     return [newest[name] for name in EXAMPLES if name in newest]
 
 
-# GET /api/wikis/{owner}/{name}: bina sign in kisi repo ki wiki. Poori wiki ek response mein aati
-# hai, ETag ke saath, taaki browser ke paas same copy ho toh khaali 304 mile. Isi se wiki itni tez
-# khulti hai.
+# GET /api/wikis/{owner}/{name}: bina sign in kisi repo ki share ki hui wiki. Private wiki pe wahi
+# 404 aata hai jo wiki na hone pe, taaki kisi ko pata na chale ki repo add hua hai. Poori wiki ek
+# response mein aati hai, ETag ke saath, taaki browser ke paas same copy ho toh khaali 304 mile.
+# Isi se wiki itni tez khulti hai.
 @router.get("/wikis/{owner}/{name}", response_model=WikiOut)
 def get_public_wiki(
     owner: Owner, name: Name, request: Request, response: Response, db: DbSession
 ) -> WikiOut | Response:
-    """The newest ready wiki of a GitHub repository, or the one being written. Public."""
+    """The newest shared wiki of a GitHub repository, or the one being written. Public."""
     rows = db.execute(
         select(Wiki, Repository)
         .join(Repository, Repository.id == Wiki.repository_id)
@@ -170,25 +192,23 @@ def get_public_wiki(
             func.lower(Repository.owner) == owner.lower(),
             func.lower(Repository.name) == name.lower(),
             Wiki.status != "failed",
+            Wiki.shared,
         )
         .order_by(Wiki.updated_at.desc())
     ).all()
     ready = [row for row in rows if row.Wiki.status == "ready"]
     if not rows:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, f"There's no wiki for {owner}/{name} yet.")
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND, f"There's no shared wiki for {owner}/{name}."
+        )
     wiki, repo = ready[0] if ready else rows[0]
 
     # The ETag changes whenever the wiki does. A browser that sends it back in
     # If-None-Match gets an empty 304 and reuses its copy.
     etag = f'"wiki-{wiki.id}-{int(wiki.updated_at.timestamp() * 1000)}"'
-    headers = {
-        "ETag": etag,
-        # A finished wiki can be cached for a minute, then revalidated in the background.
-        # One being written changes every few seconds, so it isn't cached.
-        "Cache-Control": "public, max-age=60, stale-while-revalidate=600"
-        if wiki.status == "ready"
-        else "no-cache",
-    }
+    # "no-cache" lets the browser keep a copy but makes it ask first, so a wiki that is no
+    # longer shared disappears at once.
+    headers = {"ETag": etag, "Cache-Control": "private, no-cache"}
     if request.headers.get("if-none-match") == etag:
         return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers=headers)
     response.headers.update(headers)

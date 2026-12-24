@@ -13,8 +13,8 @@ import { inputClass } from '../lib/styles'
 import { parseRepoInput, publicWikiPath } from '../lib/wiki'
 import { Button } from './ui'
 
-// Landing page ka box: "owner/name" ya GitHub link daalo aur us repo ki public wiki kholo. Galat
-// input pe neeche laal hint dikhata hai.
+// Landing page ka box: "owner/name" ya GitHub link daalo aur us repo ki share ki hui wiki kholo.
+// Galat input pe neeche laal hint dikhata hai.
 export function WikiFinder() {
   const [value, setValue] = useState('')
   const [invalid, setInvalid] = useState(false)
@@ -68,8 +68,8 @@ export function WikiFinder() {
   )
 }
 
-// Kuch chune hue example wikis ke cards dikhata hai, logon ke add kiye repos nahi. Hover ya focus pe wiki pehle se load ho jaati
-// hai, taaki click pe turant khule.
+// Kuch chune hue example wikis ke cards dikhata hai (jo share ki gayi hon), logon ke add kiye repos
+// nahi. Hover ya focus pe wiki pehle se load ho jaati hai, taaki click pe turant khule.
 export function ExampleWikis() {
   const wikis = useExampleWikis()
   const prefetch = usePrefetchPublicWiki()

@@ -213,10 +213,11 @@ Only the model calls run in threads; the database is used from one thread.
 When the server has a model key, the wiki is queued right after indexing:
 FastAPI runs background tasks in order, so it starts when indexing ends.
 
-A ready wiki is **public** at `GET /api/wikis/{owner}/{name}`: wikis only
-describe public repositories, and nothing else about the user who indexed it
-is shown. The landing page lists only chosen examples, so visitors can't see
-what other people add. The response holds the whole wiki, so the app switches pages without
+A wiki is **private until its owner shares it** (`wikis.shared`). A shared wiki
+is public at `GET /api/wikis/{owner}/{name}`, without anything about the user who
+indexed it. A private one gets the same `404` as one that doesn't exist, so
+nobody can see what other people add. The landing page lists only chosen
+examples that are shared. The response holds the whole wiki, so the app switches pages without
 another request, and it is compressed and carries an ETag.
 
 ## Frontend
@@ -259,8 +260,8 @@ The wiki reader is built to feel instant:
 - **Secrets stay out.** Credential files are never downloaded, and likely
   secrets in the remaining files are replaced with `[REDACTED]` before storage.
 - **Isolation.** Every query for repositories, files, conversations and guides
-  filters by the signed-in user's id. Wikis are the one shared thing: a ready
-  wiki of a public repository can be read by anyone, without the user's notes,
+  filters by the signed-in user's id. A wiki is the one thing its owner
+  can share: then anyone can read it, without the user's notes,
   conversations or account.
 - **No path traversal.** File paths in requests are looked up in the database
   for that repository. No request path ever touches the filesystem.

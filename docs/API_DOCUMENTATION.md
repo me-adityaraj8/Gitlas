@@ -386,7 +386,7 @@ The repository's wiki in any state, for its owner. `404` if none was started.
   "repository": { "owner": "expressjs", "name": "express", "full_name": "expressjs/express",
                   "description": "Fast, unopinionated, minimalist web framework for node.",
                   "html_url": "https://github.com/expressjs/express", "default_branch": "master", "stars": 1234 },
-  "commit_sha": "43fca52...", "status": "ready", "error": null, "model": "gemini-3.8-flash",
+  "commit_sha": "43fca52...", "shared": false, "status": "ready", "error": null, "model": "gemini-3.8-flash",
   "input_tokens": 12345, "output_tokens": 6789,
   "created_at": "...", "updated_at": "...", "finished_at": "...", "outdated": false,
   "pages": [
@@ -414,23 +414,27 @@ is already being written, or it already describes the indexed commit with
 every page written. If pages are missing at the same commit, the outline and the
 finished pages are kept and only the missing pages are written.
 
+### `PUT /api/repositories/{id}/wiki/sharing`
+
+Share the wiki or make it private again: `{ "shared": true }`. Returns the wiki.
+Every wiki starts private. `404` if the repository isn't yours or has no wiki.
+
 ### `GET /api/wikis/{owner}/{name}`
 
-**Public.** The newest ready wiki for a GitHub repository, or the one being
+**Public.** The newest shared wiki for a GitHub repository, or the one being
 written if none is ready yet, in the same shape as above. Names match in any
-case. `404` if there is none, `422` if the names aren't valid GitHub names.
+case. `404` if there is none or it is private (the answer is the same, so it
+doesn't reveal which repositories people added), `422` if the names aren't valid GitHub names.
 
-Wikis only exist for public repositories, so they are readable by anyone. The
-response carries an `ETag`: send it back in `If-None-Match` to get an empty
-`304` when nothing changed. A ready wiki has
-`Cache-Control: public, max-age=60, stale-while-revalidate=600`; one being
-written has `no-cache`. Like every response over 1 KB, it is gzip-compressed
+The response carries an `ETag`: send it back in `If-None-Match` to get an empty
+`304` when nothing changed. `Cache-Control: private, no-cache` makes browsers ask
+every time, so a wiki made private stops opening at once. Like every response over 1 KB, it is gzip-compressed
 when the client accepts it.
 
 ### `GET /api/wikis`
 
-**Public.** The example wikis shown on the landing page, those that are ready.
-What other people add is never listed. The examples are `EXAMPLES` in
+**Public.** The example wikis shown on the landing page, those that are
+ready and shared. What other people add is never listed. The examples are `EXAMPLES` in
 `app/routes/wiki.py`:
 
 ```json

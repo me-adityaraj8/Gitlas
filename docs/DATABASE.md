@@ -134,6 +134,7 @@ A repository's wiki, one per repository, written in the background.
 | Column | Meaning |
 |---|---|
 | `wikis.commit_sha` | The indexed commit the wiki describes |
+| `wikis.shared` | Whether anyone with the link can read it. False until the owner shares it |
 | `wikis.status` | `queued`, `planning`, `writing`, `ready` or `failed` (with `error`) |
 | `wikis.model`, `input_tokens`, `output_tokens` | Which model wrote it and the tokens it used in total |
 | `wikis.created_at`, `finished_at` | When writing started and ended |

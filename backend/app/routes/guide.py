@@ -102,8 +102,8 @@ def get_suggestions(repository_id: int, db: DbSession, user: CurrentUser) -> lis
     return starter_questions(get_owned_repository(db, user, repository_id))
 
 
-# GET /api/usage: user ne aaj kitne sawaal pooche, kitne bache, aur kitne repos hain, yeh batata
-# hai. Dashboard pe limits dikhane ke liye.
+# GET /api/usage: user ne aaj kitne sawaal pooche, kitne bache, kitne repos hain, aur ek repo kitna
+# bada ho sakta hai, yeh batata hai. Frontend saari limits yahin se dikhata hai.
 @router.get("/usage", response_model=UsageOut)
 def get_usage(db: DbSession, user: CurrentUser) -> UsageOut:
     used = questions_today(db, user)
@@ -114,4 +114,6 @@ def get_usage(db: DbSession, user: CurrentUser) -> UsageOut:
         questions_left=max(0, settings.max_questions_per_day - used),
         repositories=repositories,
         repositories_max=settings.max_repos_per_user,
+        max_repo_files=settings.max_repo_files,
+        max_repo_bytes=settings.max_total_bytes,
     )

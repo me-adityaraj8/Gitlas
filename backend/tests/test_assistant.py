@@ -144,6 +144,8 @@ def test_daily_question_limit(client, auth_headers, repo_id, llm, monkeypatch):
     usage = client.get("/api/usage", headers=auth_headers).json()
     assert usage["questions_today"] == 1
     assert usage["questions_left"] == 0
+    assert usage["max_repo_files"] == settings.max_repo_files
+    assert usage["max_repo_bytes"] == settings.max_total_bytes
 
 
 def test_conversations_are_private(client, auth_headers, repo_id, llm):

@@ -1,12 +1,16 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { mockApi } from '../test/mockApi'
 import { AddRepository } from './AddRepository'
 
+afterEach(() => vi.unstubAllGlobals())
+
 describe('AddRepository', () => {
-  it('fills in the repository from the link it was opened with', () => {
+  it('fills in the link it was opened with, and tells the server’s size limits', async () => {
+    mockApi({ 'GET /api/usage': { max_repo_files: 4000, max_repo_bytes: 20_000_000 } })
     const router = createMemoryRouter([{ path: '/repos/new', element: <AddRepository /> }], {
       initialEntries: ['/repos/new?url=https%3A%2F%2Fgithub.com%2Focto%2Fempty'],
     })
@@ -17,5 +21,6 @@ describe('AddRepository', () => {
     )
 
     expect(screen.getByLabelText('GitHub repository')).toHaveValue('https://github.com/octo/empty')
+    expect(await screen.findByText(/over 4,000 files or 20 MB of code/)).toBeInTheDocument()
   })
 })

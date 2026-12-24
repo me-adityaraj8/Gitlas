@@ -274,6 +274,8 @@ class UsageOut(BaseModel):
     questions_left: int
     repositories: int
     repositories_max: int
+    max_repo_files: int  # a larger repository is indexed in part
+    max_repo_bytes: int
 
 
 # ---------------------------------------------------------------- wiki

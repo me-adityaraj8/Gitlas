@@ -2,7 +2,8 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 
-import { useAddRepository } from '../lib/queries'
+import { formatNumber } from '../lib/format'
+import { useAddRepository, useUsage } from '../lib/queries'
 import { inputClass } from '../lib/styles'
 import { Button, ErrorNotice, Spinner } from './ui'
 
@@ -25,6 +26,7 @@ export function AddRepositoryForm({
 }) {
   const [url, setUrl] = useState(initialUrl.slice(0, 300))
   const add = useAddRepository()
+  const limits = useUsage().data
   const navigate = useNavigate()
 
   // Form submit pe page reload rokta hai, khaali value ya chal rahi request ho toh kuch nahi karta,
@@ -71,6 +73,11 @@ export function AddRepositoryForm({
             {index < EXAMPLES.length - 2 ? ', ' : index === EXAMPLES.length - 2 ? ' or ' : '.'}
           </span>
         ))}
+      </p>
+      <p className="text-[13px] text-ink-faint">
+        Works with public repositories.
+        {limits &&
+          ` Very large ones (over ${formatNumber(limits.max_repo_files)} files or ${limits.max_repo_bytes / 1_000_000} MB of code) are indexed in part, main code first.`}
       </p>
       {add.isError && <ErrorNotice error={add.error} />}
     </form>

@@ -53,6 +53,7 @@ function IndexingProgress({ repo }: { repo: Repository }) {
       <p className="mt-5 text-[13px] text-ink-faint">
         You can leave this page; indexing keeps going on the server.
       </p>
+      {repo.warning && <p className="mt-1 text-[13px] text-ink-faint">{repo.warning}</p>}
     </section>
   )
 }

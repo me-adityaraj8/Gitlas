@@ -190,6 +190,8 @@ export type Usage = {
   questions_left: number
   repositories: number
   repositories_max: number
+  max_repo_files: number
+  max_repo_bytes: number
 }
 
 export type WikiStatus = 'queued' | 'planning' | 'writing' | 'ready' | 'failed'

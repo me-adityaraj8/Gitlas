@@ -199,6 +199,10 @@ def _run(db: Session, repository_id: int, github: GitHubClient) -> None:
             default_branch=branch,
             languages=languages.result(),
             files_total=len(entries),
+            warning="This is a very large repository, so Gitlas is indexing its "
+            f"{len(selected):,} most important files."
+            if skipped[OVER_LIMITS]
+            else None,
         )
         tarball = download.result()
 

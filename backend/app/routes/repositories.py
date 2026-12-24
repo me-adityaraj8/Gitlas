@@ -181,7 +181,7 @@ def reindex_repository(
             status.HTTP_409_CONFLICT, "Its wiki is being written. Re-index when it's done."
         )
     _check_no_active_job(db, user)
-    repo.status, repo.stage, repo.error = "queued", None, None
+    repo.status, repo.stage, repo.error, repo.warning = "queued", None, None, None
     db.commit()
     _index(background, repo.id, github, embedder, llm)
     return repo

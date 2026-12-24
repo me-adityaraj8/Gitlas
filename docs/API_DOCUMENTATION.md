@@ -146,7 +146,8 @@ A repository object (`RepositoryOut`):
 
 `status` is `queued`, `indexing`, `ready` or `failed`. While indexing,
 `stage` is `fetching`, `downloading` or `processing`. `error` says why
-indexing failed; `warning` lists problems that didn't stop it.
+indexing failed; `warning` says that a very large repository is, or was,
+indexed in part.
 `chunks_embedded` keeps growing after the repository is ready, while its
 vectors are made.
 
@@ -355,10 +356,19 @@ Up to four starter questions built from the repository's own structure
 ### `GET /api/usage`
 
 ```json
-{ "questions_today": 3, "questions_per_day": 50, "questions_left": 47, "repositories": 1, "repositories_max": 10 }
+{
+  "questions_today": 3,
+  "questions_per_day": 50,
+  "questions_left": 47,
+  "repositories": 1,
+  "repositories_max": 10,
+  "max_repo_files": 5000,
+  "max_repo_bytes": 30000000
+}
 ```
 
-The count resets at midnight UTC.
+The question count resets at midnight UTC. A repository over `max_repo_files`
+or `max_repo_bytes` is indexed in part.
 
 ## Wiki
 

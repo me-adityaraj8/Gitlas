@@ -4,7 +4,7 @@ from threading import Event, current_thread
 import pytest
 from sqlalchemy import func, select
 
-from app import indexing
+from app import github_client, indexing
 from app.config import settings
 from app.embeddings import EmbeddingError
 from app.main import app
@@ -55,7 +55,7 @@ def test_adding_a_repository_indexes_it_in_the_background(client, auth_headers, 
 
 
 def test_a_very_large_repository_keeps_its_code_and_leaves_tests_out_first(
-    client, auth_headers, github, monkeypatch
+    client, auth_headers, github, db, monkeypatch
 ):
     github.files = {
         "tests/test_shop.py": "def test_total(): ...\n",
@@ -64,6 +64,13 @@ def test_a_very_large_repository_keeps_its_code_and_leaves_tests_out_first(
         "README.md": "# Shop\n",
     }
     monkeypatch.setattr(settings, "max_repo_files", 2)
+    during = []
+
+    def read_tarball(*args):  # by now the file list is known, and the user is told
+        during.append(db.scalar(select(Repository.warning)))
+        return github_client.read_tarball(*args)
+
+    monkeypatch.setattr(indexing, "read_tarball", read_tarball)
 
     repo_id = add_repo(client, auth_headers).json()["id"]
 
@@ -74,6 +81,9 @@ def test_a_very_large_repository_keeps_its_code_and_leaves_tests_out_first(
         "This repository is very large: its 2 main files were indexed, 2 others were left out."
     )
     assert repo["insights"]["skipped"] == {indexing.OVER_LIMITS: 2}
+    assert during == [
+        "This is a very large repository, so Gitlas is indexing its 2 most important files."
+    ]
 
 
 def test_insights_and_architecture_are_computed(client, auth_headers, github):

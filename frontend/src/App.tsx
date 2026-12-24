@@ -26,6 +26,7 @@ import { PublicWiki } from './pages/PublicWiki'
 import { Architecture } from './pages/repo/Architecture'
 import { Assistant } from './pages/repo/Assistant'
 import { Files } from './pages/repo/Files'
+import { FirstIssues } from './pages/repo/FirstIssues'
 import { History } from './pages/repo/History'
 import { DependencyMap } from './pages/repo/Map'
 import { Notes } from './pages/repo/Notes'
@@ -101,6 +102,7 @@ const router = createBrowserRouter([
               { path: 'files', element: <Files /> },
               { path: 'map', element: <DependencyMap /> },
               { path: 'pulls', element: <PullRequests /> },
+              { path: 'first-issues', element: <FirstIssues /> },
               { path: 'search', element: <Search /> },
               { path: 'ask', element: <Assistant /> },
               { path: 'architecture', element: <Architecture /> },

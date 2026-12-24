@@ -277,3 +277,18 @@ export type PullRequest = PullSummary & {
   deletions: number
   files: PullFile[]
 }
+
+export type FirstIssue = {
+  number: number
+  title: string
+  author: string
+  html_url: string
+  labels: string[]
+  comments: number
+  created_at: string
+  /** The files it is probably about, best guess first, and what each guess rests on. */
+  files: { path: string; reason: string }[]
+}
+
+/** `for_beginners` is false when no issue is marked for them, so these only ask for help. */
+export type FirstIssues = { for_beginners: boolean; issues: FirstIssue[] }

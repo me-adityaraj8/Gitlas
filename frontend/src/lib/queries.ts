@@ -11,6 +11,7 @@ import type {
   ConversationSummary,
   Exchange,
   FileContent,
+  FirstIssues,
   Guide,
   Health,
   PullRequest,
@@ -398,5 +399,15 @@ export function usePull(repoId: number, number: number | null) {
     queryFn: () => api<PullRequest>(`/api/repositories/${repoId}/pulls/${number}`),
     enabled: number !== null,
     staleTime: 60_000,
+  })
+}
+
+// Beginners ke liye khule issues aur unki sambhav files laata hai. 5 minute tak wahi list chalti hai:
+// GitHub ki search ek minute mein sirf 30 baar chalti hai.
+export function useFirstIssues(repoId: number) {
+  return useQuery({
+    queryKey: ['first-issues', repoId],
+    queryFn: () => api<FirstIssues>(`/api/repositories/${repoId}/first-issues`),
+    staleTime: 5 * 60_000,
   })
 }

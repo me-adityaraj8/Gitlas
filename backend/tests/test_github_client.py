@@ -290,3 +290,15 @@ def test_reads_the_files_of_a_large_pull_request_page_by_page():
 
     assert len(client.get_pull_files(REF, 5)) == 300
     assert pages == [1, 2, 3]  # and no further, however large it is
+
+
+def test_searches_for_open_issues_nobody_took_with_any_of_the_labels():
+    seen = []
+    client = fake_github(
+        {"api.github.com/search/issues": httpx.Response(200, json={"items": [{"number": 1}]})}, seen
+    )
+
+    assert client.search_issues(REF, ("good first issue", "easy")) == [{"number": 1}]
+    assert seen[0].url.params["q"] == (
+        'repo:octo/demo is:issue is:open no:assignee label:"good first issue","easy"'
+    )

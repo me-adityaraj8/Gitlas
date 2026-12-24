@@ -39,10 +39,15 @@ export function nameOnMap(graph: FileGraph, file: PullFile): string | null {
 }
 
 // Chalane layak tests chunta hai. Tests folder mein conftest.py jaise helpers bhi hote hain, isliye
-// "test" ya "spec" naam wali files lete hain; aisa koi naam na ho (kuch repos mein) toh sab.
-function runnable(paths: string[]): string[] {
-  const named = paths.filter((path) => /(^|[._-])(test|spec)s?[._-]/i.test(path.split('/').pop() ?? ''))
-  return named.length > 0 ? named : paths
+// unhe chhod ke "test" ya "spec" naam wali files lete hain; aisa koi naam na ho (Express jaise
+// repos mein) toh baaki sab.
+/** The tests among `paths` that can be run, leaving helpers such as conftest.py out. */
+export function testsAmong(graph: FileGraph, paths: string[]): string[] {
+  const tests = paths.filter(
+    (path) => graph.files.get(path)?.role === 'tests' && !/(^|\/)(conftest|__init__)\.py$/.test(path),
+  )
+  const named = tests.filter((path) => /(^|[._-])(test|spec)s?[._-]/i.test(path.split('/').pop() ?? ''))
+  return named.length > 0 ? named : tests
 }
 
 // Pull request ka poora hisaab: kaunsi badli files map pe hain, unse kahan tak asar ja sakta hai,
@@ -59,10 +64,9 @@ export function checkPull(graph: FileGraph, files: PullFile[]): PullCheck {
   return {
     onMap,
     reached,
-    tests: runnable(
-      [...onMap, ...reached.map((item) => item.path)].filter(
-        (path) => graph.files.get(path)?.role === 'tests' && !removed.has(path),
-      ),
+    tests: testsAmong(
+      graph,
+      [...onMap, ...reached.map((item) => item.path)].filter((path) => !removed.has(path)),
     ),
     leftBehind: changed
       .filter((file) => file.gone)

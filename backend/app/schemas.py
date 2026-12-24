@@ -367,3 +367,27 @@ class WikiSummaryOut(BaseModel):
     stars: int
     pages: int
     finished_at: datetime | None
+
+
+# ---------------------------------------------------------------- first issues
+
+
+class GuessedFileOut(BaseModel):
+    path: str
+    reason: str  # why this file: what in the issue pointed to it
+
+
+class IssueOut(BaseModel):
+    number: int
+    title: str
+    author: str
+    html_url: str
+    labels: list[str]
+    comments: int
+    created_at: datetime
+    files: list[GuessedFileOut]  # best guess first; empty when nothing pointed to a file
+
+
+class FirstIssuesOut(BaseModel):
+    for_beginners: bool  # false: none are marked for beginners, so these only ask for help
+    issues: list[IssueOut]

@@ -103,6 +103,18 @@ class FakeGitHub:
             "additions": 4,
             "deletions": 1,
         }
+        self.issues = [
+            {
+                "number": 12,
+                "title": "Expired tokens are accepted",
+                "body": "`verify_token` never looks at the date.",
+                "user": {"login": "grace"},
+                "html_url": "https://github.com/octo/shop/issues/12",
+                "labels": [{"name": "Good First Issue"}, {"name": "bug"}],
+                "comments": 3,
+                "created_at": "2026-12-18T10:00:00Z",
+            }
+        ]
 
     def _maybe_fail(self, method: str) -> None:
         if self.fail_at == method:
@@ -167,6 +179,14 @@ class FakeGitHub:
                 "additions": 0,
                 "deletions": 0,
             },
+        ]
+
+    def search_issues(self, ref: RepoRef, labels: tuple[str, ...], limit: int = 30) -> list[dict]:
+        self._maybe_fail("search_issues")
+        return [
+            issue
+            for issue in self.issues
+            if any(label["name"].lower() in labels for label in issue["labels"])
         ]
 
     def close(self) -> None:

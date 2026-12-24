@@ -15,6 +15,7 @@ Asked for when someone opens the page that needs it:
   GET /repos/{owner}/{repo}/pulls                 open pull requests, newest first
   GET /repos/{owner}/{repo}/pulls/{n}             one pull request
   GET /repos/{owner}/{repo}/pulls/{n}/files       the files it changes, 100 at a time
+  GET /search/issues                              open issues with given labels
 """
 
 import base64
@@ -267,6 +268,21 @@ class GitHubClient:
             if len(batch) < 100:
                 break
         return files
+
+    # ---------------------------------------------------------------- issues
+
+    # Khule issues laata hai jinpe in labels mein se koi ek laga ho aur jo kisi ko assign na hue
+    # hon. Issues wala seedha API "saare labels hon" maangta hai; "koi bhi ek" sirf search deta hai.
+    # Search ki apni limit hai: ek minute mein 30.
+    def search_issues(self, ref: RepoRef, labels: tuple[str, ...], limit: int = 30) -> list[dict]:
+        """Open, unassigned issues with any of `labels`, newest first."""
+        any_label = ",".join(f'"{label}"' for label in labels)
+        query = f"repo:{ref.full_name} is:issue is:open no:assignee label:{any_label}"
+        data = self._request(
+            "/search/issues",
+            params={"q": query, "sort": "created", "order": "desc", "per_page": limit},
+        ).json()
+        return data["items"]
 
 
 # GitHub ke error status ko aise message mein badalta hai jis pe user kuch kar sake: rate limit kab

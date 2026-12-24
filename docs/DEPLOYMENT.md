@@ -198,9 +198,9 @@ Backend (Vercel, or `backend/.env` locally):
 | `LLM_MODEL` | provider default | The first model to try, from that provider: `openai/gpt-oss-120b`, `gemini-4-hydrogen` or `claude-opus-5-5` |
 | `LLM_EFFORT` | provider default | How hard the model thinks: `low` for Gemini and Groq, `medium` for Claude |
 | `WIKI_AUTO` | `true` | Write each repository's wiki as soon as it is indexed. A wiki takes one model request for its outline and one per page, so set `false` to save a small daily limit for questions |
-| `MAX_REPO_FILES` | `1500` | Files indexed per repository |
+| `MAX_REPO_FILES` | `5000` | Files indexed per repository |
 | `MAX_FILE_BYTES` | `200000` | Largest file indexed |
-| `MAX_TOTAL_BYTES` | `12000000` | Total size indexed per repository |
+| `MAX_TOTAL_BYTES` | `30000000` | Total size indexed per repository |
 | `MAX_REPOS_PER_USER` | `10` | |
 | `MAX_QUESTIONS_PER_DAY` | `50` | Answers and guides per user per day |
 | `SESSION_DAYS` | `14` | How long a sign-in lasts |

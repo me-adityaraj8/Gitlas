@@ -10,6 +10,7 @@ erDiagram
     users ||--o{ auth_sessions : "signs in with"
     users ||--o{ repositories : adds
     users ||--o{ conversations : has
+    users ||--o{ usage : "has used"
     repositories ||--o{ files : contains
     repositories ||--o{ chunks : "is split into"
     files ||--o{ chunks : "is split into"
@@ -35,6 +36,22 @@ conversations.
 | `password_hash` | varchar(255) | Argon2 hash; the password itself is never stored. Null for accounts that sign in with GitHub or Google |
 | `github_id` | bigint | Unique, null until the user signs in with GitHub. Their GitHub account id, which stays the same when a username or email changes |
 | `google_id` | varchar(255) | The same for Google, whose ids are text |
+| `plan` | varchar(20) | `free` (the default) or `pro` |
+| `early_access_at` | timestamptz | When the user asked for early access to Pro, or null |
+| `created_at` | timestamptz | |
+
+### usage
+
+One row per piece of AI work: an answer a model wrote, a guide or a wiki. It
+belongs to the user and not to the repository, so deleting a repository
+doesn't reset a limit.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | integer | Primary key |
+| `user_id` | integer | → `users.id`, indexed together with `created_at` |
+| `kind` | varchar(20) | `question` or `wiki` |
+| `credits` | integer | What it costs on a plan that counts credits |
 | `created_at` | timestamptz | |
 
 ### auth_sessions

@@ -35,9 +35,10 @@ from sqlalchemy.orm import Session
 from app.db import SessionLocal
 from app.embeddings import Embedder
 from app.llm import LLM, LLMError, LLMResult
-from app.models import Chunk, RepoFile, Repository, Wiki, WikiPage
+from app.models import Chunk, RepoFile, Repository, User, Wiki, WikiPage
 from app.rag import Source, format_sources, parse_answer, repository_facts, select_sources
 from app.search import Hit, search
+from app.usage import record_usage, wikis_left
 
 logger = logging.getLogger("gitlas.wiki")
 
@@ -471,6 +472,15 @@ def _write_pages(
     return last_error
 
 
+# Batata hai ki wiki shuru se likhni hai ya nahi. Isi commit ka outline ban chuka ho toh sirf bache
+# pages likhne hain, jo pehle hi gine ja chuke hain; warna yeh plan ki ek nayi wiki hai.
+def is_new_wiki(db: Session, wiki: Wiki | None, repo: Repository) -> bool:
+    """Whether writing means planning a new wiki, which the user's plan counts."""
+    if wiki is None or wiki.commit_sha != repo.commit_sha:
+        return True
+    return not db.scalar(select(func.count()).where(WikiPage.wiki_id == wiki.id))
+
+
 # Wiki likhne se pehle row tayyar karta hai. Same commit ki wiki ho toh outline aur likhe pages
 # rakhta hai aur sirf failed pages ko dobara "pending" karta hai; naya commit ho toh sab mita ke
 # shuru se.
@@ -550,6 +560,7 @@ def _plan_pages(
         for position, page in enumerate(outline)
     ]
     db.add_all(pages)
+    record_usage(db, repo.user_id, "wiki")  # once per wiki: writing missing pages is free
     db.commit()
     return pages
 
@@ -610,7 +621,8 @@ def _fail(db: Session, wiki_id: int, message: str) -> None:
 
 
 # Indexing ke turant baad chalta hai (background tasks order mein chalte hain). Indexing fail ho ya
-# isi commit ki wiki pehle se ready ho toh kuch nahi karta, warna wiki likhta hai.
+# isi commit ki wiki pehle se ready ho toh kuch nahi karta, warna wiki likhta hai. Mahine ki wikis
+# khatam hon toh chup-chaap chhod deta hai: user ne maangi nahi thi, isliye error bhi nahi dikhta.
 def write_wiki_after_indexing(
     repository_id: int,
     llm: LLM,
@@ -618,13 +630,17 @@ def write_wiki_after_indexing(
     deadline: float = math.inf,
 ) -> None:
     """Runs right after the indexing job (background tasks run in order). Writes the wiki
-    unless indexing failed or the wiki already describes the indexed commit."""
+    unless indexing failed, the wiki already describes the indexed commit, or the user's
+    plan has no wikis left."""
     with SessionLocal() as db:
         repo = db.get(Repository, repository_id)
         if repo is None or repo.status != "ready":
             return
         wiki = db.scalar(select(Wiki).where(Wiki.repository_id == repo.id))
         if wiki is not None and wiki.commit_sha == repo.commit_sha and wiki.status == "ready":
+            return
+        if is_new_wiki(db, wiki, repo) and not wikis_left(db, db.get(User, repo.user_id)):
+            logger.info("No automatic wiki for %s: the plan has none left", repo.full_name)
             return
         start_wiki(db, repo)
     write_wiki(repository_id, llm, embedder, deadline)

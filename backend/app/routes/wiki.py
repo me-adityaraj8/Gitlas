@@ -39,7 +39,8 @@ from app.schemas import (
     WikiSharingIn,
     WikiSummaryOut,
 )
-from app.wiki import WRITING, start_wiki, write_wiki
+from app.usage import check_wiki_quota
+from app.wiki import WRITING, is_new_wiki, start_wiki, write_wiki
 
 router = APIRouter(tags=["wiki"])
 
@@ -90,7 +91,7 @@ def get_wiki(repository_id: int, db: DbSession, user: CurrentUser) -> WikiOut:
 
 # POST /api/repositories/{id}/wiki: wiki background mein likhna shuru karta hai. Pehle se likhi ja
 # rahi ho ya isi commit pe poori ho toh 409; kuch pages fail hue hon toh sirf woh dobara likhe jaate
-# hain.
+# hain, aur woh plan mein nahi gine jaate. Nayi wiki ke liye plan mein jagah honi chahiye.
 @router.post(
     "/repositories/{repository_id}/wiki",
     response_model=WikiOut,
@@ -123,6 +124,8 @@ def create_wiki(
                 status.HTTP_409_CONFLICT,
                 "The wiki already describes the indexed commit. Re-index to write it again.",
             )
+    if is_new_wiki(db, wiki, repo):
+        check_wiki_quota(db, user)
     wiki = start_wiki(db, repo)
     background.add_task(write_wiki, repo.id, llm, embedder, job_deadline())
     return wiki_out(db, wiki, repo)

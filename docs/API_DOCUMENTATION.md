@@ -37,13 +37,13 @@ Invalid input gives `422`, with `detail` listing each field that is wrong.
 | 404 | Not found, **or owned by another user** (the API doesn't say which) |
 | 409 | Conflicts with the current state (already added, still indexing, not ready) |
 | 422 | Invalid input |
-| 429 | Too many requests, or today's questions are used up |
+| 429 | Too many requests, or the plan's questions, wikis or credits are used up |
 | 502 | GitHub, Voyage AI or the AI model returned an error |
 | 503 | A feature is off because the server has no key for it |
 
 **Limits.** 300 requests a minute per IP (the health check doesn't count) and
-10 sign-in attempts per 5 minutes per IP. Each user can add 10 repositories
-and ask 50 questions a day (generating a guide counts as one question).
+10 sign-in attempts per 5 minutes per IP. What each user can
+add and ask depends on their plan ([Plan](#plan)).
 
 ## Health
 
@@ -353,29 +353,66 @@ Up to four starter questions built from the repository's own structure
 (entry points, manifests, largest files), for example
 `["How is this project organized, and what does each main folder do?", "What happens when index.js runs?"]`.
 
+## Plan
+
+Every account is on the Free plan. Pro is defined in the code but can't be
+bought or switched to.
+
+| | Free | Pro |
+|---|---|---|
+| Questions and guides | 10 a day | 1 credit each |
+| Wikis | 5 a month | 10 credits each |
+| Credits | | 1,000 a month |
+| Repositories | 5 | 25 |
+| Files per repository | 5,000 | 15,000 |
+| Code per repository | 30 MB | 100 MB |
+| Code stored | 100 MB | 500 MB |
+
+Days and months start at midnight UTC. Deleting a conversation or a repository
+doesn't give questions or wikis back. An account with more repositories than
+its plan holds keeps them and can re-index them, but can't add another (`409`).
+
 ### `GET /api/usage`
+
+What the plan allows and what is used.
 
 ```json
 {
+  "plan": "free",
+  "early_access": false,
   "questions_today": 3,
-  "questions_per_day": 50,
-  "questions_left": 47,
+  "questions_per_day": 10,
+  "questions_left": 7,
+  "wikis_this_month": 1,
+  "wikis_per_month": 5,
+  "credits_used": 13,
+  "credits_per_month": null,
   "repositories": 1,
-  "repositories_max": 10,
+  "repositories_max": 5,
+  "bytes_stored": 1840112,
+  "bytes_stored_max": 100000000,
   "max_repo_files": 5000,
   "max_repo_bytes": 30000000
 }
 ```
 
-The question count resets at midnight UTC. A repository over `max_repo_files`
-or `max_repo_bytes` is indexed in part.
+A limit is `null` when the plan doesn't count that way. A repository over
+`max_repo_files` or `max_repo_bytes` is indexed in part.
+
+### `PUT /api/early-access`
+
+Body: `{ "wanted": true }`. Puts the account on the early-access list for Pro,
+or takes it off with `false`. It doesn't change the plan. Returns the same
+object as `GET /api/usage`.
 
 ## Wiki
 
 A wiki is a set of linked pages that explain a repository, written by the AI
 model from the indexed code. Every page cites `file:lines` like an answer.
 When the server has a model key and `WIKI_AUTO` is on (the default), it is
-written right after indexing; otherwise ask for it with `POST`.
+written right after indexing, unless the plan has no wikis left this month;
+otherwise ask for it with `POST`. Writing missing pages again doesn't count as a
+new wiki.
 
 ### `GET /api/repositories/{id}/wiki`
 

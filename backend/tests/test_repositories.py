@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from threading import Event, current_thread
 
@@ -9,6 +10,7 @@ from app.config import settings
 from app.embeddings import EmbeddingError
 from app.main import app
 from app.models import Chunk, Repository
+from app.plans import PLANS
 from app.providers import get_embedder, get_github_client
 from tests.conftest import register
 from tests.fakes import SHA, FakeEmbedder, FakeGitHub
@@ -63,7 +65,7 @@ def test_a_very_large_repository_keeps_its_code_and_leaves_tests_out_first(
         "src/shop/deep/price.py": "PRICE = 1\n",
         "README.md": "# Shop\n",
     }
-    monkeypatch.setattr(settings, "max_repo_files", 2)
+    monkeypatch.setitem(PLANS, "free", replace(PLANS["free"], files_per_repository=2))
     during = []
 
     def read_tarball(*args):  # by now the file list is known, and the user is told

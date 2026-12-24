@@ -269,13 +269,28 @@ class GuideOut(BaseModel):
 
 
 class UsageOut(BaseModel):
+    """The user's plan. A limit is null when the plan doesn't count that way: Free counts
+    questions and wikis, Pro counts credits."""
+
+    plan: Literal["free", "pro"]
+    early_access: bool  # on the list for Pro
     questions_today: int
-    questions_per_day: int
+    questions_per_day: int | None
     questions_left: int
+    wikis_this_month: int
+    wikis_per_month: int | None
+    credits_used: int
+    credits_per_month: int | None
     repositories: int
     repositories_max: int
+    bytes_stored: int
+    bytes_stored_max: int
     max_repo_files: int  # a larger repository is indexed in part
     max_repo_bytes: int
+
+
+class EarlyAccessIn(BaseModel):
+    wanted: bool
 
 
 # ---------------------------------------------------------------- wiki

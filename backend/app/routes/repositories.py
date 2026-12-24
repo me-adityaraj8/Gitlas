@@ -7,7 +7,7 @@ repository id answers 404, exactly like an id that doesn't exist.
 from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response, status
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 from app.code_graph import IMPORT_LANGUAGES, file_role, graph_summary
 from app.config import settings
@@ -29,6 +29,7 @@ from app.schemas import (
     RepositoryIn,
     RepositoryOut,
 )
+from app.usage import check_repository_quota
 from app.wiki import WRITING, write_wiki_after_indexing
 
 router = APIRouter(prefix="/repositories", tags=["repositories"])
@@ -77,9 +78,9 @@ def _check_no_active_job(db: DbSession, user: User) -> None:
         )
 
 
-# POST /api/repositories: URL check, user ki repo limit, chal rahe job ki jaanch, GitHub pe repo hai
-# ya nahi, duplicate check, phir row banake indexing background mein shuru. 202 ka matlab: kaam
-# shuru hua, abhi poora nahi.
+# POST /api/repositories: URL check, plan ki repo limits, chal rahe job ki jaanch, GitHub pe repo
+# hai ya nahi, duplicate check, phir row banake indexing background mein shuru. 202 ka matlab:
+# kaam shuru hua, abhi poora nahi.
 @router.post("", response_model=RepositoryOut, status_code=status.HTTP_202_ACCEPTED)
 def add_repository(
     body: RepositoryIn,
@@ -95,12 +96,7 @@ def add_repository(
     except InvalidRepoUrl as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from None
 
-    count = db.scalar(select(func.count()).where(Repository.user_id == user.id))
-    if count >= settings.max_repos_per_user:
-        raise HTTPException(
-            status.HTTP_409_CONFLICT,
-            f"You can add up to {settings.max_repos_per_user} repositories. Delete one first.",
-        )
+    check_repository_quota(db, user)
     _check_no_active_job(db, user)
 
     # Look the repository up now, so a typo or private repository fails immediately.

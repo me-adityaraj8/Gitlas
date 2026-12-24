@@ -23,7 +23,7 @@ from app.schemas import (
     MessageOut,
     QuestionIn,
 )
-from app.usage import check_question_quota
+from app.usage import check_question_quota, record_usage
 
 logger = logging.getLogger("gitlas.assistant")
 router = APIRouter(prefix="/conversations", tags=["conversations"])
@@ -104,6 +104,8 @@ def _ask(
         latency_ms=answer.latency_ms,
     )
     db.add_all([asked, answered])
+    if answer.model is not None:  # an answer no model wrote is free
+        record_usage(db, conversation.user_id, "question")
     conversation.updated_at = datetime.now(UTC)
     db.commit()
     logger.info(

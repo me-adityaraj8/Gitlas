@@ -193,6 +193,25 @@ def tarball_routes(location: str, body: bytes) -> dict:
     }
 
 
+def test_follows_a_renamed_repository_but_only_within_github():
+    def moved_to(location: str) -> httpx.Response:
+        return httpx.Response(301, headers={"location": location})
+
+    seen: list[httpx.Request] = []
+    repo = {"full_name": "octo/new-name", "private": False}
+    routes = {
+        "api.github.com/repos/octo/demo": moved_to("https://api.github.com/repositories/7"),
+        "api.github.com/repositories/7": httpx.Response(200, json=repo),
+    }
+    assert fake_github(routes, seen).get_repo(REF)["full_name"] == "octo/new-name"
+
+    routes["api.github.com/repos/octo/demo"] = moved_to("https://api.github.com.evil.example/7")
+    seen.clear()
+    with pytest.raises(GitHubError):
+        fake_github(routes, seen).get_repo(REF)
+    assert len(seen) == 1  # the other host, and our token, were left alone
+
+
 def test_downloads_the_tarball_without_sending_the_token_to_the_download_host():
     body = make_tarball({"src/app.py": b"print('hi')\n"})
     seen: list[httpx.Request] = []

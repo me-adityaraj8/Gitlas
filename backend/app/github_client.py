@@ -128,7 +128,8 @@ class GitHubClient:
     # ---------------------------------------------------------------- requests
 
     # Har GitHub API call isi se hoti hai: zaroori headers aur token lagata hai, aur galat status
-    # aane par _error_for se samajhne layak error banata hai.
+    # aane par _error_for se samajhne layak error banata hai. Repo ka naam badal gaya ho toh GitHub
+    # 301 ke saath naya pata deta hai; hum wahan jaate hain, par sirf GitHub ke apne API pe.
     def _request(self, path: str, expected: tuple[int, ...] = (200,), **kwargs) -> httpx.Response:
         headers = {
             "Accept": "application/vnd.github+json",
@@ -137,6 +138,10 @@ class GitHubClient:
         }
         try:
             response = self._http.get(path, headers=headers, **kwargs)
+            if response.status_code == 301:  # the repository was renamed or moved
+                location = response.headers.get("location", "")
+                if location.startswith(f"{API_URL}/"):
+                    response = self._http.get(location, headers=headers)
         except httpx.HTTPError as exc:
             raise GitHubError("Couldn't reach GitHub. Try again in a moment.") from exc
         if response.status_code not in expected:

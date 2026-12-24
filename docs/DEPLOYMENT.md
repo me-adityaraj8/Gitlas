@@ -108,6 +108,23 @@ vercel deploy --prod
 3. Search for a function name.
 4. Ask a question and click a citation: the cited lines should open beside
    the answer.
+5. Sign out and press the browser's Back button: the sign-in page should show,
+   not your repositories.
+
+Steps 1 to 4 were last run on the live site on 24 December 2026, signed in with
+GitHub, with `pallets/itsdangerous` (41 files):
+
+| Check | Result |
+|---|---|
+| Sign-in with GitHub | 1.2 s on the server |
+| Repository ready | 4.9 s after adding it |
+| Wiki | 8 of 8 pages in 15 s, although Groq and Gemini each turned a request away |
+| Keyword search | 12 results in 28 ms |
+| One question | answer after 2.8 s, correct against the code; its citation opened the right lines |
+
+Step 5 was run with the same build on a local server. Not checked on the live
+site yet: a complete sign-in with Google, and semantic search, which is off
+there.
 
 ## Limits of the free plans
 

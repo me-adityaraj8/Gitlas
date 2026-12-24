@@ -30,7 +30,42 @@ migrations do both.
 `vercel link` may add lines to `.gitignore` and create `.env.local`. Neither is
 needed here: undo the first and delete the second.
 
-## 2. Settings
+## 2. Connect the domain
+
+`gitlas.com` is registered at [Spaceship](https://www.spaceship.com). Tell
+Vercel which address is the main one, and which two only forward to it:
+
+```bash
+vercel domains add gitlas.com gitlas-app
+vercel domains add www.gitlas.com gitlas-app --redirect gitlas.com --redirect-status-code 308
+vercel domains add gitlas-app.vercel.app gitlas-app --redirect gitlas.com --redirect-status-code 308
+```
+
+Sign-in needs the forwarding. GitHub and Google send everyone back to one
+address, and the browser keeps what it needs to finish separately for each
+address. Someone who started on `www` couldn't finish on `gitlas.com`.
+
+Then open the domain's **Advanced DNS** page at Spaceship and add the records
+Vercel asks for. Gitlas has these:
+
+| Type | Host | Value |
+|---|---|---|
+| `A` | `@` | `216.198.79.1` |
+| `A` | `@` | `64.29.17.1` |
+| `CNAME` | `www` | `e98292ec068e5472.vercel-dns-017.com` |
+
+Spaceship warns that the second `A` record conflicts with the first. Vercel
+wants both, so add it anyway. To check the records:
+
+```bash
+vercel domains verify gitlas.com
+vercel domains verify www.gitlas.com
+```
+
+Vercel makes the HTTPS certificates by itself. That took one minute for
+`gitlas.com` and seven for `www`; until then the browser shows a warning.
+
+## 3. Settings
 
 These three aren't secret. Each command asks for its value:
 
@@ -40,7 +75,7 @@ vercel env add CLIENT_IP_HEADER --environment production    # X-Real-IP
 vercel env add JOB_SECONDS --environment production         # 300
 ```
 
-## 3. Keys
+## 4. Keys
 
 Put your Gemini, Groq, GitHub and Google keys in `backend/.env`. Your computer
 and the live site share one GitHub app and one Google client. Each needs the
@@ -82,11 +117,11 @@ Then give the live site its keys:
 It copies them from `backend/.env` and prints only their names. At the end it
 asks Vercel which ones the live site has: all seven should say `yes`.
 
-## 4. Deploy
+## 5. Deploy
 
-See what will be uploaded first. No file named `.env` may be listed except the
-two `.env.example` files, which hold no values. The CLI doesn't follow
-`.gitignore`; `.vercelignore` is what keeps your keys on your computer.
+See what will be uploaded first. No file whose name starts with `.env` may be
+listed. The CLI doesn't follow `.gitignore`; `.vercelignore` is what keeps your
+keys on your computer.
 
 ```bash
 vercel deploy --dry
@@ -99,7 +134,7 @@ if they succeed. Repeat this after changing a setting or a key.
 vercel deploy --prod
 ```
 
-## 5. Check it works
+## 6. Check it works
 
 1. Open `https://gitlas.com/api/health`. You should see
    `"database":"up"` and `"assistant":true`.
@@ -122,9 +157,13 @@ GitHub, with `pallets/itsdangerous` (41 files):
 | Keyword search | 12 results in 28 ms |
 | One question | answer after 2.8 s, correct against the code; its citation opened the right lines |
 
-Step 5 was run with the same build on a local server. Not checked on the live
-site yet: a complete sign-in with Google, and semantic search, which is off
-there.
+Step 5 was run with the same build on a local server. The site moved to
+`gitlas.com` later that day. Checked again there: sign-in with GitHub, a public
+wiki, both sign-in buttons after pressing Back, and forwarding from `www` and
+the old address, which keeps the rest of the link.
+
+Not checked on the live site yet: a complete sign-in with Google, and semantic
+search, which is off there.
 
 ## Limits of the free plans
 
@@ -143,7 +182,7 @@ Backend (Vercel, or `backend/.env` locally):
 | Variable | Default | Purpose |
 |---|---|---|
 | `DATABASE_URL` | local Docker database | Postgres connection |
-| `FRONTEND_ORIGINS` | `http://localhost:5173` | Browser origins allowed by CORS, comma-separated |
+| `FRONTEND_ORIGINS` | `http://localhost:5173` | The site's address. With several, comma-separated, GitHub and Google send people back to the first; browsers may call the API from all of them (CORS) |
 | `CLIENT_IP_HEADER` | empty | The header where the host puts the visitor's address, for rate limits. `X-Real-IP` on Vercel. Set it only if the host overwrites that header, or visitors could fake it |
 | `JOB_SECONDS` | `0` | How long the host lets a request and its background work run. `300` on Vercel; `0` means no limit |
 | `GITHUB_TOKEN` | empty | Higher GitHub rate limit, if you don't have a GitHub OAuth app |
@@ -178,6 +217,8 @@ Frontend (Vercel, or `frontend/.env.local` locally):
 | Symptom | Likely cause |
 |---|---|
 | Sign-in with GitHub or Google reports a wrong redirect address | `FRONTEND_ORIGINS` or the redirect URI in the GitHub or Google app doesn't exactly match the site's address (check `https://` and trailing slashes) |
+| Sign-in with GitHub or Google always says that the link has expired | People start on another address than the first one in `FRONTEND_ORIGINS`. Make that address forward to the main one (section 2) |
+| A new domain doesn't open, or the browser warns about its certificate | A DNS record is missing or wrong, or the certificate isn't made yet. `vercel domains verify <domain>` shows the records it expects |
 | `/api/health` says `"database": "down"` | `DATABASE_URL` is missing or wrong. `vercel integration list` shows whether the database is connected to the project |
 | The build fails at `alembic` | A migration failed, or the build had no `DATABASE_URL`. The old version stays live |
 | Adding a repository says GitHub is limiting requests | `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` aren't set, or the site wasn't redeployed after adding them |

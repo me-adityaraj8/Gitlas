@@ -49,19 +49,19 @@ afterEach(() => {
 })
 
 describe('Landing', () => {
-  it('ends with a question that takes a repository too, and says who made Gitlas', async () => {
+  it('ends with an invitation that takes a repository too, and says who made Gitlas', async () => {
     const router = renderLanding()
-    const heading = screen.getByRole('heading', { name: /^Where to\?/ })
+    const heading = screen.getByRole('heading', { name: /^Map any repository/ })
     expect(heading).toBeVisible() // plain text where the browser can't draw the chart
 
     await userEvent.click(screen.getByRole('button', { name: 'chalk/chalk' }))
-    expect(screen.getByLabelText(/^Where to\?/)).toHaveValue('chalk/chalk')
+    expect(screen.getByLabelText(/^Map any repository/)).toHaveValue('chalk/chalk')
     expect(screen.getByRole('link', { name: 'github.com/me-adityaraj8' })).toHaveAttribute(
       'href',
       'https://github.com/me-adityaraj8',
     )
 
-    await userEvent.type(screen.getByLabelText(/^Where to\?/), '{Enter}')
+    await userEvent.type(screen.getByLabelText(/^Map any repository/), '{Enter}')
     expect(await screen.findByText('Sign up page')).toBeInTheDocument()
     const next = new URLSearchParams(router.state.location.search).get('next')
     expect(next).toBe(`/repos/new?url=${encodeURIComponent('chalk/chalk')}`)

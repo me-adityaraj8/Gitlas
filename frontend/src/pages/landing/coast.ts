@@ -37,11 +37,12 @@ const COLORS = {
 }
 
 // Type ki hui cheez ko chart pe likhne layak lines mein baantta hai: "facebook/" aur "react".
-// Poora GitHub link ho toh usme se sirf repo ka naam. Kuch na likha ho toh `question` hi dikhta hai.
-export function linesOf(typed: string, question: string): string[] {
+// Poora GitHub link ho toh usme se sirf repo ka naam. Kuch na likha ho toh `title` hi dikhta hai.
+export function linesOf(typed: string, title: string[]): string[] {
   const repo = parseRepoInput(typed)
   if (repo) return [`${repo.owner}/`, repo.name]
-  return [typed.trim().slice(0, 24) || question]
+  const start = typed.trim().slice(0, 24)
+  return start ? [start] : title
 }
 
 // Har point se sabse paas wale 0 tak ki doori bharta hai. Har point apne padosiyon se poochta hai
@@ -171,7 +172,7 @@ function rgb(hex: string): number[] {
 }
 
 // Canvas pe chart banane ka saaman taiyaar karta hai aur use chalane wale do functions deta hai.
-// Browser mein WebGL 2 na ho toh null, tab page seedha likha hua sawaal dikhata hai.
+// Browser mein WebGL 2 na ho toh null, tab page seedha likha hua title dikhata hai.
 export function createCoast(canvas: HTMLCanvasElement) {
   const gl = canvas.getContext('webgl2')
   if (!gl) return null

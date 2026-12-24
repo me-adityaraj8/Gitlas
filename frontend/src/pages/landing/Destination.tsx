@@ -1,5 +1,5 @@
 /**
- * The end of the page: one question, drawn as islands on a sea chart. Whatever you type
+ * The end of the page: one invitation, drawn as islands on a sea chart. Whatever you type
  * or point at becomes the land; coast.ts draws it. In the corner, where maps are signed,
  * is who made Gitlas.
  */
@@ -13,7 +13,7 @@ import { useSeen } from '../../lib/useSeen'
 import { LETTERS, createCoast, linesOf } from './coast'
 import { useStart } from './useStart'
 
-const QUESTION = 'Where to?'
+const TITLE = ['Map any', 'repository']
 const SMALL_ONES = ['psf/requests', 'chalk/chalk', 'axios/axios']
 
 const MAKER = {
@@ -97,7 +97,7 @@ export function Destination() {
   const [pointed, setPointed] = useState<string | null>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const label = useRef<HTMLLabelElement>(null)
-  const drawn = useCoast(canvas, label, linesOf(pointed ?? value, QUESTION))
+  const drawn = useCoast(canvas, label, linesOf(pointed ?? value, TITLE))
 
   return (
     <section className="relative isolate overflow-hidden px-5 pt-20 pb-16 sm:px-8 md:pt-24 md:pb-20">
@@ -107,10 +107,12 @@ export function Destination() {
           <label
             ref={label}
             htmlFor="destination"
-            className={`display grid h-[clamp(11rem,30vw,27rem)] cursor-text place-items-center text-[min(17vw,14rem)] whitespace-nowrap select-none ${drawn ? 'text-transparent' : ''}`}
+            className={`display grid h-[clamp(11rem,30vw,27rem)] cursor-text place-items-center text-[min(15vw,14rem)] leading-[0.84] whitespace-nowrap select-none ${drawn ? 'text-transparent' : ''}`}
           >
-            {QUESTION}
-            <span className="sr-only"> A GitHub repository to map</span>
+            <span className="text-center">
+              {TITLE[0]} <br />
+              {TITLE[1]}
+            </span>
           </label>
         </h2>
         <div className="mt-10 flex flex-wrap items-end justify-between gap-x-16 gap-y-14 md:mt-14">
@@ -134,7 +136,7 @@ export function Destination() {
               </Button>
             </div>
             <p className="mt-4 text-[14.5px] text-ink-muted">
-              Short trips to start with:{' '}
+              Or start with an example:{' '}
               {SMALL_ONES.map((name, index) => (
                 <span key={name}>
                   {index > 0 && ', '}

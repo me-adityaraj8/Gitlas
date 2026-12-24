@@ -2,16 +2,18 @@ import { describe, expect, it } from 'vitest'
 
 import { linesOf, spread } from './coast'
 
+const TITLE = ['Map any', 'repository']
+
 describe('linesOf', () => {
   it('puts the owner above the name, from a name or any GitHub link', () => {
-    expect(linesOf('facebook/react', 'Where to?')).toEqual(['facebook/', 'react'])
-    expect(linesOf('https://github.com/pallets/flask/tree/main/src', 'Where to?')).toEqual(['pallets/', 'flask'])
+    expect(linesOf('facebook/react', TITLE)).toEqual(['facebook/', 'react'])
+    expect(linesOf('https://github.com/pallets/flask/tree/main/src', TITLE)).toEqual(['pallets/', 'flask'])
   })
 
-  it('shows what is typed so far, and the question while there is nothing', () => {
-    expect(linesOf('faceb', 'Where to?')).toEqual(['faceb'])
-    expect(linesOf('  ', 'Where to?')).toEqual(['Where to?'])
-    expect(linesOf('x'.repeat(60), 'Where to?')[0]).toHaveLength(24)
+  it('shows what is typed so far, and the title while there is nothing', () => {
+    expect(linesOf('faceb', TITLE)).toEqual(['faceb'])
+    expect(linesOf('  ', TITLE)).toEqual(TITLE)
+    expect(linesOf('x'.repeat(60), TITLE)[0]).toHaveLength(24)
   })
 })
 

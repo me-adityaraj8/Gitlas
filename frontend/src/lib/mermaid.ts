@@ -5,6 +5,7 @@
  *   little earlier, in idle time (WikiView calls loadMermaid()).
  * - Diagrams are written by the model, so they are drawn with securityLevel
  *   "stricter": no scripts, no click handlers, relative links only.
+ * - Models often forget the quotes around labels, so a refused diagram is tried again with them.
  * - Each drawn diagram is kept by its source, so going back to a page shows it at once.
  */
 import type { Mermaid } from 'mermaid'
@@ -34,9 +35,32 @@ export function loadMermaid(): Promise<Mermaid> {
   return library
 }
 
+// Labels to leave alone: quoted ones, and shapes with brackets of their own, like [(database)].
+const FINISHED = /^(".*"|\(.*\)|\[.*\]|\{.*\}|[/\\].*[/\\])$/
+
+// Model aksar flowchart ke labels pe quotes lagana bhool jaata hai, jaise B[load(file)], aur tab
+// Mermaid poora diagram mana kar deta hai. Yeh function quotes laga deta hai.
+/** B[load(file)] -> B["load(file)"], for every label of a flowchart that has no quotes yet. */
+export function quoteLabels(code: string): string {
+  if (!/^\s*(flowchart|graph)\b/.test(code)) return code
+
+  // Ek label pe quotes lagata hai. Andar ke " aur < ko Mermaid ke code (#quot;) mein likhna padta hai.
+  const quoted = (label: string) =>
+    FINISHED.test(label) ? label : `"${label.replace(/"/g, '#quot;').replace(/<(?!br)/g, '#lt;')}"`
+
+  let text = code.replace(/([->=]\|)([^|\n]+)\|/g, (_, arrow, label) => `${arrow}${quoted(label)}|`)
+  for (const [open, close] of ['[]', '{}', '()']) {
+    // Labels can contain brackets, so a node ends at the one before an arrow or the end of the line.
+    // Text in quotes is matched first, and skipped.
+    const node = new RegExp(`"[^"\\n]*"|(\\w\\${open})(.+?)\\${close}(?=\\s*(?:$|[-=~<&;:]))`, 'gm')
+    text = text.replace(node, (all, start, label) => (start ? start + quoted(label) + close : all))
+  }
+  return text
+}
+
 // Diagram ke text ko check karke chune hue theme ke rangon mein SVG banata hai aur cache mein rakhta
-// hai, taaki page pe wapas aane pe turant dikhe. Text galat ho toh reject karta hai, phir UI code
-// dikha deta hai.
+// hai, taaki page pe wapas aane pe turant dikhe. Mermaid mana kare toh ek baar quotes laga ke dekhta
+// hai; phir bhi galat ho toh reject karta hai, aur UI code dikha deta hai.
 /** Draw a diagram to SVG markup. Rejects when the text isn't a valid diagram. */
 export async function drawDiagram(code: string, theme: Theme): Promise<string> {
   const mermaid = await loadMermaid()
@@ -61,8 +85,14 @@ export async function drawDiagram(code: string, theme: Theme): Promise<string> {
       fontSize: '14px',
     },
   })
-  await mermaid.parse(code)
-  const { svg } = await mermaid.render(`diagram-${++counter}`, code)
+  let source = code
+  try {
+    await mermaid.parse(source)
+  } catch {
+    source = quoteLabels(code)
+    await mermaid.parse(source)
+  }
+  const { svg } = await mermaid.render(`diagram-${++counter}`, source)
   drawnDiagrams.set(`${theme}:${code}`, svg)
   return svg
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { fileFinder, mentionBefore, readNotes, starterLines, toggleMark, toggleTodo } from './notes'
+import { fileFinder, mentionBefore, readNotes, starterLines, toggleMark, toggleQuestion, toggleTodo } from './notes'
 
 const find = fileFinder(['src/app.py', 'src/cli.py', 'docs/cli.py', 'Makefile'])
 
@@ -38,6 +38,11 @@ describe('editing', () => {
   it('swaps one mark for another', () => {
     expect(toggleMark('# Start', '- [ ] ')).toBe('- [ ] Start')
     expect(toggleMark('- [ ] Start', '- [ ] ')).toBe('Start')
+  })
+
+  it('turns a line into a question and back', () => {
+    expect(toggleQuestion('Why two caches ')).toBe('Why two caches?')
+    expect(toggleQuestion('Why two caches?')).toBe('Why two caches')
   })
 
   it('sees an @ mention only right before the cursor', () => {

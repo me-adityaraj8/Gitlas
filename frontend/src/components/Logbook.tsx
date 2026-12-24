@@ -4,7 +4,7 @@
  * margin, and all three are gathered beside the page. The Notes page and the front page
  * both show it.
  */
-import { AtSign, Check, Heading, ListTodo, Plus } from 'lucide-react'
+import { AtSign, Check, CircleQuestionMark, Heading, ListTodo, MessageSquareText, Plus } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import type { ComponentProps, CSSProperties, KeyboardEvent, ReactNode } from 'react'
 import { flushSync } from 'react-dom'
@@ -13,13 +13,18 @@ import { Link } from 'react-router'
 import { OTHER_COLOR, shortFolder } from '../lib/areas'
 import type { Areas } from '../lib/areas'
 import { rankPaths } from '../lib/match'
-import { MAX_LENGTH, fileFinder, mentionBefore, readNotes, toggleMark, toggleTodo } from '../lib/notes'
+import { MAX_LENGTH, fileFinder, mentionBefore, readNotes, toggleMark, toggleQuestion, toggleTodo } from '../lib/notes'
 import type { NoteLine, NotePart } from '../lib/notes'
 import { PathLabel } from './ui'
 
 const TODO_MARK = '- [ ] '
 
 type ColorOf = (path: string) => string
+
+// Line mein likhna kahan se shuru ho: ant se, par sawaal mein "?" se pehle.
+function writeAt(line: string): number {
+  return line.endsWith('?') ? line.length - 1 : line.length
+}
 
 // Poora logbook: upar tools, beech mein likhne ka page, side mein uska index. Text ek hi textarea
 // mein hai; uske peeche wahi lines rang ke saath dikhti hain (dekho Line).
@@ -86,13 +91,22 @@ export function Logbook({
     input.current?.setSelectionRange(position, position)
   }
 
-  // Cursor wali line ko badalta hai, jaise heading ya to-do banana.
+  // Cursor wali line ko badalta hai, jaise heading, to-do ya sawaal banana. Sawaal mein cursor "?" se
+  // pehle rehta hai, taaki seedha likh sako.
   function changeLine(change: (line: string) => string) {
     const at = input.current?.selectionStart ?? text.length
     const start = text.lastIndexOf('\n', at - 1) + 1
     const end = text.indexOf('\n', at) < 0 ? text.length : text.indexOf('\n', at)
     const line = change(text.slice(start, end))
-    edit(text.slice(0, start) + line + text.slice(end), start + line.length)
+    edit(text.slice(0, start) + line + text.slice(end), start + writeAt(line))
+  }
+
+  // Notes ke ant mein nayi line jodta hai. Side ke "Add" buttons yahi karte hain: "@" se files ka
+  // menu khulta hai, "?" se sawaal, "- [ ] " se to-do.
+  function addLine(line: string) {
+    const before = text.trim() ? `${text.trimEnd()}\n` : ''
+    setMenuClosed(false)
+    edit(before + line, before.length + writeAt(line))
   }
 
   // "@" likhta hai, jisse files ka menu khulta hai. "File" button yahi karta hai.
@@ -117,7 +131,8 @@ export function Logbook({
   }
 
   // Keyboard: Cmd/Ctrl+S turant save, menu khula ho toh arrows aur Enter se file chunna, aur to-do
-  // pe Enter dabane se agla to-do (khaali to-do pe Enter list khatam karta hai).
+  // pe Enter dabane se agla to-do (khaali to-do pe Enter list khatam karta hai). Sawaal mein "?" se
+  // pehle Enter dabao toh "?" usi line pe rehta hai.
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
       event.preventDefault()
@@ -134,7 +149,13 @@ export function Logbook({
     } else if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
       const { selectionStart: at, selectionEnd } = event.currentTarget
       const line = text.slice(text.lastIndexOf('\n', at - 1) + 1, at)
-      if (at !== selectionEnd || !/^- \[[ xX]\] /.test(line)) return
+      if (at !== selectionEnd) return
+      if (line.trim() && /^\?(\n|$)/.test(text.slice(at))) {
+        event.preventDefault()
+        edit(`${text.slice(0, at)}?\n${text.slice(at + 1)}`, at + 2)
+        return
+      }
+      if (!/^- \[[ xX]\] /.test(line)) return
       event.preventDefault()
       if (line.length === TODO_MARK.length) edit(text.slice(0, at - line.length) + text.slice(at), at - line.length)
       else edit(`${text.slice(0, at)}\n${TODO_MARK}${text.slice(at)}`, at + 1 + TODO_MARK.length)
@@ -147,6 +168,7 @@ export function Logbook({
         <div className="flex flex-wrap items-center gap-x-1 border-b border-line-strong px-3 py-2">
           <Tool icon={<Heading />} label="Heading" onClick={() => changeLine((line) => toggleMark(line, '# '))} />
           <Tool icon={<ListTodo />} label="To-do" onClick={() => changeLine((line) => toggleMark(line, TODO_MARK))} />
+          <Tool icon={<CircleQuestionMark />} label="Question" onClick={() => changeLine(toggleQuestion)} />
           <Tool icon={<AtSign />} label="File" onClick={startMention} />
           <div className="ml-auto px-2 text-[13px] text-ink-faint" role="status">
             {status}
@@ -208,7 +230,7 @@ export function Logbook({
           </p>
         )}
       </div>
-      <Index lines={lines} fileTo={fileTo} askTo={askTo} colorOf={colorOf} />
+      <Index lines={lines} fileTo={fileTo} askTo={askTo} colorOf={colorOf} onAdd={addLine} />
     </div>
   )
 }
@@ -334,6 +356,9 @@ function Go({ to, ...props }: ComponentProps<'a'> & { to: string }) {
   return <a href={to} {...outside} {...props} />
 }
 
+const SMALL_BUTTON =
+  'inline-flex h-8 items-center gap-1.5 rounded-md border border-line-strong bg-panel px-2.5 text-[13px] font-medium text-ink hover:border-ink-faint hover:bg-raised [&_svg]:size-3.5'
+
 // Page ke side ka index: notes mein aayi files (kitaab ke tabs ki tarah), khule sawaal aur to-dos.
 // Khaali hisse batate hain ki kya likhne se woh bharega.
 function Index({
@@ -341,11 +366,13 @@ function Index({
   fileTo,
   askTo,
   colorOf,
+  onAdd,
 }: {
   lines: NoteLine[]
   fileTo: (path: string) => string
   askTo: (question: string) => string
   colorOf: ColorOf
+  onAdd: (line: string) => void
 }) {
   const paths = [...new Set(lines.flatMap((line) => line.parts.flatMap((part) => part.path ?? [])))]
   const questions = [...new Set(lines.filter((line) => line.kind === 'question').map((line) => line.plain))]
@@ -354,7 +381,13 @@ function Index({
 
   return (
     <aside aria-label="In these notes" className="space-y-7 lg:pt-14">
-      <IndexPart title="Files" empty="Type @ to name a file. It gets a tab here." filled={paths.length > 0}>
+      <IndexPart
+        title="Files"
+        empty="Type @ to name a file. It gets a tab here."
+        filled={paths.length > 0}
+        addLabel="Add a file"
+        onAdd={() => onAdd('@')}
+      >
         <ul className="space-y-1.5">
           {paths.map((path) => (
             <li key={path}>
@@ -371,19 +404,32 @@ function Index({
           ))}
         </ul>
       </IndexPart>
-      <IndexPart title="Questions" empty="End a line with ? to ask it later." filled={questions.length > 0}>
+      <IndexPart
+        title="Questions"
+        empty="End a line with ? to ask it later."
+        filled={questions.length > 0}
+        addLabel="Add a question"
+        onAdd={() => onAdd('?')}
+      >
         <ul className="space-y-3 lg:pl-6">
           {questions.map((question) => (
             <li key={question} className="text-sm">
               <p>{question}</p>
-              <Go to={askTo(question)} className="text-[13px] text-water underline underline-offset-2">
+              <Go to={askTo(question)} className={`${SMALL_BUTTON} mt-1.5`}>
+                <MessageSquareText aria-hidden="true" />
                 Ask Gitlas
               </Go>
             </li>
           ))}
         </ul>
       </IndexPart>
-      <IndexPart title="To-dos" empty="Start a line with - [ ] to tick it off later." filled={todos.length > 0}>
+      <IndexPart
+        title="To-dos"
+        empty="Start a line with - [ ] to tick it off later."
+        filled={todos.length > 0}
+        addLabel="Add a to-do"
+        onAdd={() => onAdd(TODO_MARK)}
+      >
         <div className="lg:pl-6">
           <div className="flex gap-1" aria-hidden="true">
             {todos.map((_, index) => (
@@ -399,21 +445,31 @@ function Index({
   )
 }
 
-// Index ka ek hissa: title, aur uske neeche list ya (khaali ho toh) use bharne ka tareeka.
+// Index ka ek hissa: title aur "Add" button, neeche list ya (khaali ho toh) use bharne ka tareeka.
 function IndexPart({
   title,
   empty,
   filled,
+  addLabel,
+  onAdd,
   children,
 }: {
   title: string
   empty: string
   filled: boolean
+  addLabel: string
+  onAdd: () => void
   children: ReactNode
 }) {
   return (
     <section>
-      <h2 className="mb-2 text-[15px] lg:pl-6">{title}</h2>
+      <div className="mb-2 flex items-center justify-between gap-3 lg:pl-6">
+        <h2 className="text-[15px]">{title}</h2>
+        <button type="button" onClick={onAdd} aria-label={addLabel} className={SMALL_BUTTON}>
+          <Plus aria-hidden="true" />
+          Add
+        </button>
+      </div>
       {filled ? children : <p className="text-[13px] text-ink-faint lg:pl-6">{empty}</p>}
     </section>
   )

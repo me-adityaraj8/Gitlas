@@ -109,6 +109,18 @@ describe('Notes', () => {
     expect(box).toHaveValue('- [ ] one\n- [x] two\ndone')
   })
 
+  it('adds a file, a question and a to-do from the buttons beside the page', async () => {
+    const { box } = renderNotes('Start here')
+    await userEvent.click(screen.getByRole('button', { name: 'Add a file' }))
+    await userEvent.click(await screen.findByRole('option', { name: 'app/main.py' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Add a question' }))
+    await userEvent.keyboard('Why two tokens{Enter}')
+    await userEvent.click(screen.getByRole('button', { name: 'Add a to-do' }))
+    await userEvent.keyboard('run it')
+    expect(box).toHaveValue('Start here\napp/main.py\nWhy two tokens?\n- [ ] run it')
+    expect(screen.getByRole('link', { name: 'Ask Gitlas' })).toBeInTheDocument()
+  })
+
   it('offers starting lines until you write your own', async () => {
     const { box } = renderNotes()
     await userEvent.click(await screen.findByRole('button', { name: 'How is this project organized?' }))

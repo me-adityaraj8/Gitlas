@@ -82,6 +82,11 @@ export function toggleMark(line: string, mark: string): string {
   return line.startsWith(mark) ? line.slice(mark.length) : mark + line.replace(MARKS, '')
 }
 
+// Line ko sawaal banata hai ("?" lagake), ya pehle se ho toh "?" hata deta hai.
+export function toggleQuestion(line: string): string {
+  return line.endsWith('?') ? line.slice(0, -1) : `${line.trimEnd()}?`
+}
+
 // Cursor ke theek pehle "@kuch" likha ho toh woh "kuch" deta hai, warna null. File chunne ka menu
 // isi se khulta hai.
 export function mentionBefore(text: string, caret: number): string | null {

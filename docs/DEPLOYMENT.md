@@ -50,12 +50,16 @@ live site's address added.
 requests an hour. Without it, adding repositories fails often: the 60 are
 shared with other sites on Vercel.
 
-1. Under [OAuth apps](https://github.com/settings/developers), open the app (or
-   register one) and choose **Add redirect URI**:
+1. The app belongs to the [GitlasHQ](https://github.com/GitlasHQ) organization,
+   so GitHub's approval page says "Gitlas by Gitlas" and not one person's
+   username. Under the organization's
+   [OAuth apps](https://github.com/organizations/GitlasHQ/settings/applications),
+   open the app (or register one) and choose **Add redirect URI**:
    `https://gitlas-app.vercel.app/sign-in/github`. Leave wildcard matching and
    device flow off.
 2. Set the name to `Gitlas` and the homepage to `https://gitlas-app.vercel.app`.
-   People see the name when they sign in.
+   Upload [the logo](images/logo.png) and set the badge background to `#0a2027`.
+   People see all of this when they sign in.
 
 **Google.**
 

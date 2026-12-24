@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 420" role="img" aria-labelledby="title">
+  <title id="title">How Gitlas works: a repository is split into chunks and stored in PostgreSQL, which feeds the wiki, the map and the answers</title>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; text-anchor: middle; }
+    .name { font-size: 17px; font-weight: 600; fill: #0a2027; }
+    .about { font-size: 14px; fill: #59636e; }
+    .line { font-size: 14px; font-weight: 600; }
+    .end { text-anchor: end; }
+  </style>
+  <g fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="#6a5ae0" d="M432 223L547 108H916"/>
+    <path stroke="#c2500f" d="M432 223H916"/>
+    <path stroke="#0b7f75" d="M90 108H317L432 223"/>
+    <path stroke="#c21a70" d="M90 338H317L432 223L547 338H916"/>
+  </g>
+  <g fill="#ffffff" stroke-width="4">
+    <circle cx="90" cy="108" r="8" stroke="#0b7f75"/>
+    <circle cx="262" cy="108" r="8" stroke="#0b7f75"/>
+    <circle cx="90" cy="338" r="8" stroke="#c21a70"/>
+    <circle cx="262" cy="338" r="8" stroke="#c21a70"/>
+    <circle cx="602" cy="108" r="8" stroke="#6a5ae0"/>
+    <circle cx="762" cy="108" r="8" stroke="#6a5ae0"/>
+    <circle cx="916" cy="108" r="8" stroke="#6a5ae0"/>
+    <circle cx="682" cy="223" r="8" stroke="#c2500f"/>
+    <circle cx="916" cy="223" r="8" stroke="#c2500f"/>
+    <circle cx="602" cy="338" r="8" stroke="#c21a70"/>
+    <circle cx="762" cy="338" r="8" stroke="#c21a70"/>
+    <circle cx="916" cy="338" r="8" stroke="#c21a70"/>
+    <circle cx="432" cy="223" r="15" stroke="#0a2027" stroke-width="5"/>
+  </g>
+  <text x="90" y="42" class="name">Repository</text><text x="90" y="62" class="about">one commit's snapshot,</text><text x="90" y="80" class="about">read in memory</text>
+  <text x="262" y="42" class="name">Chunks</text><text x="262" y="62" class="about">functions, classes and</text><text x="262" y="80" class="about">headings, with lines</text>
+  <text x="90" y="371" class="name">Question</text><text x="90" y="391" class="about">asked in</text><text x="90" y="409" class="about">plain words</text>
+  <text x="262" y="371" class="name">Search</text><text x="262" y="391" class="about">by name, by meaning,</text><text x="262" y="409" class="about">or both merged</text>
+  <text x="602" y="42" class="name">Outline</text><text x="602" y="62" class="about">up to 12 pages,</text><text x="602" y="80" class="about">planned first</text>
+  <text x="762" y="42" class="name">Pages</text><text x="762" y="62" class="about">written side by side,</text><text x="762" y="80" class="about">citing the code</text>
+  <text x="916" y="42" class="name">Public wiki</text><text x="916" y="62" class="about">one response,</text><text x="916" y="80" class="about">open to anyone</text>
+  <text x="682" y="256" class="name">Imports</text><text x="682" y="276" class="about">parsed, never</text><text x="682" y="294" class="about">guessed by a model</text>
+  <text x="916" y="256" class="name">Map and impact</text><text x="916" y="276" class="about">what a change</text><text x="916" y="294" class="about">could reach</text>
+  <text x="602" y="371" class="name">Model</text><text x="602" y="391" class="about">gets the code as</text><text x="602" y="409" class="about">numbered sources</text>
+  <text x="762" y="371" class="name">Citation check</text><text x="762" y="391" class="about">unknown sources</text><text x="762" y="409" class="about">are dropped</text>
+  <text x="916" y="371" class="name">Answer</text><text x="916" y="391" class="about">linked to files</text><text x="916" y="409" class="about">and lines</text>
+  <text x="398" y="220" class="name end">PostgreSQL</text><text x="398" y="240" class="about end">code, imports, vectors</text>
+  <text x="176" y="130" class="line" fill="#0b7f75">Index</text>
+  <text x="176" y="325" class="line" fill="#c21a70">Ask</text>
+  <text x="682" y="130" class="line" fill="#6a5ae0">Wiki</text>
+  <text x="572" y="212" class="line" fill="#c2500f">Map</text>
+  <text x="682" y="325" class="line" fill="#c21a70">Ask</text>
+</svg>

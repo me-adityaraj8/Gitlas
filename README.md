@@ -1,95 +1,176 @@
-# Gitlas
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/gitlas-dark.svg">
+    <img src="docs/images/gitlas-light.svg" alt="Gitlas" width="220">
+  </picture>
+</h1>
 
-An atlas for Git.
+<p align="center">
+  <strong>An atlas for Git.</strong><br>
+  Map any public GitHub repository, read its wiki, and ask questions<br>
+  that are answered with the exact lines of code behind them.
+</p>
 
-Gitlas indexes a public GitHub repository and helps you understand it. Browse
-its files, search the code by name or by meaning, and ask questions that are
-answered from the source itself. Every answer cites the files and lines it
-relied on, and says plainly when the code doesn't settle the question.
+<p align="center">
+  <a href="https://gitlas.com"><strong>gitlas.com</strong></a> &nbsp;|&nbsp;
+  <a href="https://gitlas.com/pallets/itsdangerous">Example wiki</a> &nbsp;|&nbsp;
+  <a href="#quick-start">Quick start</a> &nbsp;|&nbsp;
+  <a href="#documentation">Documentation</a>
+</p>
 
-**Try it at [gitlas.com](https://gitlas.com).**
+<p align="center">
+  <a href="https://github.com/me-adityaraj8/Gitlas/actions/workflows/ci.yml"><img src="https://github.com/me-adityaraj8/Gitlas/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+</p>
 
-![The Gitlas landing page: Flask drawn as a relief map, where each file is a hill and its imports are routes](docs/images/landing.jpg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/impact-dark.webp">
+  <img src="docs/images/impact-light.webp" alt="The impact view for src/flask/ctx.py in Flask: arrows lead from the file to the 5 files that import it and on through the examples and tests, 74 files in all">
+</picture>
 
-## What you can do
+<p align="center">
+  <sub>What a change to one file in <a href="https://github.com/pallets/flask">Flask</a> could reach: 5 files directly, 69 more through them, and 44 tests worth rerunning.</sub>
+</p>
 
-- **Index a repository** at an exact commit and follow the progress live.
-  Dependencies, build output, lock files and credential files are skipped;
-  likely secrets are redacted.
-- **Browse files** with syntax highlighting, line links, and what each file
-  imports and is imported by.
-- **Map its dependencies.** Pick a file to see what it imports and what imports
-  it, then switch to Impact: every file a change could reach, directly or
-  further down the chain, with the tests worth rerunning. Each main folder has
-  its own colour. Drag and close folders, show one category, fill the screen,
-  or ask about the file beside the map.
-- **See the architecture** as a flowchart drawn from real imports: what sits on
-  top, what everything leans on, and which files connect the folders.
-- **Search** by keyword, by meaning (semantic), or both at once (hybrid).
-- **Ask questions.** Answers are written from retrieved code, cite
-  `file:lines` you can open with one click, keep inferences labelled as
-  assumptions, and end with how well the code supports them.
-- **Read its wiki.** Once a repository is indexed, Gitlas writes a wiki: up
-  to 12 linked pages that explain it, each citing `file:lines`, with diagrams
-  where they help. Anyone can read it at `/owner/name`, the same path as on
-  GitHub, or paste a GitHub link on the landing page. Moving between pages
-  needs no request to the server.
-- **Start fast** with a generated guide to the repository, starter questions,
-  and private notes.
-- **Jump anywhere** with the command palette (`⌘K` or `Ctrl K`).
+## Why Gitlas
 
-| File explorer | Code search |
-|---|---|
-| ![File explorer with lines 150 to 170 highlighted](docs/images/files.png) | ![Keyword search results for res.redirect with matching lines marked](docs/images/search.png) |
+Reading an unfamiliar codebase starts with three questions: what is here, how do
+the parts connect, and where does this behaviour live? Gitlas answers them from
+the source, and shows its evidence each time.
+
+- **Maps are parsed, not guessed.** Every arrow is an import found in the code.
+  No model is involved, so no connection can be made up.
+- **Answers can be checked.** A citation opens the file at the lines it refers
+  to. The server resolves citations itself and drops any it can't match to code.
+- **Uncertainty is stated.** Each answer says how well the code supports it, and
+  what is missing when the code doesn't settle the question.
+
+## Features
+
+### Ask, then check the answer
+
+Ask in plain words. The answer is written from the code that was found, and each
+number opens the lines behind it, side by side with the text.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/ask-dark.webp">
+  <img src="docs/images/ask-light.webp" alt="An answer about Flask's from_prefixed_env with numbered citations; beside it, the cited lines 126 to 185 of src/flask/config.py are highlighted">
+</picture>
+
+### A wiki for each repository
+
+Once a repository is indexed, Gitlas writes up to 12 linked pages about it, with
+references to the code and diagrams where they help. A wiki is public at the same
+path as on GitHub: `github.com/pallets/itsdangerous` becomes
+[`gitlas.com/pallets/itsdangerous`](https://gitlas.com/pallets/itsdangerous).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/wiki-dark.webp">
+  <img src="docs/images/wiki-light.webp" alt="The Timed Signing page of the itsdangerous wiki: a numbered list of pages, a paragraph that cites timed.py, and a sequence diagram of signing and checking a value">
+</picture>
+
+### Architecture and search
+
+<table>
+  <tr>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.webp">
+        <img src="docs/images/architecture-light.webp" alt="Express as a flowchart: index.js imports express.js, which imports response.js, application.js and request.js; those import utils.js and view.js">
+      </picture>
+    </td>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/search-dark.webp">
+        <img src="docs/images/search-light.webp" alt="Keyword search for res.redirect in Express: the function in lib/response.js comes first, with the matching lines marked">
+      </picture>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top"><strong>See the structure.</strong> A flowchart of what sits on top and what everything leans on, by folder or by file.</td>
+    <td valign="top"><strong>Find the code.</strong> Search by exact name, by meaning, or by both merged into one ranking.</td>
+  </tr>
+</table>
+
+### And the rest
+
+- **File explorer** with syntax highlighting, links to line ranges, and what each
+  file imports and is imported by.
+- **Command palette** (`⌘K` or `Ctrl K`) to jump to any file or page.
+- **Repository guide, starter questions and private notes** for a first visit.
+- **Sign-in** with GitHub, Google, or an email address and password.
+- **Light and dark themes**, like the pictures on this page.
 
 ## How it works
 
-```mermaid
-flowchart LR
-    browser["React app"] -- "JSON + Bearer token" --> api["FastAPI server"]
-    api --> db[("Postgres + pgvector")]
-    api -- "file list, one tarball" --> github["GitHub API"]
-    api -- "embeddings" --> voyage["Voyage AI"]
-    api -- "question + numbered sources" --> llm["AI model<br/>(Gemini, Groq or Claude)"]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/how-it-works-dark.svg">
+  <img src="docs/images/how-it-works-light.svg" alt="A route map with PostgreSQL in the middle. A repository is split into chunks and stored there. From there one line leads to the wiki, one to the map, and one takes a question through search, the model and a citation check to the answer.">
+</picture>
 
-1. **Index.** The server lists the repository's files, picks the useful ones
-   from their paths and sizes, downloads one tarball of the commit and reads
-   it in memory. Each file is split into chunks along functions, classes and
-   headings, with exact line ranges. Repository code is never executed.
-2. **Search.** Keyword search scores chunks with simple, explainable rules.
-   Semantic search compares embeddings inside Postgres with pgvector. Hybrid
+1. **Index.** Gitlas lists the files of one commit, picks the useful ones by path
+   and size, and downloads a single archive that it reads in memory. Files are
+   split along functions, classes and headings, with exact line ranges.
+2. **Retrieve.** Keyword search ranks chunks with simple, explainable rules.
+   Semantic search compares embeddings inside PostgreSQL with pgvector. Hybrid
    search merges both rankings with reciprocal rank fusion.
-3. **Answer.** The best chunks go to the AI model as numbered sources, marked as
-   untrusted content. The server maps each `[S1]` in the answer back to a
-   real file and line range, and drops any reference it didn't provide.
+3. **Answer.** The best chunks go to the model as numbered sources. The server
+   turns each number in the reply back into a file and line range, and removes
+   any number it didn't hand out.
+4. **Fall back.** With free Groq and Gemini keys, up to six models back each other
+   up. If none can answer, the matching code is shown instead of an error.
 
-More in [ARCHITECTURE.md](docs/ARCHITECTURE.md).
+The retrieval pipeline is written directly, without an agent framework, so every
+step can be read and tested. The reasons for this and the other main choices are
+in [DECISIONS.md](docs/DECISIONS.md).
 
-## Evaluation
+### Security
 
-26 questions about [expressjs/express](https://github.com/expressjs/express),
-each with the files that answer it. Keyword retrieval, measured on a real run:
+- Code from a repository is never executed, and never unpacked to disk.
+- Dependencies, build output and credential files are skipped, and strings that
+  look like secrets are redacted before anything is stored or sent to a model.
+- Retrieved code is given to the model as untrusted data, not as instructions.
+- Passwords are hashed with Argon2. Only a hash of each session token is stored,
+  and signing in with GitHub or Google uses `state` and PKCE.
+- Someone else's repository gives the same 404 as one that doesn't exist.
 
-| Mode | Hit@1 | Hit@3 | Hit@5 | Hit@10 | MRR |
-|---|---|---|---|---|---|
-| Keyword | 0.77 | 0.88 | 0.92 | 1.00 | 0.836 |
+## Results
 
-Semantic, hybrid and answer quality are measured by the same script once
-embeddings and AI model keys are configured; they haven't been run yet.
-Method, per-question results and limitations: [EVALUATION.md](docs/EVALUATION.md).
+Every number comes from a recorded run.
 
-## Run it locally
+**Finding the right file.** 26 questions about
+[expressjs/express](https://github.com/expressjs/express), each with the files
+that answer it, using keyword search on a laptop (22 December 2026):
 
-You need Docker, [uv](https://docs.astral.sh/uv/) and Node.js 22 or newer.
+| Hit@1 | Hit@3 | Hit@5 | Hit@10 | MRR | Median time | 95th percentile |
+|---|---|---|---|---|---|---|
+| 0.77 | 0.88 | 0.92 | 1.00 | 0.836 | 68 ms | 107 ms |
 
-**1. Database** (Postgres 17 with pgvector, on port 5433):
+**Speed on gitlas.com.** One run with
+[pallets/itsdangerous](https://github.com/pallets/itsdangerous), 41 files
+(24 December 2026):
+
+| Repository ready to browse | Whole wiki, 8 pages | One answer |
+|---|---|---|
+| 4.9 s | 15 s | 2.8 s |
+
+This is a regression check on a small set, not a benchmark. Semantic search,
+hybrid search and answer quality haven't been evaluated yet. The method, the
+result for each question and the limitations are in [EVALUATION.md](docs/EVALUATION.md).
+
+## Quick start
+
+You need [Docker](https://docs.docker.com/get-docker/),
+[uv](https://docs.astral.sh/uv/) and [Node.js](https://nodejs.org) 22.12 or newer.
+
+**1. Get the code and start the database** (PostgreSQL 17 with pgvector, on port 5433):
 
 ```bash
+git clone https://github.com/me-adityaraj8/Gitlas.git
+cd Gitlas
 docker compose up -d db
 ```
 
-**2. API** (uv installs Python 3.14 and the dependencies):
+**2. Start the API** (uv installs Python 3.14 and the dependencies):
 
 ```bash
 cd backend
@@ -99,7 +180,7 @@ uv run alembic upgrade head
 uv run uvicorn app.main:app --reload
 ```
 
-**3. Frontend**, in a second terminal:
+**3. Start the site**, in a second terminal, from the `Gitlas` folder:
 
 ```bash
 cd frontend
@@ -107,34 +188,27 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173, create an account and add a repository.
+Open <http://localhost:5173>, create an account and add a repository.
 
-Without any keys, indexing, browsing and keyword search work. To turn on the
-rest, edit `backend/.env`:
+### Configuration
 
-- **Answers, guides and wikis.** Set `GROQ_API_KEY`
-  ([GroqCloud](https://console.groq.com/keys)), `GEMINI_API_KEY`
-  ([Google AI Studio](https://aistudio.google.com/apikey)) or, best, both: each
-  has three free models with their own limits, and when one is busy Gitlas asks
-  the next. On a free tier the provider may use what Gitlas sends (public code
-  and your questions) to improve its products. Free tiers are small: Groq's
-  allowed 100 requests a day for each model on 22 December 2026, and a wiki
-  takes one request per page plus one for its outline. For Claude, sign in with `ant auth login`
-  (a Claude Console account; no key to copy) or set `ANTHROPIC_API_KEY`.
-- **Semantic and hybrid search.** Set `VOYAGE_API_KEY` from
-  [Voyage AI](https://dash.voyageai.com), then re-index.
-- **Continue with GitHub** (optional). Make an
-  [OAuth app](https://github.com/settings/developers) with the redirect URI
-  `http://localhost:5173/sign-in/github`, then set `GITHUB_CLIENT_ID` and
-  `GITHUB_CLIENT_SECRET`.
-- **Continue with Google** (optional). Make an
-  [OAuth client](https://console.cloud.google.com/auth/clients) of type "Web
-  application" with the redirect URI `http://localhost:5173/sign-in/google`,
-  then set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
-- **Higher GitHub limits** (optional). Set `GITHUB_TOKEN` to a fine-grained
-  token with read-only access to public repositories.
+Indexing, browsing, maps and keyword search work without any keys. The rest is
+switched on in `backend/.env`:
 
-## Tests
+| To enable | Set | Where to get it |
+|---|---|---|
+| Answers, guides and wikis | `GROQ_API_KEY`, `GEMINI_API_KEY`, or both | [GroqCloud](https://console.groq.com/keys), [Google AI Studio](https://aistudio.google.com/apikey) (both have a free tier) |
+| Answers from Claude instead | `ANTHROPIC_API_KEY` and `LLM_PROVIDER=claude` | [Claude Console](https://platform.claude.com) (paid) |
+| Semantic and hybrid search | `VOYAGE_API_KEY`, then re-index | [Voyage AI](https://dash.voyageai.com) |
+| Continue with GitHub | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | [OAuth app](https://github.com/settings/developers) with the redirect URI `http://localhost:5173/sign-in/github` |
+| Continue with Google | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | [OAuth client](https://console.cloud.google.com/auth/clients) with the redirect URI `http://localhost:5173/sign-in/google` |
+| Higher GitHub limits | `GITHUB_TOKEN` | A [fine-grained token](https://github.com/settings/personal-access-tokens) with read-only access to public repositories |
+
+On a free tier, the provider may use what Gitlas sends (public code and your
+questions) to improve its products. All settings, with their defaults, are in
+[`backend/.env.example`](backend/.env.example).
+
+## Development
 
 ```bash
 cd backend && uv run pytest
@@ -144,44 +218,54 @@ cd backend && uv run pytest
 cd frontend && npm test
 ```
 
-The backend tests run against a separate `gitlas_test` database and never
-call GitHub, Voyage AI or an AI model: they use fakes. CI runs lint, type checks
-and both test suites on every push.
-
-## Project layout
+Backend tests need the database running. They use their own `gitlas_test`
+database and never call GitHub, Voyage AI or a model. CI runs the linters, the
+type checks and both test suites on every push to `main` and every pull request.
 
 ```
 backend/
-  app/            FastAPI app: routes, indexing, search, assistant
-  alembic/        database migrations
-  eval/           evaluation questions and raw results
-  tests/          pytest suite
+  app/              FastAPI app: routes, indexing, search, answers, wikis
+  alembic/          database migrations
+  eval/             evaluation questions and raw results
+  tests/            pytest suite
 frontend/
-  src/pages/      one component per screen
-  src/components/ shared UI: code viewer, Markdown with citations, palette
-  src/lib/        API client, data hooks, small tested helpers
-docs/             architecture, database, API, deployment, evaluation, learning guide
+  src/pages/        one component per screen
+  src/components/   shared UI: code viewer, map, Markdown with citations
+  src/lib/          API client, data hooks, layout and other tested helpers
+docs/               the documents listed below
 ```
 
-## Documentation
-
-| Document | What's in it |
-|---|---|
-| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the parts fit, indexing, search, answers, security |
-| [DATABASE.md](docs/DATABASE.md) | Tables, relationships, migrations |
-| [API_DOCUMENTATION.md](docs/API_DOCUMENTATION.md) | Every endpoint, with examples and errors |
-| [DEPLOYMENT.md](docs/DEPLOYMENT.md) | Vercel and Neon, step by step |
-| [EVALUATION.md](docs/EVALUATION.md) | How retrieval and answers are measured, and the results |
-| [LEARNING_GUIDE.md](docs/LEARNING_GUIDE.md) | A six-week plan for studying this codebase |
-| [DECISIONS.md](docs/DECISIONS.md) | Why the main choices were made |
-| [DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md) | What's done and what's next |
-
-## Stack
-
-| Layer | Technology |
+| Layer | Built with |
 |---|---|
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS, TanStack Query, React Router |
 | Backend | Python 3.14, FastAPI, Pydantic, SQLAlchemy, Alembic |
-| Database | PostgreSQL 17 with pgvector |
-| AI | Voyage AI embeddings (`voyage-code-4`); answers from Gemini, Groq or Claude, whichever has a key |
-| Deployment | Vercel (frontend and API), Neon (database) |
+| Data | PostgreSQL 17 with pgvector |
+| Models | Groq, Gemini or Claude for text; Voyage AI for embeddings |
+| Hosting | Vercel for the site and the API, Neon for the database |
+
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [Architecture](docs/ARCHITECTURE.md) | How the parts fit together: indexing, search, answers, security |
+| [Decisions](docs/DECISIONS.md) | Why the main choices were made, and what else was considered |
+| [API](docs/API_DOCUMENTATION.md) | Every endpoint, with examples and errors |
+| [Database](docs/DATABASE.md) | Tables, relationships and migrations |
+| [Evaluation](docs/EVALUATION.md) | How search and answers are measured, and the results |
+| [Deployment](docs/DEPLOYMENT.md) | Running Gitlas on Vercel and Neon, step by step |
+| [Learning guide](docs/LEARNING_GUIDE.md) | A six-week plan for studying this codebase |
+| [Roadmap](docs/DEVELOPMENT_ROADMAP.md) | What is done and what comes next |
+
+## Current limits
+
+- Public repositories only, up to 5,000 files and 30 MB of source each. In a
+  larger one, the main code is indexed first and tests last.
+- Maps and architecture cover Python, JavaScript and TypeScript. Files in other
+  languages can still be browsed, searched and asked about.
+- Semantic search is off on gitlas.com for now; search there is by keyword.
+- Each account can add 10 repositories and ask 50 questions a day.
+
+## Author
+
+Made by **Aditya**, computer science engineering student
+([@me-adityaraj8](https://github.com/me-adityaraj8)).

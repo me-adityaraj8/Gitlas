@@ -33,9 +33,10 @@ done
 printf "\nClient ID of the live site's GitHub app (press Enter to skip): "
 read -r id
 if [ -n "$id" ]; then
-  printf "Its client secret (stays hidden while you paste): "
+  # Typing is hidden before the question appears, so even a quick paste never shows on screen.
   trap 'stty echo 2>/dev/null' EXIT INT TERM
   stty -echo 2>/dev/null
+  printf "Its client secret (stays hidden while you paste): "
   read -r secret
   stty echo 2>/dev/null
   echo

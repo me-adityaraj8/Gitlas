@@ -72,7 +72,7 @@ Each phase leaves the application runnable. A phase is done when its checklist i
 - [x] Deployment guide and environment variables
 - [x] Final README with architecture diagram, screenshots and evaluation results
 - [x] Learning guide for studying the codebase
-- [x] Deployed: https://gitlas-app.vercel.app
+- [x] Deployed: https://gitlas.com
 
 ## Phase 10 — Repository wiki
 - [x] Gemini and Groq as model providers with free tiers, beside Claude

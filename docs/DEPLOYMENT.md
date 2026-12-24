@@ -1,6 +1,6 @@
 # Deployment
 
-The live site is https://gitlas-app.vercel.app. Everything runs on free plans:
+The live site is https://gitlas.com. Everything runs on free plans:
 
 | Part | Host | Config in this repository |
 |---|---|---|
@@ -35,7 +35,7 @@ needed here: undo the first and delete the second.
 These three aren't secret. Each command asks for its value:
 
 ```bash
-vercel env add FRONTEND_ORIGINS --environment production    # https://gitlas-app.vercel.app
+vercel env add FRONTEND_ORIGINS --environment production    # https://gitlas.com
 vercel env add CLIENT_IP_HEADER --environment production    # X-Real-IP
 vercel env add JOB_SECONDS --environment production         # 300
 ```
@@ -55,9 +55,9 @@ shared with other sites on Vercel.
    username. Under the organization's
    [OAuth apps](https://github.com/organizations/GitlasHQ/settings/applications),
    open the app (or register one) and choose **Add redirect URI**:
-   `https://gitlas-app.vercel.app/sign-in/github`. Leave wildcard matching and
+   `https://gitlas.com/sign-in/github`. Leave wildcard matching and
    device flow off.
-2. Set the name to `Gitlas` and the homepage to `https://gitlas-app.vercel.app`.
+2. Set the name to `Gitlas` and the homepage to `https://gitlas.com`.
    Upload [the logo](images/logo.png) and set the badge background to `#0a2027`.
    People see all of this when they sign in.
 
@@ -65,7 +65,7 @@ shared with other sites on Vercel.
 
 1. Under [Clients](https://console.cloud.google.com/auth/clients), open the
    client (or create one of type **Web application**) and add the redirect URI
-   `https://gitlas-app.vercel.app/sign-in/google`.
+   `https://gitlas.com/sign-in/google`.
 2. Under [Audience](https://console.cloud.google.com/auth/audience), publish
    the app. Until then only the test users you list there can sign in.
 
@@ -101,7 +101,7 @@ vercel deploy --prod
 
 ## 5. Check it works
 
-1. Open `https://gitlas-app.vercel.app/api/health`. You should see
+1. Open `https://gitlas.com/api/health`. You should see
    `"database":"up"` and `"assistant":true`.
 2. Sign in and add a small repository, such as
    `https://github.com/pallets/flask`.

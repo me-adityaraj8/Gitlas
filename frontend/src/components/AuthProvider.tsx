@@ -85,6 +85,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [queryClient],
   )
 
+  // Browser ka Back button page ko waisa hi dikhata hai jaisa chhoda tha. Is beech sign in ya sign
+  // out ho chuka ho sakta hai, isliye token phir se padhte hain, aur badla ho toh cache saaf karte hain.
+  useEffect(() => {
+    const update = () => {
+      if (getToken() === token) return
+      queryClient.clear()
+      setTokenState(getToken())
+    }
+    window.addEventListener('pageshow', update)
+    return () => window.removeEventListener('pageshow', update)
+  }, [token, queryClient])
+
   const { refetch } = me
   const value = useMemo<AuthState>(
     () => ({

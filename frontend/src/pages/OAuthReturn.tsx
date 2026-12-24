@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { Navigate, useNavigate, useSearchParams } from 'react-router'
 
 import { ButtonLink, Notice, PageLoader } from '../components/ui'
 import { errorText } from '../lib/api'
@@ -11,7 +11,7 @@ import type { OAuthProvider } from '../lib/oauth'
 // badal ke user ko us page pe le jaata hai jahan woh jaana chahta tha. `started` isliye hai kyunki
 // code ek hi baar chalta hai aur React development mein effect do baar chalata hai.
 export function OAuthReturn({ provider }: { provider: OAuthProvider }) {
-  const { signInWithProvider } = useAuth()
+  const { user, loading, signInWithProvider } = useAuth()
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const [error, setError] = useState<string | null>(null)
@@ -33,9 +33,12 @@ export function OAuthReturn({ provider }: { provider: OAuthProvider }) {
     void finish()
   }, [provider, params, signInWithProvider, navigate])
 
+  // After signing in, the browser's Back button can lead here again, with a link that was used.
+  if (error && user) return <Navigate to="/repos" replace />
+
   return (
     <div className="grid min-h-dvh place-items-center px-6">
-      {error ? (
+      {error && !loading ? (
         <div className="w-full max-w-md space-y-4">
           <Notice tone="error">{error}</Notice>
           <ButtonLink to="/sign-in">Back to sign in</ButtonLink>

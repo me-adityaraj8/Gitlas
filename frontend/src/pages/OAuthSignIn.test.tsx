@@ -26,6 +26,7 @@ function apiRoutes(signInWith: string[] = ['github', 'google']) {
       assistant: false,
       sign_in_with: signInWith,
     },
+    'GET /api/auth/me': SESSION.user,
     'GET /api/auth/oauth/github': START,
     'GET /api/auth/oauth/google': START,
     'POST /api/auth/oauth/github': SESSION,
@@ -39,6 +40,7 @@ function renderAt(path: string) {
       { path: '/sign-in', element: <AuthPage mode="sign-in" /> },
       { path: '/sign-in/github', element: <OAuthReturn provider="github" /> },
       { path: '/sign-in/google', element: <OAuthReturn provider="google" /> },
+      { path: '/repos', element: <p>Your repositories</p> },
       { path: '/repos/:id', element: <p>Repository page</p> },
     ],
     { initialEntries: [path] },
@@ -116,6 +118,25 @@ describe('sign-in with GitHub or Google', () => {
 
     fireEvent(window, new Event('pageshow')) // the browser shows the page exactly as it was left
     expect(button).toBeEnabled()
+  })
+
+  it('goes on when Back leads someone who is signed in to a used link', async () => {
+    const calls = mockApi(apiRoutes())
+    localStorage.setItem('gitlas.token', 'session-token')
+    renderAt('/sign-in/github?code=used&state=old')
+
+    expect(await screen.findByText('Your repositories')).toBeInTheDocument()
+    expect(calls.some((call) => call.method === 'POST')).toBe(false)
+  })
+
+  it('goes on when Back shows the sign-in form as it was before signing in', async () => {
+    mockApi(apiRoutes())
+    renderAt('/sign-in')
+    await screen.findByRole('button', { name: 'Continue with GitHub' })
+
+    localStorage.setItem('gitlas.token', 'session-token') // signed in on a later page
+    fireEvent(window, new Event('pageshow'))
+    expect(await screen.findByText('Your repositories')).toBeInTheDocument()
   })
 
   it('says so when the person cancels', async () => {

@@ -2,6 +2,7 @@ import base64
 import io
 import random
 import tarfile
+from datetime import UTC, datetime
 
 import httpx
 import pytest
@@ -302,3 +303,28 @@ def test_searches_for_open_issues_nobody_took_with_any_of_the_labels():
     assert seen[0].url.params["q"] == (
         'repo:octo/demo is:issue is:open no:assignee label:"good first issue","easy"'
     )
+
+
+def test_reads_releases_and_the_commit_at_a_date():
+    seen = []
+    client = fake_github(
+        {
+            "api.github.com/repos/octo/demo/releases": httpx.Response(
+                200, json=[{"tag_name": "v1"}]
+            ),
+            "api.github.com/repos/octo/demo/commits": httpx.Response(200, json=[]),
+        },
+        seen,
+    )
+
+    assert client.list_releases(REF) == [{"tag_name": "v1"}]  # a short page is the last one
+    assert client.get_commit_at(REF, "main", datetime(2024, 3, 1, tzinfo=UTC)) is None
+    assert seen[1].url.params["until"] == "2024-03-01T00:00:00Z"
+
+
+def test_a_tag_with_a_slash_stays_one_part_of_the_address():
+    seen = []
+    path = "api.github.com/repos/octo/demo/git/trees/@octo/demo@1.0"
+    client = fake_github({path: httpx.Response(200, json={"tree": []})}, seen)
+    client.get_tree(REF, "@octo/demo@1.0")
+    assert seen[0].url.raw_path.startswith(b"/repos/octo/demo/git/trees/%40octo%2Fdemo%401.0?")

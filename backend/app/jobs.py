@@ -1,4 +1,4 @@
-"""Keeping background jobs (indexing, wikis) honest on a host that limits how long they run.
+"""Keeping background jobs (indexing, wikis, time travel) honest on a host that limits their time.
 
 On your computer one server stays on, so a job can take as long as it needs. On
 Vercel several copies of the server come and go, and each may work for at most
@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.indexing import recover_interrupted_jobs
+from app.timeline import recover_interrupted_timelines
 from app.wiki import recover_interrupted_wikis
 
 SPARE_SECONDS = 60  # left for the model call that is already running, and for saving
@@ -35,3 +36,4 @@ def fail_cut_off_jobs(db: Session) -> None:
     if settings.job_seconds:
         recover_interrupted_jobs(db, idle_seconds=settings.job_seconds)
         recover_interrupted_wikis(db, idle_seconds=settings.job_seconds)
+        recover_interrupted_timelines(db, idle_seconds=settings.job_seconds)

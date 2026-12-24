@@ -109,7 +109,7 @@ def _importance(path: str) -> tuple:
 
 # Paths aur sizes dekh ke chunta hai ki kaunsi files index hongi, limits ke andar. Saath mein
 # batata hai ki baaki kyun chhodi gayi.
-def _select_files(entries: list[TreeEntry]) -> tuple[dict[str, str], Counter[str]]:
+def select_files(entries: list[TreeEntry]) -> tuple[dict[str, str], Counter[str]]:
     """The files to index (path -> language), and how many were skipped for each reason."""
     skipped: Counter[str] = Counter()
     eligible = []
@@ -187,7 +187,7 @@ def _run(db: Session, repository_id: int, github: GitHubClient) -> None:
             raise IndexingError(
                 "This repository has too many files: GitHub returned only part of the list."
             )
-        selected, skipped = _select_files(entries)
+        selected, skipped = select_files(entries)
         if not selected:
             raise IndexingError("No supported source files were found in this repository.")
         _set_stage(

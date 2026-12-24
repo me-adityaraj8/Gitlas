@@ -34,6 +34,7 @@ import { Overview } from './pages/repo/Overview'
 import { PullRequests } from './pages/repo/PullRequests'
 import { RepoLayout } from './pages/repo/RepoLayout'
 import { Search } from './pages/repo/Search'
+import { TimeTravel } from './pages/repo/TimeTravel'
 import { Wiki } from './pages/repo/Wiki'
 
 // Har page ke bahar ka wrapper: page badalne pe scroll position sambhalta hai (ScrollRestoration)
@@ -101,6 +102,7 @@ const router = createBrowserRouter([
               { path: 'wiki/:slug?', element: <Wiki /> },
               { path: 'files', element: <Files /> },
               { path: 'map', element: <DependencyMap /> },
+              { path: 'time-travel', element: <TimeTravel /> },
               { path: 'pulls', element: <PullRequests /> },
               { path: 'first-issues', element: <FirstIssues /> },
               { path: 'search', element: <Search /> },

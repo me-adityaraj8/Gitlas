@@ -1,5 +1,6 @@
 /** Small building blocks used across pages: buttons, notices, loaders and status marks. */
 import { CircleAlert, CircleCheck, Info, LoaderCircle, TriangleAlert } from 'lucide-react'
+import { useState } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
 import { Link } from 'react-router'
 
@@ -244,5 +245,23 @@ export function SectionTitle({ children, aside }: { children: ReactNode; aside?:
       <h2 className="text-[15px]">{children}</h2>
       {aside && <div className="text-[13px] text-ink-faint">{aside}</div>}
     </div>
+  )
+}
+
+const SHOWN = 8 // of a list, until "Show all" is clicked
+
+// Lambi list ki pehli kuch cheezein dikhata hai aur baaki "Show all" pe. Ek bade pull request mein
+// sau files ho sakti hain, aur saari lists khuli hon toh neeche wali tak koi pahunchta hi nahi.
+export function Folded<T>({ items, children }: { items: T[]; children: (shown: T[]) => ReactNode }) {
+  const [all, setAll] = useState(false)
+  return (
+    <>
+      {children(all ? items : items.slice(0, SHOWN))}
+      {!all && items.length > SHOWN && (
+        <button type="button" onClick={() => setAll(true)} className="mt-2.5 text-[13px] text-ink-muted underline hover:text-ink">
+          Show all {new Intl.NumberFormat().format(items.length)}
+        </button>
+      )}
+    </>
   )
 }

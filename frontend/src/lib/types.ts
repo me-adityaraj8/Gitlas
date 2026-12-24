@@ -292,3 +292,13 @@ export type FirstIssue = {
 
 /** `for_beginners` is false when no issue is marked for them, so these only ask for help. */
 export type FirstIssues = { for_beginners: boolean; issues: FirstIssue[] }
+
+/** One stop of the Time travel slider: a release, or a date when there are too few releases. */
+export type Moment = {
+  id: number
+  label: string
+  date: string
+  status: 'waiting' | 'ready' | 'failed'
+}
+
+export type Timeline = { running: boolean; moments: Moment[] }

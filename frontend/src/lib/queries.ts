@@ -2,11 +2,12 @@
  * Data fetching with TanStack Query. Each hook names one piece of server data;
  * the query key is how the cache knows when two components want the same data.
  */
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError, api } from './api'
 import type {
   Architecture,
   Graph,
+  GraphFile,
   Conversation,
   ConversationSummary,
   Exchange,
@@ -21,6 +22,7 @@ import type {
   RepositoryDetail,
   SearchMode,
   SearchResponse,
+  Timeline,
   Usage,
   Wiki,
   WikiSummary,
@@ -409,5 +411,44 @@ export function useFirstIssues(repoId: number) {
     queryKey: ['first-issues', repoId],
     queryFn: () => api<FirstIssues>(`/api/repositories/${repoId}/first-issues`),
     staleTime: 5 * 60_000,
+  })
+}
+
+// Time travel ke stops aur unka status. Kaam chal raha ho toh har 2 second mein poochta hai, taaki
+// versions ek ek karke aate dikhein.
+export function useTimeline(repoId: number) {
+  return useQuery({
+    queryKey: ['timeline', repoId],
+    queryFn: () => api<Timeline>(`/api/repositories/${repoId}/timeline`),
+    refetchInterval: (query) => (query.state.data?.running ? 2000 : false),
+  })
+}
+
+// Purane versions padhna shuru karta hai (ya jo fail hue unhe dobara). Jawab seedha cache mein
+// jaata hai, jisse polling turant shuru ho jaati hai.
+export function useRecordTimeline(repoId: number) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () => api<Timeline>(`/api/repositories/${repoId}/timeline`, { method: 'POST' }),
+    onSuccess: (timeline) => client.setQueryData(['timeline', repoId], timeline),
+  })
+}
+
+// useMoments ke alag alag jawabon ko ek mein jodta hai. Component ke bahar hai, warna har render pe
+// naya function banta aur chart bekaar mein dobara banta.
+function combineMoments(results: { data?: GraphFile[]; isPending: boolean }[]) {
+  return { graphs: results.map((result) => result.data ?? []), isPending: results.some((result) => result.isPending) }
+}
+
+// Saare taiyaar moments ke graphs ek saath laata hai, taaki slider kheenchte waqt kisi request ka
+// wait na ho. Purana version badalta nahi, isliye dobara kabhi nahi maangte.
+export function useMoments(repoId: number, ids: number[]) {
+  return useQueries({
+    queries: ids.map((id) => ({
+      queryKey: ['moment', repoId, id],
+      queryFn: () => api<GraphFile[]>(`/api/repositories/${repoId}/timeline/${id}`),
+      staleTime: Infinity,
+    })),
+    combine: combineMoments,
   })
 }

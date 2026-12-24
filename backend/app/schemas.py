@@ -391,3 +391,18 @@ class IssueOut(BaseModel):
 class FirstIssuesOut(BaseModel):
     for_beginners: bool  # false: none are marked for beginners, so these only ask for help
     issues: list[IssueOut]
+
+
+# ---------------------------------------------------------------- time travel
+
+
+class MomentOut(BaseModel):
+    id: int
+    label: str  # a release, or a date when the repository has too few releases
+    date: datetime
+    status: Literal["waiting", "ready", "failed"]
+
+
+class TimelineOut(BaseModel):
+    running: bool
+    moments: list[MomentOut]  # oldest first

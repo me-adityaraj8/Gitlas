@@ -16,12 +16,15 @@ Asked for when someone opens the page that needs it:
   GET /repos/{owner}/{repo}/pulls/{n}             one pull request
   GET /repos/{owner}/{repo}/pulls/{n}/files       the files it changes, 100 at a time
   GET /search/issues                              open issues with given labels
+  GET /repos/{owner}/{repo}/releases              published versions, 100 at a time
+  GET /repos/{owner}/{repo}/commits               the last commit before a date
 """
 
 import base64
 import io
 import re
 import tarfile
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from urllib.parse import quote, urlparse
@@ -37,6 +40,7 @@ _OWNER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,38}$")
 _REPO = re.compile(r"^[A-Za-z0-9._-]{1,100}$")
 
 PULL_FILE_PAGES = 3  # at most 300 files of one pull request
+RELEASE_PAGES = 5  # at most the 500 newest releases
 
 
 @dataclass(frozen=True)
@@ -193,9 +197,10 @@ class GitHubClient:
     # Us commit ki saari files ki list (path aur size) ek hi call mein laata hai. Isi list se decide
     # hota hai ki kaunsi files index hongi.
     def get_tree(self, ref: RepoRef, commit_sha: str) -> tuple[list[TreeEntry], bool]:
-        """All regular files at a commit, and whether GitHub truncated the list (huge repos)."""
+        """All regular files at a commit or tag, and whether GitHub cut the list short."""
         data = self._request(
-            f"/repos/{ref.owner}/{ref.name}/git/trees/{commit_sha}", params={"recursive": "1"}
+            f"/repos/{ref.owner}/{ref.name}/git/trees/{quote(commit_sha, safe='')}",
+            params={"recursive": "1"},
         ).json()
         entries = [
             TreeEntry(item["path"], item.get("size", 0))
@@ -210,7 +215,7 @@ class GitHubClient:
     def download_tarball(self, ref: RepoRef, commit_sha: str, max_bytes: int) -> bytes:
         """Download the snapshot at `commit_sha` as a .tar.gz, refusing anything over max_bytes."""
         redirect = self._request(
-            f"/repos/{ref.owner}/{ref.name}/tarball/{commit_sha}",
+            f"/repos/{ref.owner}/{ref.name}/tarball/{quote(commit_sha, safe='')}",
             expected=(302,),
             follow_redirects=False,
         )
@@ -283,6 +288,36 @@ class GitHubClient:
             params={"q": query, "sort": "created", "order": "desc", "per_page": limit},
         ).json()
         return data["items"]
+
+    # ---------------------------------------------------------------- the past
+
+    # Repo ke releases laata hai, naye pehle, 500 tak. Pehla page bhara hua ho tabhi aage ke pages
+    # maangta hai, sab ek saath: lambe release notes wale repos mein ek ek karke 20 second lagte.
+    def list_releases(self, ref: RepoRef) -> list[dict]:
+        """The newest releases, up to RELEASE_PAGES * 100 of them."""
+
+        # Releases ka ek page (100 tak).
+        def page(number: int) -> list[dict]:
+            return self._request(
+                f"/repos/{ref.owner}/{ref.name}/releases", params={"per_page": 100, "page": number}
+            ).json()
+
+        releases = page(1)
+        if len(releases) == 100:
+            with ThreadPoolExecutor() as pool:
+                for batch in pool.map(page, range(2, RELEASE_PAGES + 1)):
+                    releases += batch
+        return releases
+
+    # Kisi tareekh pe branch kis commit pe thi, uska SHA. Jis repo ne kabhi release nahi kiya, uska
+    # purana roop isi se milta hai. Us tareekh se pehle koi commit na ho toh None.
+    def get_commit_at(self, ref: RepoRef, branch: str, when: datetime) -> str | None:
+        """The last commit on `branch` at that time, or None if there was none yet."""
+        commits = self._request(
+            f"/repos/{ref.owner}/{ref.name}/commits",
+            params={"sha": branch, "until": when.strftime("%Y-%m-%dT%H:%M:%SZ"), "per_page": 1},
+        ).json()
+        return commits[0]["sha"] if commits else None
 
 
 # GitHub ke error status ko aise message mein badalta hai jis pe user kuch kar sake: rate limit kab

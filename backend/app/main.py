@@ -14,7 +14,19 @@ from app.config import settings
 from app.db import SessionLocal
 from app.indexing import recover_interrupted_jobs
 from app.rate_limit import RateLimiter, client_ip
-from app.routes import auth, conversations, guide, health, issues, pulls, repositories, search, wiki
+from app.routes import (
+    auth,
+    conversations,
+    guide,
+    health,
+    issues,
+    pulls,
+    repositories,
+    search,
+    timeline,
+    wiki,
+)
+from app.timeline import recover_interrupted_timelines
 from app.wiki import recover_interrupted_wikis
 
 logging.basicConfig(
@@ -34,6 +46,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         with SessionLocal() as db:
             count = recover_interrupted_jobs(db, idle_seconds=settings.job_seconds)
             wikis = recover_interrupted_wikis(db, idle_seconds=settings.job_seconds)
+            recover_interrupted_timelines(db, idle_seconds=settings.job_seconds)
         if count:
             logger.warning("Marked %s interrupted indexing job(s) as failed", count)
         if wikis:
@@ -106,6 +119,7 @@ app.include_router(auth.router, prefix="/api")
 app.include_router(repositories.router, prefix="/api")
 app.include_router(pulls.router, prefix="/api")
 app.include_router(issues.router, prefix="/api")
+app.include_router(timeline.router, prefix="/api")
 app.include_router(search.router, prefix="/api")
 app.include_router(conversations.router, prefix="/api")
 app.include_router(guide.router, prefix="/api")

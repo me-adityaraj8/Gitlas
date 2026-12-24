@@ -5,7 +5,7 @@
  */
 import { Check, Copy, ExternalLink, GitPullRequest, TriangleAlert } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import type { FormEvent, ReactNode } from 'react'
+import type { FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 
 import { MapCanvas } from '../../components/MapCanvas'
@@ -14,6 +14,7 @@ import {
   Button,
   EmptyState,
   ErrorNotice,
+  Folded,
   PageLoader,
   PathLabel,
   SectionTitle,
@@ -37,24 +38,6 @@ const STATES: Record<PullRequest['state'], string> = {
   open: 'text-ready',
   merged: 'text-water',
   closed: 'text-failed',
-}
-
-const SHOWN = 8 // of a list, until "Show all" is clicked
-
-// Lambi list ki pehli kuch cheezein dikhata hai aur baaki "Show all" pe. Ek bade pull request mein
-// sau files ho sakti hain, aur teeno lists khuli hon toh neeche wali tak koi pahunchta hi nahi.
-function Folded<T>({ items, children }: { items: T[]; children: (shown: T[]) => ReactNode }) {
-  const [all, setAll] = useState(false)
-  return (
-    <>
-      {children(all ? items : items.slice(0, SHOWN))}
-      {!all && items.length > SHOWN && (
-        <button type="button" onClick={() => setAll(true)} className="mt-2.5 text-[13px] text-ink-muted underline hover:text-ink">
-          Show all {formatNumber(items.length)}
-        </button>
-      )}
-    </>
-  )
 }
 
 // Link ya number likhne ka box. Galat link ho toh request bhejne se pehle hi bata deta hai.

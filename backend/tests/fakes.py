@@ -5,6 +5,7 @@ import io
 import math
 import re
 import tarfile
+from datetime import datetime
 
 from app.github_client import GitHubError, RepoRef, TreeEntry, _not_found
 from app.models import EMBEDDING_DIMENSIONS
@@ -116,6 +117,11 @@ class FakeGitHub:
             }
         ]
 
+        self.releases: list[dict] = []
+        self.versions: dict[str, dict[str, str]] = {}  # files at older tags or commits
+        self.broken: set[str] = set()  # versions whose file list can't be read
+        self.trees_read: list[str] = []
+
     def _maybe_fail(self, method: str) -> None:
         if self.fail_at == method:
             raise GitHubError("GitHub's rate limit was reached; it resets at 12:00 UTC.", 429)
@@ -152,12 +158,22 @@ class FakeGitHub:
 
     def get_tree(self, ref: RepoRef, commit_sha: str) -> tuple[list[TreeEntry], bool]:
         self._maybe_fail("get_tree")
-        return [
-            TreeEntry(path, len(str(data).encode())) for path, data in self.files.items()
-        ], False
+        if commit_sha in self.broken:
+            raise GitHubError("GitHub returned an unexpected error (500).")
+        self.trees_read.append(commit_sha)
+        files = self.versions.get(commit_sha, self.files)
+        return [TreeEntry(path, len(str(data).encode())) for path, data in files.items()], False
 
     def download_tarball(self, ref: RepoRef, commit_sha: str, max_bytes: int) -> bytes:
-        return make_tarball(self.files)
+        return make_tarball(self.versions.get(commit_sha, self.files))
+
+    def list_releases(self, ref: RepoRef) -> list[dict]:
+        self._maybe_fail("list_releases")
+        return self.releases
+
+    def get_commit_at(self, ref: RepoRef, branch: str, when: datetime) -> str | None:
+        """One commit a year, named after it; none before 2025."""
+        return f"commit-{when.year}" if when.year >= 2025 else None
 
     def list_pulls(self, ref: RepoRef, limit: int = 20) -> list[dict]:
         self._maybe_fail("list_pulls")

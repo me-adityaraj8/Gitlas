@@ -268,3 +268,25 @@ class WikiPage(Base):
     status: Mapped[str] = mapped_column(String(20), default="pending")  # pending|ready|failed
     content: Mapped[str] = mapped_column(Text, default="")  # Markdown with [S#] citations
     citations: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
+
+
+class Snapshot(Base):
+    """The import graph of a repository at one moment of its past, for the Time travel page.
+
+    `status` goes waiting -> ready, or failed when that version couldn't be read. Only paths
+    and imports are kept, never the code.
+    """
+
+    __tablename__ = "snapshots"
+    __table_args__ = (UniqueConstraint("repository_id", "label", name="uq_snapshots_repo_label"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    repository_id: Mapped[int] = mapped_column(
+        ForeignKey("repositories.id", ondelete="CASCADE"), index=True
+    )
+    label: Mapped[str] = mapped_column(String(60))  # a release like "v2.1.0", or "4 Mar 2024"
+    ref: Mapped[str] = mapped_column(String(60))  # the tag or commit to ask GitHub for
+    date: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    status: Mapped[str] = mapped_column(String(20), default="waiting")
+    imports: Mapped[dict[str, list[str]]] = mapped_column(JSONB, default=dict)  # path -> imports
+    created_at: Mapped[datetime] = _created_at()

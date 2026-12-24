@@ -152,8 +152,14 @@ def _attr(value: str) -> str:
 
 # ---------------------------------------------------------------- answer parsing
 
-# [S1] and [S1, S2], and what models write instead: [Source: S1] and 【S1】.
-_CITATION = re.compile(r"[\[【](?:[Ss]ources?:?\s*)?(S\d+(?:\s*,\s*S\d+)*)[\]】]")
+# [S1] and [S1, S2], and what models write instead: [Source: S1], 【S1】, or a bare S1 as in
+# "S1 shows ...". Code is matched first, so that nothing inside it is taken for a citation.
+_CITATION = re.compile(
+    r"(?P<code>```.*?```|`[^`\n]*`)"
+    r"|[\[【](?:[Ss]ources?:?\s*)?(?P<ids>S\d+(?:\s*,\s*S\d+)*)[\]】]"
+    r"|(?<![\w/.-])(?P<bare>S\d+)(?![\w/-]|\.\w)",
+    re.DOTALL,
+)
 # Models sometimes cite the facts as if they were a source; that marker means nothing to a reader.
 _FACTS_MARKER = re.compile(
     r"\s*[\[【]repository[_ ]facts[\]】]|(?<=\[)repository[_ ]facts,\s*", re.IGNORECASE
@@ -175,12 +181,18 @@ def parse_answer(text: str, sources: list[Source]) -> tuple[str, list[dict], str
         text = text[: match.start()].rstrip()
 
     by_id = {source.id: source for source in sources}
+    # Ids that count without brackets. Not S3, which usually means Amazon's storage, and no word
+    # that the code uses itself, like a state named S1.
+    in_code = re.findall(r"\bS\d+\b", " ".join(source.content for source in sources))
+    bare_ids = by_id.keys() - {"S3", *in_code}
     cited: list[str] = []
 
     # Ek [S1, S9] jaise citation mein se sirf asli ids rakhta hai aur unhe order mein yaad rakhta
-    # hai.
+    # hai. Bina bracket wala S1 bhi citation ban jaata hai, warna user us pe click nahi kar paata.
     def keep_valid(match: re.Match[str]) -> str:
-        ids = [part.strip() for part in match.group(1).split(",")]
+        if match["code"] or (match["bare"] and match["bare"] not in bare_ids):
+            return match[0]  # code, or a word that only looks like a source
+        ids = re.findall(r"S\d+", match["ids"] or match["bare"])
         valid = [source_id for source_id in ids if source_id in by_id]
         for source_id in valid:
             if source_id not in cited:

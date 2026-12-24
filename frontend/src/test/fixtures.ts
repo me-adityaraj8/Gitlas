@@ -1,5 +1,5 @@
 /** Sample API data shared by tests. */
-import type { RepositoryDetail, Wiki } from '../lib/types'
+import type { RepositoryDetail, Usage, Wiki } from '../lib/types'
 
 export const REPO: RepositoryDetail = {
   id: 1,
@@ -99,3 +99,21 @@ export const WIKI: Wiki = {
   ],
 }
 
+
+export const FREE_USAGE: Usage = {
+  plan: 'free',
+  early_access: false,
+  questions_today: 2,
+  questions_per_day: 10,
+  questions_left: 8,
+  wikis_this_month: 1,
+  wikis_per_month: 5,
+  credits_used: 12,
+  credits_per_month: null,
+  repositories: 6,
+  repositories_max: 5,
+  bytes_stored: 11_600_000,
+  bytes_stored_max: 100_000_000,
+  max_repo_files: 5_000,
+  max_repo_bytes: 30_000_000,
+}

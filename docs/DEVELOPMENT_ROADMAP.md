@@ -63,7 +63,7 @@ Each phase leaves the application runnable. A phase is done when its checklist i
 - [x] Sign-in with GitHub and Google (OAuth with `state` and PKCE)
 - [x] Per-user data isolation on every repository, file and conversation route
 - [x] Rate limits on sign-in attempts and on requests per IP
-- [x] Limits on questions per day and repositories per user
+- [x] Limits on questions and repositories per user
 - [x] Safe error responses and request logging
 - [x] CI on every push (`.github/workflows/ci.yml`)
 
@@ -89,5 +89,14 @@ Each phase leaves the application runnable. A phase is done when its checklist i
 - [x] Contributors, license and activity from GitHub in answers
 - [x] Notes page: files, questions and to-dos recognised while writing, saved automatically
 - [ ] README screenshot of a complete real wiki
+
+## Phase 11 — Plans
+- [x] Free and Pro defined in one place, with limits read from the user's plan
+- [x] Usage recorded per answer, guide and wiki, and shown on the dashboard
+- [x] Pricing page, with an early-access list for Pro
+- [ ] Choose a model (Claude, GPT or Gemini) and compare two answers
+- [ ] Repositories up to 15,000 files and 100 MB, tested before Pro opens
+- [ ] Which files a pull request could break, re-indexing on change, and wiki export
+- [ ] Checkout
 
 Ideas taken from studying similar products are listed, with reasons, in [PRODUCT_RESEARCH.md](PRODUCT_RESEARCH.md).

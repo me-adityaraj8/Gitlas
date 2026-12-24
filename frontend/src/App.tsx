@@ -22,6 +22,7 @@ import { Dashboard } from './pages/Dashboard'
 import { Landing } from './pages/Landing'
 import { NotFound } from './pages/NotFound'
 import { OAuthReturn } from './pages/OAuthReturn'
+import { Pricing } from './pages/Pricing'
 import { PublicWiki } from './pages/PublicWiki'
 import { Architecture } from './pages/repo/Architecture'
 import { Assistant } from './pages/repo/Assistant'
@@ -82,6 +83,7 @@ const router = createBrowserRouter([
     element: <Root />,
     children: [
       { path: '/', element: <Landing /> },
+      { path: '/pricing', element: <Pricing /> },
       { path: '/sign-in', element: <AuthPage mode="sign-in" /> },
       { path: '/sign-in/github', element: <OAuthReturn provider="github" /> },
       { path: '/sign-in/google', element: <OAuthReturn provider="google" /> },

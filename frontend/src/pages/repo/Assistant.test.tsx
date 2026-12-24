@@ -53,6 +53,7 @@ function apiRoutes(assistant = true) {
       questions_today: 0,
       questions_per_day: 50,
       questions_left: 50,
+      credits_per_month: null,
       repositories: 1,
       repositories_max: 10,
     },

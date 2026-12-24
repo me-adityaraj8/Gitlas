@@ -264,7 +264,9 @@ docs/               the documents listed below
 - Maps and architecture cover Python, JavaScript and TypeScript. Files in other
   languages can still be browsed, searched and asked about.
 - Semantic search is off on gitlas.com for now; search there is by keyword.
-- Each account can add 10 repositories and ask 50 questions a day.
+- A free account holds 5 repositories and gets 10 questions a day and 5 wikis a
+  month. A Pro plan is described at [gitlas.com/pricing](https://gitlas.com/pricing),
+  but isn't on sale yet.
 
 ## Author
 

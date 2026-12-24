@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { AddRepositoryForm } from '../components/AddRepositoryForm'
+import { PlanMeter } from '../components/PlanMeter'
 import {
   ButtonLink,
   ErrorNotice,
@@ -63,7 +64,7 @@ function RepositoryRow({ repo }: { repo: Repository }) {
   )
 }
 
-// /repos page: user ke saare repos aur aaj ki limits. Koi repo na ho toh seedha add karne ka form
+// /repos page: user ke saare repos aur plan ka meter. Koi repo na ho toh seedha add karne ka form
 // dikhata hai, taaki naya user turant shuru kar sake.
 export function Dashboard() {
   const repos = useRepositories()
@@ -81,18 +82,13 @@ export function Dashboard() {
             </ButtonLink>
           ) : null
         }
-      >
-        {usage.data && (
-          <span className="flex flex-wrap gap-x-5 gap-y-1">
-            <span>
-              {usage.data.repositories} of {usage.data.repositories_max} repositories
-            </span>
-            <span>
-              {usage.data.questions_left} of {usage.data.questions_per_day} questions left today
-            </span>
-          </span>
-        )}
-      </PageHeader>
+      />
+
+      {usage.data && (
+        <div className="mt-6">
+          <PlanMeter usage={usage.data} />
+        </div>
+      )}
 
       <div className="mt-8">
         {repos.isPending ? (

@@ -3,7 +3,7 @@ import { CircleAlert, CircleCheck, Info, LoaderCircle, TriangleAlert } from 'luc
 import type { ComponentProps, ReactNode } from 'react'
 import { Link } from 'react-router'
 
-import { errorText } from '../lib/api'
+import { ApiError, errorText } from '../lib/api'
 import { buttonClass } from '../lib/styles'
 import type { Variant } from '../lib/styles'
 import type { RepoStatus } from '../lib/types'
@@ -69,17 +69,19 @@ export function Notice({
   children,
   action,
   className = '',
+  role = tone === 'error' ? 'alert' : undefined,
 }: {
   tone?: Tone
   children: ReactNode
   action?: ReactNode
   className?: string
+  role?: string
 }) {
   const { box, icon: Icon } = TONES[tone]
   return (
     <div
       className={`flex items-start gap-3 rounded-lg border px-4 py-3 text-sm ${box} ${className}`}
-      role={tone === 'error' ? 'alert' : undefined}
+      role={role}
     >
       <Icon className={`mt-0.5 size-4 shrink-0 ${ICON_COLORS[tone]}`} aria-hidden="true" />
       <div className="min-w-0 flex-1">{children}</div>
@@ -89,7 +91,8 @@ export function Notice({
 }
 
 // Kisi bhi error ka saaf message dikhata hai, aur onRetry ho toh "Try again" button bhi. Har page
-// ke failed request isi se dikhte hain.
+// ke failed request isi se dikhte hain. Limit khatam hone wala jawab (429) galti nahi hai, isliye laal
+// nahi dikhta.
 export function ErrorNotice({
   error,
   onRetry,
@@ -99,9 +102,12 @@ export function ErrorNotice({
   onRetry?: () => void
   className?: string
 }) {
+  // A limit that was reached is not a fault, so it doesn't look like one.
+  const reachedLimit = error instanceof ApiError && error.status === 429
   return (
     <Notice
-      tone="error"
+      tone={reachedLimit ? 'warning' : 'error'}
+      role="alert"
       className={className}
       action={
         onRetry && (

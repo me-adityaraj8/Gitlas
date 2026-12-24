@@ -5,7 +5,7 @@
 import { ArrowUp, SquarePen } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 
 import { EvidenceLabel, UsageMeta } from '../../components/AnswerMeta'
 import { Markdown } from '../../components/Markdown'
@@ -14,6 +14,7 @@ import { SourcePanel } from '../../components/SourcePanel'
 import { Button, ErrorNotice, Notice, PageLoader, PathLabel, Spinner } from '../../components/ui'
 import { citationNumber, citedFiles } from '../../lib/citations'
 import { lineRange } from '../../lib/format'
+import { questionsLeftText, resetTime } from '../../lib/plans'
 import { useAsk, useConversation, useHealth, useSuggestions, useUsage } from '../../lib/queries'
 import { useRepo } from '../../lib/repo'
 import type { Citation, Message, RepositoryDetail } from '../../lib/types'
@@ -242,7 +243,7 @@ function AssistantReady({ repo }: { repo: RepositoryDetail }) {
           <div className="flex shrink-0 items-center gap-3">
             {usage.data && (
               <span className="text-[13px] text-ink-faint">
-                {usage.data.questions_left} of {usage.data.questions_per_day} questions left today
+                {questionsLeftText(usage.data)}
               </span>
             )}
             {conversationId && (
@@ -328,7 +329,12 @@ function AssistantReady({ repo }: { repo: RepositoryDetail }) {
 
         {outOfQuestions && (
           <p className="border-t border-line px-5 py-2 text-center text-[13px] text-ink-muted">
-            You&apos;ve used today&apos;s questions. The limit resets at midnight UTC.
+            {usage.data?.credits_per_month
+              ? `You’ve used this month’s credits. They renew ${resetTime('month')}.`
+              : `You’ve used today’s questions. You get more at ${resetTime('day')}.`}{' '}
+            <Link to="/pricing" className="underline underline-offset-4 hover:text-ink">
+              See plans
+            </Link>
           </p>
         )}
         <Composer

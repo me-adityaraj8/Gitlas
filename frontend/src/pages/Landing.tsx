@@ -3,17 +3,18 @@
  * map, answers about it, what an edit in it reaches, and its wiki. Each part of the page
  * is a file in landing/.
  */
-import { ChevronDown } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import { Wordmark } from '../components/Logo'
+import { Questions } from '../components/Questions'
 import { SystemStatus } from '../components/SystemStatus'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { ExampleWikis, WikiFinder } from '../components/WikiFinder'
 import { ButtonLink } from '../components/ui'
 import { useAuth } from '../lib/auth'
+import { FREE } from '../lib/plans'
 import { Answers } from './landing/Answers'
 import { Destination } from './landing/Destination'
 import { COMMIT, flaskSource } from './landing/flask'
@@ -53,8 +54,8 @@ const FAQ = [
     answer: 'No. It lists the files that import the one you picked, directly or through others. Treat each one as a lead to check, along with things imports don’t show, such as config or runtime lookups.',
   },
   {
-    question: 'How many repositories can I add?',
-    answer: 'Each account has a small limit, shown on your dashboard. Deleting a repository frees its place.',
+    question: 'Is it free?',
+    answer: `Yes. A free account holds ${FREE.repositories} repositories and gets ${FREE.questionsPerDay} questions a day and ${FREE.wikisPerMonth} wikis a month. Deleting a repository frees its place. A paid plan with higher limits is planned.`,
   },
   {
     question: 'What happens when the repository changes?',
@@ -98,6 +99,9 @@ function TopBar() {
         </nav>
         <div className="ml-auto flex items-center gap-1">
           <ThemeToggle />
+          <ButtonLink to="/pricing" variant="ghost" className="max-lg:hidden">
+            Pricing
+          </ButtonLink>
           {!user && (
             <ButtonLink to="/sign-in" variant="ghost" className="max-sm:hidden">
               Sign in
@@ -150,6 +154,9 @@ function Footer() {
           </Link>
           <Link to={user ? '/repos/new' : '/sign-in'} className="hover:text-ink">
             {user ? 'Add a repository' : 'Sign in'}
+          </Link>
+          <Link to="/pricing" className="hover:text-ink">
+            Pricing
           </Link>
         </FooterColumn>
         <FooterColumn title="The example">
@@ -264,20 +271,7 @@ export function Landing() {
         <Section id="questions">
           <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)] lg:gap-20">
             <Heading title="Before you start." />
-            <div className="border-t border-ink">
-              {FAQ.map((item) => (
-                <details key={item.question} className="group border-b border-line py-4">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[17px] font-medium [&::-webkit-details-marker]:hidden">
-                    {item.question}
-                    <ChevronDown
-                      className="size-4 shrink-0 text-ink-faint transition-transform group-open:rotate-180"
-                      aria-hidden="true"
-                    />
-                  </summary>
-                  <p className="mt-3 max-w-prose text-[15px] text-ink-muted">{item.answer}</p>
-                </details>
-              ))}
-            </div>
+            <Questions items={FAQ} />
           </div>
         </Section>
 

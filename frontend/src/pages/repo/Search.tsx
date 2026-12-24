@@ -129,7 +129,7 @@ function SearchReady({ repo }: { repo: RepositoryDetail }) {
         <span className="text-[13px] text-ink-faint">{MODES.find((m) => m.id === mode)?.hint}</span>
       </div>
 
-      {noEmbeddings && mode !== 'keyword' && (
+      {noEmbeddings && mode !== 'keyword' && !query && (
         <Notice className="mt-4">
           Search by meaning isn't ready for this repository yet, so these are keyword results.
         </Notice>

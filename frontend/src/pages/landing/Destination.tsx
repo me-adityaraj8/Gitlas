@@ -19,6 +19,7 @@ const SMALL_ONES = ['psf/requests', 'chalk/chalk', 'axios/axios']
 const MAKER = {
   name: 'Aditya',
   about: 'Computer science engineering student',
+  portfolio: 'https://me-adityaraj8.vercel.app',
   github: 'github.com/me-adityaraj8',
 }
 
@@ -68,13 +69,22 @@ function useCoast(
   return ready
 }
 
-// Banane wale ka naam, jaise purane naksho ke kone mein naksha banane wale ka hota tha.
+// Banane wale ka naam, jaise purane naksho ke kone mein naksha banane wale ka hota tha. Naam pe
+// click karne se portfolio khulta hai, neeche wale link se GitHub.
 function Maker() {
   return (
     <div className="border border-ink p-1 max-sm:w-full">
       <div className="border border-ink bg-canvas px-4 py-5 text-center text-[14px] text-balance text-ink-muted sm:px-8">
         <p>Designed and built by</p>
-        <p className="display mt-1.5 text-[2.1rem] text-ink">{MAKER.name}</p>
+        <a
+          href={MAKER.portfolio}
+          target="_blank"
+          rel="noreferrer noopener"
+          title="Open portfolio"
+          className="display mt-1.5 inline-block text-[2.1rem] text-ink underline decoration-line-strong decoration-2 underline-offset-[6px] hover:decoration-ink"
+        >
+          {MAKER.name}
+        </a>
         <p className="mt-2.5">{MAKER.about}</p>
         <a
           href={`https://${MAKER.github}`}

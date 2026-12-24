@@ -56,6 +56,10 @@ describe('Landing', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'chalk/chalk' }))
     expect(screen.getByLabelText(/^Map any repository/)).toHaveValue('chalk/chalk')
+    expect(screen.getByRole('link', { name: 'Aditya' })).toHaveAttribute(
+      'href',
+      'https://me-adityaraj8.vercel.app',
+    )
     expect(screen.getByRole('link', { name: 'github.com/me-adityaraj8' })).toHaveAttribute(
       'href',
       'https://github.com/me-adityaraj8',

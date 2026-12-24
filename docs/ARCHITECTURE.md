@@ -231,7 +231,7 @@ The frontend is in `frontend/src/`.
 | `data/`, `assets/` | The example on the landing page: Flask's files and imports, answers Gitlas gave about it, and the pictures of its relief map, which `frontend/scripts/terrain/` draws |
 | `lib/api.ts` | The only place that calls the backend. Adds the token, turns error responses into `ApiError` |
 | `lib/queries.ts` | TanStack Query hooks: caching, loading and error states, and polling while a repository is indexing |
-| `lib/` (other) | Small pure helpers (formatting, citations, file tree, matching, wikis), each with its own tests, and `mermaid.ts`, which loads the diagram library on demand |
+| `lib/` (other) | Small pure helpers (formatting, citations, file tree, matching, wikis, notes), each with its own tests, and `mermaid.ts`, which loads the diagram library on demand |
 
 Server data lives in TanStack Query's cache, not in component state. The
 session token is kept in `localStorage` and sent as a Bearer header, so it

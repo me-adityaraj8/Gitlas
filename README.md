@@ -96,7 +96,8 @@ path as on GitHub: `github.com/pallets/itsdangerous` becomes
 - **File explorer** with syntax highlighting, links to line ranges, and what each
   file imports and is imported by.
 - **Command palette** (`⌘K` or `Ctrl K`) to jump to any file or page.
-- **Repository guide, starter questions and private notes** for a first visit.
+- **Repository guide and starter questions** for a first visit.
+- **Private notes** that mark the files you name, and gather your questions and to-dos.
 - **Sign-in** with GitHub, Google, or an email address and password.
 - **Light and dark themes**, like the pictures on this page.
 

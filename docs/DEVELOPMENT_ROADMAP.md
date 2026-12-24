@@ -86,6 +86,7 @@ Each phase leaves the application runnable. A phase is done when its checklist i
 - [x] Free models back each other up; the matching code when none can answer
 - [x] Repositories ready in seconds: embeddings made afterwards, wiki pages written side by side
 - [x] Contributors, license and activity from GitHub in answers
+- [x] Notes page: files, questions and to-dos recognised while writing, saved automatically
 - [ ] README screenshot of a complete real wiki
 
 Ideas taken from studying similar products are listed, with reasons, in [PRODUCT_RESEARCH.md](PRODUCT_RESEARCH.md).

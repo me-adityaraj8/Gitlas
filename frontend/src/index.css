@@ -363,6 +363,172 @@
     box-shadow: inset 2px 0 0 color-mix(in srgb, var(--color-accent) 55%, transparent);
   }
 
+  /*
+    The Notes page: a ruled logbook sheet. The words are drawn twice, once by the
+    coloured lines and once by a see-through textarea on top that takes the typing, so
+    .log-text must give both the same font, line height and wrapping.
+  */
+  .log-sheet {
+    --rule: 32px;
+    --gutter: 3.75rem;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 10px;
+    background: var(--color-panel);
+    box-shadow: 0 1px 2px rgb(7 23 27 / 0.05), 0 12px 28px -18px rgb(7 23 27 / 0.25);
+  }
+
+  .log-sheet:focus-within {
+    border-color: var(--color-ink-faint);
+  }
+
+  .log-paper {
+    min-height: calc(var(--rule) * 18);
+    padding-block: var(--rule);
+    background:
+      linear-gradient(90deg, transparent 2.95rem, color-mix(in srgb, var(--color-accent) 45%, transparent) 0 calc(2.95rem + 1px), transparent 0),
+      repeating-linear-gradient(transparent 0 calc(var(--rule) - 1px), var(--color-line) 0 var(--rule));
+  }
+
+  .log-text {
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: var(--rule);
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+  }
+
+  .log-line {
+    position: relative;
+    display: block;
+    width: 100%;
+    min-height: var(--rule);
+    padding: 0 1.25rem 0 var(--gutter);
+    text-align: left;
+  }
+
+  .log-input {
+    position: absolute;
+    inset: 0 1.25rem 0 var(--gutter);
+    width: calc(100% - var(--gutter) - 1.25rem);
+    height: 100%;
+    overflow: hidden;
+    resize: none;
+    color: transparent;
+    caret-color: var(--color-ink);
+  }
+
+  /* Safari on iPhone and iPad pads every textarea by 3px on both sides. */
+  @supports (-webkit-touch-callout: none) {
+    .log-input {
+      left: calc(var(--gutter) - 3px);
+      width: calc(100% - var(--gutter) - 1.25rem + 6px);
+    }
+  }
+
+  .log-input:focus-visible {
+    outline: none; /* the sheet's border shows it */
+  }
+
+  .log-input::placeholder {
+    color: var(--color-ink-faint);
+  }
+
+  /* Heavier without getting wider, so the cursor stays on the letters. */
+  .log-heading {
+    -webkit-text-stroke: 0.55px currentColor;
+  }
+
+  .log-question {
+    color: var(--color-water);
+  }
+
+  .log-done .log-words {
+    color: var(--color-ink-faint);
+    text-decoration: line-through;
+  }
+
+  /* "- [ ]" and "#" stay readable, but the margin already says what they mean. */
+  .log-syntax {
+    color: var(--color-line-strong);
+    -webkit-text-stroke: 0;
+  }
+
+  .log-file {
+    border-radius: 3px;
+    background: color-mix(in oklab, var(--tint) 24%, transparent);
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--tint) 24%, transparent);
+    color: var(--color-ink);
+  }
+
+  .log-mark {
+    position: absolute;
+    top: calc((var(--rule) - 20px) / 2);
+    left: 0.85rem;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    text-decoration: none;
+  }
+
+  .log-mark-ask {
+    border-radius: 50%;
+    background: var(--color-water);
+    color: var(--color-panel);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .log-mark-todo {
+    border: 1.5px solid var(--color-ink-faint);
+    background: var(--color-panel);
+    cursor: pointer;
+  }
+
+  .log-done .log-mark-todo {
+    border-color: var(--color-ready);
+    background: var(--color-ready);
+    color: var(--color-panel);
+  }
+
+  .log-pencil {
+    color: var(--color-ink-muted);
+    cursor: pointer;
+  }
+
+  .log-pencil .log-mark {
+    border: 1px dashed var(--color-line-strong);
+    color: var(--color-ink-faint);
+  }
+
+  .log-pencil:hover {
+    background: color-mix(in srgb, var(--color-raised) 60%, transparent);
+    color: var(--color-ink);
+  }
+
+  /* A file's index tab, sticking out from the edge of the sheet. */
+  .log-tab {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    padding: 0.4rem 0.8rem 0.4rem 1rem;
+    border: 1px solid color-mix(in oklab, var(--tint) 45%, var(--color-line));
+    border-left: 6px solid var(--tint);
+    border-radius: 0 7px 7px 0;
+    background: color-mix(in oklab, var(--tint) 10%, var(--color-panel));
+    font-size: 12.5px;
+    line-height: 1.4;
+    transition: padding-left 140ms ease-out;
+  }
+
+  .log-tab:hover {
+    padding-left: 1.4rem;
+  }
+
   /* A citation like [S1] inside an answer: a small numbered key into the code. */
   .cite-chip {
     display: inline-flex;

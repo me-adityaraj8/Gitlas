@@ -215,7 +215,8 @@ FastAPI runs background tasks in order, so it starts when indexing ends.
 
 A ready wiki is **public** at `GET /api/wikis/{owner}/{name}`: wikis only
 describe public repositories, and nothing else about the user who indexed it
-is shown. The response holds the whole wiki, so the app switches pages without
+is shown. The landing page lists only chosen examples, so visitors can't see
+what other people add. The response holds the whole wiki, so the app switches pages without
 another request, and it is compressed and carries an ETag.
 
 ## Frontend

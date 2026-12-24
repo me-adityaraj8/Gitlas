@@ -80,7 +80,7 @@ Each phase leaves the application runnable. A phase is done when its checklist i
 - [x] A Wiki tab in each repository, and a public page at `/owner/name`
 - [x] One compressed request per wiki, with an ETag; none when changing pages
 - [x] Mermaid diagrams, loaded only when a wiki has one
-- [x] Landing page: open a wiki from a GitHub link, and recently written wikis
+- [x] Landing page: open a wiki from a GitHub link, and example wikis
 - [x] A wiki written by a real model (expressjs/express, with Gemini's free tier) and checked against the code
 - [x] Writing again fills in only the missing pages
 - [x] Free models back each other up; the matching code when none can answer

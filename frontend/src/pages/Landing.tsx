@@ -11,7 +11,7 @@ import { Link } from 'react-router'
 import { Wordmark } from '../components/Logo'
 import { SystemStatus } from '../components/SystemStatus'
 import { ThemeToggle } from '../components/ThemeToggle'
-import { RecentWikis, WikiFinder } from '../components/WikiFinder'
+import { ExampleWikis, WikiFinder } from '../components/WikiFinder'
 import { ButtonLink } from '../components/ui'
 import { useAuth } from '../lib/auth'
 import { Answers } from './landing/Answers'
@@ -245,7 +245,7 @@ export function Landing() {
             </div>
             <WikiSample />
           </div>
-          <RecentWikis />
+          <ExampleWikis />
         </Section>
 
         <Section id="questions">

@@ -427,9 +427,11 @@ response carries an `ETag`: send it back in `If-None-Match` to get an empty
 written has `no-cache`. Like every response over 1 KB, it is gzip-compressed
 when the client accepts it.
 
-### `GET /api/wikis?limit=12`
+### `GET /api/wikis`
 
-**Public.** Recently written wikis, newest first, one per GitHub repository:
+**Public.** The example wikis shown on the landing page, those that are ready.
+What other people add is never listed. The examples are `EXAMPLES` in
+`app/routes/wiki.py`:
 
 ```json
 [{ "owner": "expressjs", "name": "express", "full_name": "expressjs/express",

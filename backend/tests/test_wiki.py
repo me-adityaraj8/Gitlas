@@ -13,6 +13,7 @@ from app.llm import LLMError, LLMResult
 from app.main import app
 from app.models import Wiki, WikiPage
 from app.providers import get_embedder, get_github_client, get_llm
+from app.routes import wiki as wiki_routes
 from app.wiki import MAX_PAGES, read_outline, recover_interrupted_wikis
 from tests.conftest import register
 from tests.fakes import FakeEmbedder, FakeGitHub
@@ -244,9 +245,11 @@ def test_anyone_can_read_a_ready_wiki_and_browsers_can_reuse_it(client, add_repo
     assert client.get("/api/wikis/octo/bad%20name").status_code == 422
 
 
-def test_the_public_list_shows_ready_wikis(client, add_repo):
-    assert client.get("/api/wikis").json() == []
+def test_the_public_list_shows_examples_but_not_what_people_add(client, add_repo, monkeypatch):
     add_repo(FakeWikiLLM())
+    assert client.get("/api/wikis").json() == []
+
+    monkeypatch.setattr(wiki_routes, "EXAMPLES", ("pallets/flask", "octo/shop"))
 
     listed = client.get("/api/wikis").json()
 

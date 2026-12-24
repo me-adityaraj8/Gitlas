@@ -356,8 +356,8 @@ export function usePrefetchPublicWiki() {
     void queryClient.prefetchQuery(publicWikiQuery(owner, name))
 }
 
-// Haal hi mein bani public wikis ki list laata hai, landing page ke liye.
-export function usePublicWikis() {
+// Example wikis ki list laata hai, landing page ke liye.
+export function useExampleWikis() {
   return useQuery({
     queryKey: ['wikis'],
     queryFn: () => api<WikiSummary[]>('/api/wikis'),

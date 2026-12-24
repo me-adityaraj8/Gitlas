@@ -5,7 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it } from 'vitest'
 
 import { mockApi } from '../test/mockApi'
-import { RecentWikis, WikiFinder } from './WikiFinder'
+import { ExampleWikis, WikiFinder } from './WikiFinder'
 
 function renderFinder() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -16,7 +16,7 @@ function renderFinder() {
         element: (
           <>
             <WikiFinder />
-            <RecentWikis />
+            <ExampleWikis />
           </>
         ),
       },
@@ -32,7 +32,7 @@ function renderFinder() {
   return router
 }
 
-const RECENT = [
+const EXAMPLES = [
   {
     owner: 'expressjs',
     name: 'express',
@@ -66,8 +66,8 @@ describe('WikiFinder', () => {
     expect(router.state.location.pathname).toBe('/')
   })
 
-  it('lists recently written wikis', async () => {
-    mockApi({ 'GET /api/wikis': RECENT })
+  it('lists the example wikis', async () => {
+    mockApi({ 'GET /api/wikis': EXAMPLES })
     renderFinder()
 
     const card = await screen.findByRole('link', { name: /expressjs \/ express/ })

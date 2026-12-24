@@ -1,6 +1,6 @@
 /**
  * The landing page's way into wikis: open one from "owner/name" or any GitHub
- * link, or pick one of the wikis written most recently.
+ * link, or pick one of the examples.
  */
 import { Star } from 'lucide-react'
 import { useState } from 'react'
@@ -8,7 +8,7 @@ import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { formatNumber } from '../lib/format'
-import { usePrefetchPublicWiki, usePublicWikis } from '../lib/queries'
+import { usePrefetchPublicWiki, useExampleWikis } from '../lib/queries'
 import { inputClass } from '../lib/styles'
 import { parseRepoInput, publicWikiPath } from '../lib/wiki'
 import { Button } from './ui'
@@ -68,18 +68,18 @@ export function WikiFinder() {
   )
 }
 
-// Haal hi mein bani 6 wikis ke cards dikhata hai. Hover ya focus pe wiki pehle se load ho jaati
+// Kuch chune hue example wikis ke cards dikhata hai, logon ke add kiye repos nahi. Hover ya focus pe wiki pehle se load ho jaati
 // hai, taaki click pe turant khule.
-export function RecentWikis() {
-  const wikis = usePublicWikis()
+export function ExampleWikis() {
+  const wikis = useExampleWikis()
   const prefetch = usePrefetchPublicWiki()
   if (!wikis.data?.length) return null
 
   return (
     <div className="mt-10">
-      <h3 className="text-[15px]">Recently written</h3>
-      <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {wikis.data.slice(0, 6).map((wiki) => (
+      <h3 className="text-[15px]">Examples</h3>
+      <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {wikis.data.map((wiki) => (
           <li key={wiki.full_name}>
             <Link
               to={publicWikiPath(wiki.owner, wiki.name)}

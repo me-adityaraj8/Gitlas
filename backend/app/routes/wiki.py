@@ -2,7 +2,8 @@
 
 Wikis only describe public GitHub repositories (private ones can't be added), so a
 ready wiki is public, like a page on a docs site: GET /api/wikis/{owner}/{name}
-needs no account. Everything else a user has (notes, conversations) stays private.
+needs no account. Everything else a user has (notes, conversations) stays private, and
+so does what they added: only a few examples are ever listed.
 
 The public endpoint is built to be fast: the whole wiki comes in one response, so
 the app switches pages without another request; it is compressed (GZip, in
@@ -17,7 +18,6 @@ from fastapi import (
     Depends,
     HTTPException,
     Path,
-    Query,
     Request,
     Response,
     status,
@@ -43,6 +43,9 @@ EmbedderDep = Annotated[Embedder | None, Depends(get_embedder)]
 # GitHub's own rules for owner and repository names.
 Owner = Annotated[str, Path(pattern=r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$")]
 Name = Annotated[str, Path(pattern=r"^[A-Za-z0-9._-]{1,100}$")]
+# The wikis listed on the landing page (lowercase). Chosen by us: a list of everyone's wikis
+# would show visitors what other people are looking at.
+EXAMPLES = ("pallets/flask", "electron/electron", "qdrant/qdrant", "pallets/itsdangerous")
 
 
 # Wiki aur uske pages (position ke order mein) ko API response mein badalta hai, aur batata hai ki
@@ -119,43 +122,37 @@ def create_wiki(
     return wiki_out(db, wiki, repo)
 
 
-# GET /api/wikis: haal hi mein bani public wikis, naye pehle. Ek repo kai users ne add kiya ho toh
-# bhi ek hi baar dikhti hai. Landing page ki list isi se aati hai.
+# GET /api/wikis: landing page ke example wikis. Sirf EXAMPLES wale repos aate hain, kyunki sabki
+# wikis dikhane se pata chal jaata ki log kaunse repos dekh rahe hain. Ek repo kai users ne add kiya
+# ho toh bhi ek hi baar dikhta hai.
 @router.get("/wikis", response_model=list[WikiSummaryOut])
-def list_wikis(
-    db: DbSession, limit: Annotated[int, Query(ge=1, le=50)] = 12
-) -> list[WikiSummaryOut]:
-    """Recently written wikis, newest first. Public."""
+def list_example_wikis(db: DbSession) -> list[WikiSummaryOut]:
+    """The example wikis that are ready, in the order of EXAMPLES. Public."""
     page_count = (
         select(func.count())
         .where(WikiPage.wiki_id == Wiki.id, WikiPage.status == "ready")
         .scalar_subquery()
     )
+    full_name = func.lower(Repository.owner + "/" + Repository.name)
     rows = db.execute(
         select(Wiki, Repository, page_count)
         .join(Repository, Repository.id == Wiki.repository_id)
-        .where(Wiki.status == "ready")
-        .order_by(Wiki.finished_at.desc())
-        .limit(limit * 3)
+        .where(Wiki.status == "ready", full_name.in_(EXAMPLES))
+        .order_by(Wiki.finished_at)
     ).all()
-    seen: set[str] = set()
-    out: list[WikiSummaryOut] = []
-    for wiki, repo, pages in rows:  # several users may have the same repository
-        if repo.full_name.lower() in seen:
-            continue
-        seen.add(repo.full_name.lower())
-        out.append(
-            WikiSummaryOut(
-                owner=repo.owner,
-                name=repo.name,
-                full_name=repo.full_name,
-                description=repo.description,
-                stars=repo.stars,
-                pages=pages,
-                finished_at=wiki.finished_at,
-            )
+    newest = {  # several users may have the same repository: the last one, the newest, stays
+        repo.full_name.lower(): WikiSummaryOut(
+            owner=repo.owner,
+            name=repo.name,
+            full_name=repo.full_name,
+            description=repo.description,
+            stars=repo.stars,
+            pages=pages,
+            finished_at=wiki.finished_at,
         )
-    return out[:limit]
+        for wiki, repo, pages in rows
+    }
+    return [newest[name] for name in EXAMPLES if name in newest]
 
 
 # GET /api/wikis/{owner}/{name}: bina sign in kisi repo ki wiki. Poori wiki ek response mein aati

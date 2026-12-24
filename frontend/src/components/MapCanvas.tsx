@@ -21,6 +21,7 @@ type Camera = Point & { zoom: number }
 const MIN_ZOOM = 0.35
 const MAX_ZOOM = 2
 const FIT_PADDING = 36
+const CONTROLS_ROOM = 24 // extra space at the bottom, where the legend and the zoom buttons sit
 const FIT_FLOOR = 0.6 // smaller than this and file names stop being readable
 
 const FULL_SCREEN_ZOOM = 1.6 // small maps may grow this much to fill a full screen
@@ -95,7 +96,8 @@ export function MapCanvas({
   // pe rukta hai aur left kinaare se shuru karta hai.
   const fitTo = useCallback((target: typeof placed, closed: Set<string>) => {
     if (!box.current || target.length === 0) return
-    const { clientWidth, clientHeight } = box.current
+    const { clientWidth } = box.current
+    const clientHeight = box.current.clientHeight - CONTROLS_ROOM
     const area = boundsOf(target, closed)
     const zoom = Math.max(
       FIT_FLOOR,

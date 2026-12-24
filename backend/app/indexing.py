@@ -26,7 +26,7 @@ from sqlalchemy import bindparam, delete, func, select, update
 from sqlalchemy.orm import Session
 
 from app.chunking import chunk_file
-from app.code_graph import PathIndex, extract_imports
+from app.code_graph import PathIndex, extract_imports, is_example_path, is_test_path
 from app.config import settings
 from app.db import SessionLocal
 from app.embeddings import Embedder, EmbeddingError, document_text, make_batches
@@ -39,7 +39,7 @@ logger = logging.getLogger("gitlas.indexing")
 
 PROGRESS_EVERY = 25  # files between progress updates
 embedding_turn = threading.Lock()  # one repository at a time: they share one small limit
-OVER_LIMITS = "over Gitlas's size limits"  # why a file was skipped
+OVER_LIMITS = "left out, very large repository"  # why a file was skipped
 
 
 class IndexingError(Exception):
@@ -100,6 +100,13 @@ def _set_stage(db: Session, repository_id: int, stage: str, **values) -> Reposit
     return repo
 
 
+# File kitni zaroori hai, uska order: pehle asli code, phir examples aur docs, aakhir mein tests,
+# aur har group mein upar wale folders pehle. Bahut bade repo mein limit aa jaaye toh bhi kaam ka
+# code na chhoote.
+def _importance(path: str) -> tuple:
+    return is_test_path(path), is_example_path(path), path.count("/"), path
+
+
 # Paths aur sizes dekh ke chunta hai ki kaunsi files index hongi, limits ke andar. Saath mein
 # batata hai ki baaki kyun chhodi gayi.
 def _select_files(entries: list[TreeEntry]) -> tuple[dict[str, str], Counter[str]]:
@@ -112,8 +119,8 @@ def _select_files(entries: list[TreeEntry]) -> tuple[dict[str, str], Counter[str
             eligible.append((entry, decision.language))
         else:
             skipped[decision.reason] += 1
-    # Shallow paths first, so the limits keep the core of the project.
-    eligible.sort(key=lambda item: (item[0].path.count("/"), item[0].path))
+    # The most useful files first, so the limits keep the core of the project.
+    eligible.sort(key=lambda item: _importance(item[0].path))
     selected: dict[str, str] = {}
     total_bytes = 0
     for entry, language in eligible:
@@ -275,7 +282,8 @@ def _run(db: Session, repository_id: int, github: GitHubClient) -> None:
         commit_sha=commit_sha,
         insights={**insights, "github": github_details(metadata, contributors.result())},
         indexed_at=datetime.now(UTC),
-        warning=f"Only the first {len(selected)} files were indexed; the rest are over the limits."
+        warning=f"This repository is very large: its {len(indexed):,} main files were indexed, "
+        f"{over_limits:,} others were left out."
         if over_limits
         else None,
     )

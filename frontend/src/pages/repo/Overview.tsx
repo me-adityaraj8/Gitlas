@@ -145,7 +145,6 @@ export function Overview() {
             <p className="mt-0.5 text-ink-muted">{repo.error}</p>
           </Notice>
         )}
-        {repo.status === 'ready' && repo.warning && <Notice tone="warning">{repo.warning}</Notice>}
       </div>
 
       {repo.status === 'ready' && (

@@ -93,9 +93,10 @@ Files are chosen **from paths and sizes alone**, before anything is
 downloaded (`file_filter.classify_path`). Skipped: dependency and build
 folders (`node_modules`, `dist`, ...), lock files, minified bundles, files
 that usually hold credentials (`.env`, private keys, `credentials.json`, ...),
-unsupported types and files over 200 KB. Shallow paths are kept first when a
-repository is over the limits (1,500 files and 12 MB in total by default), so
-the core of the project survives.
+unsupported types and files over 200 KB. When a repository is over the limits
+(5,000 files and 30 MB in total by default), its own code is kept first, then
+examples and docs, then tests, and shallow paths before deep ones. The overview
+page lists how many files were left out and why.
 
 When something goes wrong the job stops, sets the status to `failed` and
 stores a message that says what happened ("This repository is empty.").

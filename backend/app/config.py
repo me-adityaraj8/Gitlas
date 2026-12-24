@@ -53,10 +53,10 @@ class Settings(BaseSettings):
     wiki_auto: bool = True
 
     # Repository limits
-    max_repo_files: int = 1_500
+    max_repo_files: int = 5_000
     max_file_bytes: int = 200_000
-    max_total_bytes: int = 12_000_000
-    max_tarball_bytes: int = 80_000_000
+    max_total_bytes: int = 30_000_000
+    max_tarball_bytes: int = 150_000_000
 
     # Per-user limits
     max_repos_per_user: int = 10

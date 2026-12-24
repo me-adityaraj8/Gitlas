@@ -54,6 +54,28 @@ def test_adding_a_repository_indexes_it_in_the_background(client, auth_headers, 
     assert chunks == repo["chunks_total"]
 
 
+def test_a_very_large_repository_keeps_its_code_and_leaves_tests_out_first(
+    client, auth_headers, github, monkeypatch
+):
+    github.files = {
+        "tests/test_shop.py": "def test_total(): ...\n",
+        "examples/demo.py": "import shop\n",
+        "src/shop/deep/price.py": "PRICE = 1\n",
+        "README.md": "# Shop\n",
+    }
+    monkeypatch.setattr(settings, "max_repo_files", 2)
+
+    repo_id = add_repo(client, auth_headers).json()["id"]
+
+    repo = client.get(f"/api/repositories/{repo_id}", headers=auth_headers).json()
+    files = client.get(f"/api/repositories/{repo_id}/files", headers=auth_headers).json()
+    assert {file["path"] for file in files} == {"README.md", "src/shop/deep/price.py"}
+    assert repo["warning"] == (
+        "This repository is very large: its 2 main files were indexed, 2 others were left out."
+    )
+    assert repo["insights"]["skipped"] == {indexing.OVER_LIMITS: 2}
+
+
 def test_insights_and_architecture_are_computed(client, auth_headers, github):
     repo_id = add_repo(client, auth_headers).json()["id"]
 

@@ -7,7 +7,7 @@ API calls used per indexing run (6 in total; without a token GitHub allows 60 an
   GET /repos/{owner}/{repo}                       metadata and default branch
   GET /repos/{owner}/{repo}/languages             language breakdown
   GET /repos/{owner}/{repo}/contributors          who wrote it, most commits first
-  GET /repos/{owner}/{repo}/branches/{branch}     the commit to index
+  GET /repos/{owner}/{repo}/commits               the commit to index
   GET /repos/{owner}/{repo}/git/trees/{sha}       every file path and size
   GET /repos/{owner}/{repo}/tarball/{sha}         the whole snapshot, one download
 
@@ -188,11 +188,14 @@ class GitHubClient:
         return [{"login": item["login"], "commits": item["contributions"]} for item in people]
 
     # Branch abhi kis commit pe hai, uska SHA deta hai. Indexing hamesha ek fixed commit ki hoti
-    # hai, taaki citations ki line numbers badal na jaayein.
+    # hai, taaki citations ki line numbers badal na jaayein. Commits ki list isliye maangte hain ki
+    # khaali repo pe GitHub yahan 409 deta hai. Repo ka "size" naye repo mein kaafi der 0 rehta hai.
     def get_branch_head(self, ref: RepoRef, branch: str) -> str:
         """The commit SHA the branch currently points to."""
-        data = self._request(f"/repos/{ref.owner}/{ref.name}/branches/{quote(branch, safe='/')}")
-        return data.json()["commit"]["sha"]
+        commits = self._request(
+            f"/repos/{ref.owner}/{ref.name}/commits", params={"sha": branch, "per_page": 1}
+        )
+        return commits.json()[0]["sha"]
 
     # Us commit ki saari files ki list (path aur size) ek hi call mein laata hai. Isi list se decide
     # hota hai ki kaunsi files index hongi.
@@ -346,7 +349,7 @@ def _error_for(response: httpx.Response) -> GitHubError:
         return GitHubError("GitHub refused access to this repository.", 403)
     if status == 451:
         return GitHubError("This repository is unavailable for legal reasons.", 404)
-    if status == 409:  # what GitHub returns for the tree of an empty repository
+    if status == 409:  # what GitHub returns for the commits of an empty repository
         return GitHubError("This repository is empty.", 422)
     if status == 401:
         return GitHubError("GitHub rejected the server's token. Check GITHUB_TOKEN.", 502)

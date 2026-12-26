@@ -171,8 +171,6 @@ def _run(db: Session, repository_id: int, github: GitHubClient) -> None:
 
     # 1. Metadata and the commit to index.
     metadata = github.get_repo(ref)
-    if metadata.get("size") == 0:
-        raise IndexingError("This repository is empty.")
     branch = metadata.get("default_branch") or repo.default_branch
     commit_sha = github.get_branch_head(ref, branch)
 

@@ -100,9 +100,7 @@ def test_reads_metadata_branch_tree_and_languages():
             "api.github.com/repos/octo/demo": httpx.Response(
                 200, json={"default_branch": "main", "private": False, "visibility": "public"}
             ),
-            "api.github.com/repos/octo/demo/branches/main": httpx.Response(
-                200, json={"commit": {"sha": SHA}}
-            ),
+            "api.github.com/repos/octo/demo/commits": httpx.Response(200, json=[{"sha": SHA}]),
             f"api.github.com/repos/octo/demo/git/trees/{SHA}": httpx.Response(
                 200,
                 json={
@@ -303,6 +301,14 @@ def test_searches_for_open_issues_nobody_took_with_any_of_the_labels():
     assert seen[0].url.params["q"] == (
         'repo:octo/demo is:issue is:open no:assignee label:"good first issue","easy"'
     )
+
+
+def test_a_repository_without_commits_is_reported_as_empty():
+    empty = httpx.Response(409, json={"message": "Git Repository is empty."})
+    client = fake_github({"api.github.com/repos/octo/demo/commits": empty})
+
+    with pytest.raises(GitHubError, match="This repository is empty."):
+        client.get_branch_head(REF, "main")
 
 
 def test_reads_releases_and_the_commit_at_a_date():

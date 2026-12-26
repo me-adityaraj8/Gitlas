@@ -54,6 +54,18 @@ def test_adding_a_repository_indexes_it_in_the_background(client, auth_headers, 
     assert chunks == repo["chunks_total"]
 
 
+def test_a_new_repository_is_indexed_while_github_still_says_its_size_is_zero(
+    client, auth_headers, github, monkeypatch
+):
+    details = {**github.get_repo(github_client.RepoRef("octo", "shop")), "size": 0}
+    monkeypatch.setattr(github, "get_repo", lambda ref: details)
+
+    repo_id = add_repo(client, auth_headers).json()["id"]
+
+    repo = client.get(f"/api/repositories/{repo_id}", headers=auth_headers).json()
+    assert (repo["status"], repo["error"]) == ("ready", None)
+
+
 def test_a_very_large_repository_keeps_its_code_and_leaves_tests_out_first(
     client, auth_headers, github, db, monkeypatch
 ):

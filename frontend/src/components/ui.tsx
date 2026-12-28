@@ -93,14 +93,16 @@ export function Notice({
 
 // Kisi bhi error ka saaf message dikhata hai, aur onRetry ho toh "Try again" button bhi. Har page
 // ke failed request isi se dikhte hain. Limit khatam hone wala jawab (429) galti nahi hai, isliye laal
-// nahi dikhta.
+// nahi dikhta. Error ka hal kisi aur page pe ho toh `action` mein wahan ka button de sakte ho.
 export function ErrorNotice({
   error,
   onRetry,
+  action,
   className = '',
 }: {
   error: unknown
   onRetry?: () => void
+  action?: ReactNode
   className?: string
 }) {
   // A limit that was reached is not a fault, so it doesn't look like one.
@@ -111,11 +113,12 @@ export function ErrorNotice({
       role="alert"
       className={className}
       action={
-        onRetry && (
+        action ??
+        (onRetry && (
           <button type="button" onClick={onRetry} className="text-sm text-ink underline">
             Try again
           </button>
-        )
+        ))
       }
     >
       {errorText(error)}

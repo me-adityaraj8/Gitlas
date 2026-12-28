@@ -1,17 +1,19 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 
+import { ApiError } from '../lib/api'
 import { formatNumber } from '../lib/format'
 import { useAddRepository, useUsage } from '../lib/queries'
 import { inputClass } from '../lib/styles'
-import { Button, ErrorNotice, Spinner } from './ui'
+import { Button, ButtonLink, ErrorNotice, Spinner } from './ui'
 
 const EXAMPLES = ['expressjs/express', 'pallets/flask', 'sindresorhus/ky']
 
 // GitHub link ya owner/name daal ke repo add karne ka form. Submit pe indexing shuru karta hai aur
 // repo ke page pe le jaata hai; examples pe click karke field bhar sakte ho. Kuch bhi tab tak shuru
-// nahi hota jab tak user submit na kare.
+// nahi hota jab tak user submit na kare. Limit poori ho, repo pehle se ho ya koi index ho raha ho (409),
+// toh error ke saath user ki repositories pe jaane ka button bhi aata hai.
 /**
  * Paste a GitHub link (or owner/name), start indexing, then open the repository.
  * initialUrl fills the field (a public wiki's "Index" link passes one); nothing
@@ -28,6 +30,9 @@ export function AddRepositoryForm({
   const add = useAddRepository()
   const limits = useUsage().data
   const navigate = useNavigate()
+  const onRepositoriesPage = useLocation().pathname === '/repos'
+  // The limit, a duplicate, another one still indexing: each is settled on the repositories page.
+  const conflict = add.error instanceof ApiError && add.error.status === 409
 
   // Form submit pe page reload rokta hai, khaali value ya chal rahi request ho toh kuch nahi karta,
   // warna repo add karke uske page pe navigate karta hai.
@@ -79,7 +84,19 @@ export function AddRepositoryForm({
         {limits &&
           ` Very large ones (over ${formatNumber(limits.max_repo_files)} files or ${limits.max_repo_bytes / 1_000_000} MB of code) are indexed in part, main code first.`}
       </p>
-      {add.isError && <ErrorNotice error={add.error} />}
+      {add.isError && (
+        <ErrorNotice
+          error={add.error}
+          action={
+            conflict &&
+            !onRepositoriesPage && (
+              <ButtonLink to="/repos" className="-my-1 h-8 shrink-0">
+                Your repositories
+              </ButtonLink>
+            )
+          }
+        />
+      )}
     </form>
   )
 }

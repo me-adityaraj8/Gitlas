@@ -120,6 +120,9 @@ export function Overview() {
             )}
             {repo.indexed_at && <span>Indexed {relativeTime(repo.indexed_at)}</span>}
           </div>
+          {repo.status === 'ready' && repo.warning && (
+            <p className="mt-2 max-w-3xl text-[13px] text-ink-muted">{repo.warning}</p>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button onClick={() => reindex.mutate()} disabled={working || reindex.isPending}>

@@ -36,6 +36,8 @@ snapshots and conversations.
 | `password_hash` | varchar(255) | Argon2 hash; the password itself is never stored. Null for accounts that sign in with GitHub or Google |
 | `github_id` | bigint | Unique, null until the user signs in with GitHub. Their GitHub account id, which stays the same when a username or email changes |
 | `google_id` | varchar(255) | The same for Google, whose ids are text |
+| `mcp_key_hash` | varchar(64) | Unique. SHA-256 of the key AI apps connect with, null until the user makes one |
+| `mcp_key_created_at`, `mcp_key_used_at` | timestamptz | When the key was made, and when an app last used it (written at most once a minute) |
 | `created_at` | timestamptz | |
 
 ### auth_sessions

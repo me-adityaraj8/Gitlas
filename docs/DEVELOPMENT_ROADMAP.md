@@ -96,4 +96,8 @@ Each phase leaves the application runnable. A phase is done when its checklist i
 - [x] The guesses about issues measured on 152 fixed issues (`app/evaluation_issues.py`)
 - [x] Time travel: the import graph at up to seven past versions, with a slider
 
+## Phase 12 — Gitlas in other AI apps
+- [x] MCP server with seven read-only tools: list, overview, files, search, read, change impact, wiki
+- [x] A key per account, and a panel at the bottom right with the setup for each app
+
 Ideas taken from studying similar products are listed, with reasons, in [PRODUCT_RESEARCH.md](PRODUCT_RESEARCH.md).

@@ -26,7 +26,7 @@ that explains it; this table is the map.
 | `db.py`, `models.py` | The database connection and the tables as Python classes ([DATABASE.md](DATABASE.md)) |
 | `schemas.py` | Pydantic models: the JSON each endpoint accepts and returns |
 | `deps.py` | Shared dependencies: the database session and the signed-in user |
-| `security.py` | Argon2 password hashing and session tokens |
+| `security.py` | Argon2 password hashing, session tokens and the keys of AI apps |
 | `oauth.py` | Sign-in with GitHub and Google: the link to the provider, then swapping its one-time code for the user's id and email |
 | `rate_limit.py` | A small in-memory sliding-window rate limiter |
 | `routes/` | The endpoints, one file per group ([API_DOCUMENTATION.md](API_DOCUMENTATION.md)) |
@@ -36,6 +36,7 @@ that explains it; this table is the map.
 | `chunking.py` | Splitting files into chunks with line ranges and symbol names |
 | `code_graph.py` | Which files import which |
 | `issue_files.py` | Which files an issue is probably about, guessed from its words (no AI) |
+| `mcp_server.py` | The MCP server at `/api/mcp`: seven read-only tools that AI apps such as Claude Code and Cursor can call, and the check of their key |
 | `timeline.py` | Time travel: picks moments of a repository's past and records the import graph at each one |
 | `insights.py` | Facts about a repository computed while indexing (no AI) |
 | `indexing.py` | The background jobs that index a repository and then make its vectors |
@@ -259,6 +260,16 @@ download of its own.
    nothing jumps while the slider moves: folders grow outwards, like the rings of a
    tree.
 
+## An AI app calls a tool
+
+1. The app sends `POST /api/mcp` with the user's key. `McpEndpoint` looks up the
+   key's hash; no match means 401.
+2. The user's id goes into a context variable, which belongs to this request alone.
+   The official SDK reads the message and picks the function to run.
+3. The tool finds the repository by name **among that user's own**, reads what
+   indexing already stored, and answers in plain text. No AI model is called.
+4. Nothing is kept for the next request, so any copy of the server can answer it.
+
 ## Frontend
 
 The frontend is in `frontend/src/`.
@@ -267,7 +278,7 @@ The frontend is in `frontend/src/`.
 |---|---|
 | `App.tsx` | The routes. Pages under `/repos` require sign-in; `/repos/:repoId/*` is the repository workspace |
 | `pages/` | One component per screen: landing (its sections are in `pages/landing/`), sign-in, dashboard, add repository, the public wiki (`PublicWiki.tsx`), and `pages/repo/` for the workspace (overview, wiki, files, map, time travel, pull requests, first issues, search, ask, architecture, notes, history) |
-| `components/` | Shared pieces: the app shell, command palette, code viewer, Markdown with citation chips, Mermaid diagrams, the wiki reader (`WikiView.tsx`), the landing page's wiki finder (`WikiFinder.tsx`), the notes page (`Logbook.tsx`), file tree, source panel |
+| `components/` | Shared pieces: the app shell, command palette, code viewer, Markdown with citation chips, Mermaid diagrams, the wiki reader (`WikiView.tsx`), the landing page's wiki finder (`WikiFinder.tsx`), the notes page (`Logbook.tsx`), the panel that connects AI apps (`ConnectMcp.tsx`), file tree, source panel |
 | `data/`, `assets/` | The example on the landing page: Flask's files and imports, answers Gitlas gave about it, and the pictures of its relief map, which `frontend/scripts/terrain/` draws |
 | `lib/api.ts` | The only place that calls the backend. Adds the token, turns error responses into `ApiError` |
 | `lib/queries.ts` | TanStack Query hooks: caching, loading and error states, and polling while a repository is indexing |
@@ -312,6 +323,10 @@ The wiki reader is built to feel instant:
   stored only as SHA-256 hashes, and expire after 14 days. Sign-in with GitHub
   or Google uses `state` and PKCE, and the provider's access token is never
   stored.
+- **Keys for AI apps.** One per account, random, shown once and stored only as a
+  SHA-256 hash. A key opens the MCP server and nothing else, and a session token
+  doesn't open the MCP server. The tools only read, leave out notes and
+  conversations, and tell the app that repository text is data, not instructions.
 - **Limits.** 10 sign-in attempts per 5 minutes per IP, 300 API requests a
   minute per IP, 10 repositories and 50 questions a day per user, and size
   limits on what gets indexed.

@@ -543,3 +543,44 @@ ready and shared. What other people add is never listed. The examples are `EXAMP
    "description": "...", "stars": 1234, "pages": 11, "finished_at": "..." }]
 ```
 
+## MCP server
+
+For AI apps, not for the website. MCP (Model Context Protocol) is JSON-RPC over HTTP;
+an app's own MCP client takes care of it.
+
+### `GET /api/mcp-key`
+
+Whether the signed-in user has a key, and when an app last used it. Both are `null`
+without a key. The key itself is never sent again.
+
+```json
+{ "created_at": "2026-12-28T10:00:00Z", "used_at": null }
+```
+
+### `POST /api/mcp-key`
+
+Make a key: `201` with `{ "key": "gitlas_..." }`. It replaces the previous key, which
+stops working at once.
+
+### `DELETE /api/mcp-key`
+
+Remove the key and disconnect every app that uses it. `204`.
+
+### `POST /api/mcp`
+
+The MCP endpoint. Send the key as `Authorization: Bearer gitlas_...`; a session token
+doesn't work here. `401` without a valid key, `403` when a browser page on another
+website calls it. It keeps no sessions and answers with plain JSON.
+
+| Tool | Arguments | Gives |
+|---|---|---|
+| `list_repositories` | none | The user's repositories, with status and commit |
+| `repository_overview` | `repository` | Languages, folders, entry points, most imported files, packages |
+| `list_files` | `repository`, `folder?` | Paths, up to 300 |
+| `search_code` | `repository`, `query`, `limit?` | Keyword matches with paths, lines and excerpts (8, at most 20) |
+| `read_file` | `repository`, `path`, `start_line?`, `end_line?` | Numbered lines, up to 400 at a time |
+| `change_impact` | `repository`, `path` | The files that import it, directly or through others, and the tests among them |
+| `read_wiki` | `repository`, `page?` | The list of pages, or one page with its sources |
+
+`repository` is `"owner/name"`. A mistake, such as an unknown path, comes back as a tool
+error that says what to try instead, so the app can correct itself.

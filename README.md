@@ -114,6 +114,20 @@ from `flask` to `src`.
   <img src="docs/images/time-travel-light.webp" alt="Flask 1.1.1 as a sea chart: the flask and scripts folders are empty outlines marked gone, while src, tests and examples are islands full of dots. Below it, a slider runs from version 0.12.3 in 2018 to today">
 </picture>
 
+### Use it from your AI app
+
+Gitlas is also an [MCP](https://modelcontextprotocol.io) server. Claude Code, Cursor,
+VS Code, Codex and other apps can search your repositories, read files and wikis, and
+check what a change could break before they make it. **Connect MCP**, at the bottom right
+of every page, makes a key and shows the setup for each app. For Claude Code it is one
+command:
+
+```bash
+claude mcp add --transport http --scope user gitlas https://gitlas.com/api/mcp --header "Authorization: Bearer YOUR_KEY"
+```
+
+The app can only read, and only the repositories in your account.
+
 ### Also included
 
 - **First issues** for newcomers: a repository's open beginner issues, from the
@@ -157,6 +171,8 @@ in [DECISIONS.md](docs/DECISIONS.md).
 - Retrieved code is given to the model as untrusted data, not as instructions.
 - Passwords are hashed with Argon2. Only a hash of each session token is stored,
   and signing in with GitHub or Google uses `state` and PKCE.
+- An AI app connects with a key of its own, which opens only the read-only MCP server
+  and can be replaced or removed at any time. It never sees notes or conversations.
 - Someone else's repository gives the same 404 as one that doesn't exist.
 
 ## Results
@@ -298,6 +314,8 @@ docs/               the documents listed below
   architecture, pull request checks, first issues and time travel. Files in other
   languages can still be browsed, searched and asked about.
 - Semantic search is off on gitlas.com for now; search there is by keyword.
+- The MCP server needs an app that can send a key. Apps that only connect through a
+  sign-in window, such as claude.ai on the web, can't use it yet.
 - Gitlas is free, with no paid plan. Each account can add 10 repositories and
   ask 50 questions a day.
 

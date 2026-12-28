@@ -134,6 +134,15 @@ if they succeed. Repeat this after changing a setting or a key.
 vercel deploy --prod
 ```
 
+A change to `vercel.json` is worth trying first. This builds the new version without
+moving the site to it, and prints an address that only you can open:
+
+```bash
+vercel deploy --prod --skip-domain
+```
+
+If that address works, make it live with `vercel promote <address>`.
+
 ## 6. Check it works
 
 1. Open `https://gitlas.com/api/health`. You should see
@@ -219,6 +228,7 @@ Frontend (Vercel, or `frontend/.env.local` locally):
 | Sign-in with GitHub or Google reports a wrong redirect address | `FRONTEND_ORIGINS` or the redirect URI in the GitHub or Google app doesn't exactly match the site's address (check `https://` and trailing slashes) |
 | Sign-in with GitHub or Google always says that the link has expired | People start on another address than the first one in `FRONTEND_ORIGINS`. Make that address forward to the main one (section 2) |
 | A new domain doesn't open, or the browser warns about its certificate | A DNS record is missing or wrong, or the certificate isn't made yet. `vercel domains verify <domain>` shows the records it expects |
+| A page opens without styles, or blank, seconds after a deploy | Vercel's servers don't all switch at the same moment, so a page can arrive before its files. `index.html` fetches a missing file again by itself, up to three times. Files in `/assets/` are kept by browsers for a year, but a 404 must never be: that is why `vercel.json` sets the header after `"handle": "hit"`, which runs only for files that exist |
 | `/api/health` says `"database": "down"` | `DATABASE_URL` is missing or wrong. `vercel integration list` shows whether the database is connected to the project |
 | The build fails at `alembic` | A migration failed, or the build had no `DATABASE_URL`. The old version stays live |
 | Adding a repository says GitHub is limiting requests | `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` aren't set, or the site wasn't redeployed after adding them |

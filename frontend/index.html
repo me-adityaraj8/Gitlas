@@ -29,6 +29,22 @@
       var saved = localStorage.getItem('gitlas.theme')
       var dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
       document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+
+      // For a few seconds after a deploy, this page can arrive before its own script or styles do.
+      // Fetch the missing file again, past the browser's cache, and start over. Three tries at
+      // most, so a file that is really gone can't reload the page forever.
+      addEventListener(
+        'error',
+        ({ target }) => {
+          const tries = Number(sessionStorage.getItem('gitlas.retries'))
+          if (!['LINK', 'SCRIPT'].includes(target.tagName) || tries >= 3) return
+          sessionStorage.setItem('gitlas.retries', tries + 1)
+          const tryAgain = () =>
+            fetch(target.href || target.src, { cache: 'reload' }).finally(() => location.reload())
+          setTimeout(tryAgain, 1000)
+        },
+        true, // a file that fails to load reports it on its own tag, so catch it on the way down
+      )
     </script>
   </head>
   <body>

@@ -76,7 +76,7 @@ export function SourcePanel({
           path={file.data.path}
           highlight={range}
           scrollTo={range.start}
-          className="min-h-0 flex-1"
+          className="min-h-0 flex-1 pb-14"
         />
       )}
     </div>

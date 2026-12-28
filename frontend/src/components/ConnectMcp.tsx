@@ -290,12 +290,13 @@ export function ConnectMcp() {
   const [apiKey, setApiKey] = useState<string | null>(null)
   const button = useRef<HTMLButtonElement>(null)
   const { pathname } = useLocation()
-  // The question box of Ask and the zoom buttons of Map and Pull requests sit in the same corner.
-  // On a wide screen, Ask and Map have a side panel there instead.
-  const place = /\/(ask|map)$/.test(pathname)
-    ? 'bottom-28 xl:bottom-4'
+  // Two pages have something in this corner that must stay free: the question box of Ask, until
+  // there is room for its side panel, and the zoom buttons of Pull requests once its map fills the
+  // height of the screen.
+  const place = pathname.endsWith('/ask')
+    ? 'bottom-28 lg:bottom-4'
     : pathname.endsWith('/pulls')
-      ? 'bottom-24'
+      ? 'bottom-4 lg:bottom-24'
       : 'bottom-4'
 
   // Panel band karta hai aur focus wapas button pe laata hai, taaki keyboard user apni jagah na

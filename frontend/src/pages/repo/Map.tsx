@@ -561,7 +561,7 @@ function SidePanel({
   const [tab, setTab] = useState<'structure' | 'explain'>('structure')
   if (!selected) {
     return (
-      <aside aria-label="Structure" className="min-w-0 overflow-y-auto px-4 py-5">
+      <aside aria-label="Structure" className="min-w-0 overflow-y-auto px-4 pt-5 pb-16">
         <StartDetails graph={graph} onOpen={onOpen} />
       </aside>
     )
@@ -582,7 +582,7 @@ function SidePanel({
           </button>
         ))}
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="min-h-0 flex-1 overflow-y-auto pb-14">
         {tab === 'explain' ? (
           <ExplainPanel key={selected} repo={repo} path={selected} />
         ) : (

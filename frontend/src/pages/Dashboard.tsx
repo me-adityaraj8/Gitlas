@@ -70,7 +70,7 @@ export function Dashboard() {
   const usage = useUsage()
 
   return (
-    <div className="mx-auto max-w-5xl px-6 py-10">
+    <div className="mx-auto max-w-5xl px-6 pt-10 pb-20">
       <PageHeader
         title="Repositories"
         actions={

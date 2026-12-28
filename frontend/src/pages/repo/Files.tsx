@@ -147,7 +147,7 @@ function FileViewer({ repo, path, lines }: { repo: RepositoryDetail; path: strin
         highlight={lines}
         onLineClick={selectLine}
         scrollTo={lines?.start}
-        className="min-h-0 flex-1 max-md:max-h-[70dvh]"
+        className="min-h-0 flex-1 pb-14 max-md:max-h-[70dvh]"
       />
     </div>
   )

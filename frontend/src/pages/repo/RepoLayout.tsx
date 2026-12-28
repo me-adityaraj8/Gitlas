@@ -77,11 +77,11 @@ function RepoRail({ repo }: { repo: RepositoryDetail }) {
 }
 
 // Page ke neeche "Connect MCP" button ke liye khaali jagah deta hai, warna wiki ka "Next" link jaisi
-// aakhri cheez button ke neeche dab jaati. Jo pages poori screen bharte hain unhe nahi chahiye.
+// aakhri cheez button ke neeche dab jaati. Ask, Map aur Files apne panels ke andar scroll hote hain,
+// isliye wahan yeh jagah panel khud deta hai.
 function roomForMcpButton(pathname: string): string {
-  if (pathname.endsWith('/ask')) return ''
-  if (/\/(map|pulls)$/.test(pathname)) return 'pb-36 lg:pb-0'
-  if (pathname.endsWith('/files')) return 'pb-16 md:pb-0'
+  if (/\/(ask|map|files)$/.test(pathname)) return ''
+  if (pathname.endsWith('/pulls')) return 'pb-16 lg:pb-0'
   return 'pb-16'
 }
 

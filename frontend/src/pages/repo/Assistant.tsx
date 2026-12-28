@@ -88,7 +88,7 @@ function SourcesRead({ answer, onSelect }: { answer?: Message; onSelect: (select
     )
   }
   return (
-    <div className="h-full overflow-y-auto p-5">
+    <div className="h-full overflow-y-auto p-5 pb-16">
       <h2 className="text-[15px]">Code read for the latest answer</h2>
       <p className="mt-1 text-[13px] text-ink-faint">
         {sources.length} pieces found by {answer.retrieval?.mode} search, best match first.
@@ -254,7 +254,7 @@ function AssistantReady({ repo }: { repo: RepositoryDetail }) {
           </div>
         </header>
 
-        <div ref={thread} className="min-h-0 flex-1 overflow-y-auto px-5 py-6">
+        <div ref={thread} className="min-h-0 flex-1 overflow-y-auto px-5 pt-6 pb-16 lg:pb-6">
           <div className="mx-auto max-w-3xl">
             {conversation.isLoading && <PageLoader label="Loading the conversation" />}
             {conversation.isError && (

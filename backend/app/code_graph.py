@@ -318,14 +318,16 @@ def is_test_path(path: str) -> bool:
     )
 
 
+EXAMPLE_FOLDERS = {
+    *("example", "examples", "demo", "demos", "sample", "samples"),
+    *("doc", "docs", "documentation"),
+}
+
+
 # Batata hai ki file examples, demos ya docs folder mein hai, taaki unhe asli project code se alag
 # treat kar sakein.
 def is_example_path(path: str) -> bool:
-    folders = path.split("/")[:-1]
-    return any(
-        part in ("example", "examples", "demo", "demos", "sample", "samples", "docs")
-        for part in folders
-    )
+    return any(part.lower() in EXAMPLE_FOLDERS for part in path.split("/")[:-1])
 
 
 # Map page ke liye file ka role batata hai (tests, examples, routes, components, config ya

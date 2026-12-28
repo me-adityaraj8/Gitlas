@@ -51,7 +51,7 @@ export function Hero({ onOpen }: { onOpen: (path: string) => void }) {
       <div className="pointer-events-none relative z-10 flex flex-1 items-center px-5 pt-24 pb-8 sm:px-8 lg:pb-14">
         <div className="mx-auto w-full max-w-[1240px]">
           <div className="pointer-events-auto w-full max-w-[34rem] lg:max-xl:max-w-[26rem]">
-            <h1 className="display">Know your way around any codebase.</h1>
+            <h1 className="display">An atlas for your Git.</h1>
             <p className="mt-6 max-w-[29rem] text-[18px] leading-relaxed text-ink-muted md:text-[19px]">
               Gitlas turns a public GitHub repository into a map of how its files connect, and
               answers questions with the exact lines behind them.

@@ -61,7 +61,7 @@ Short records of the important technical decisions: what was chosen, what else w
 **Drawing it:** the Architecture tab is a flowchart laid out by our own code (`archLayout.ts`). It shows folders in as much detail as fits 12 blocks, or single files when the repository is small, and leaves tests and examples out until asked, because they use the project rather than form part of it.
 
 ## 14. Renamed from RepoLens to Gitlas
-**Decision:** the project, its code, docs and repository are called Gitlas (identifiers: `gitlas`), with the tagline "An atlas for Git". The logo is a G whose crossbar is a compass needle; it replaced a folded map on 22 December, which was hard to read at small sizes.
+**Decision:** the project, its code, docs and repository are called Gitlas (identifiers: `gitlas`), with the tagline "An atlas for your Git" (until 28 December: "An atlas for Git"). The logo is a G whose crossbar is a compass needle; it replaced a folded map on 22 December, which was hard to read at small sizes.
 **Why:** repolens.live is a live product with the name RepoLens that does something similar. Gitlas joins Git and atlas: a map of a repository that you can browse, search and ask about. The logo's needle is the same magenta the app uses for cited lines, because every answer points to the lines it relied on. Before settling on Gitlas, the project was briefly called ReadTheRepo (dropped as too plain) and then GittyLens.
 
 ## 15. Groq and Gemini through their OpenAI-compatible APIs, Claude through its SDK

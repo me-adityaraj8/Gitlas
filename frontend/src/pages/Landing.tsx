@@ -132,7 +132,7 @@ function Footer() {
       <div className="mx-auto grid max-w-[1240px] gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_0.8fr_0.8fr_1.6fr]">
         <div>
           <Wordmark />
-          <p className="mt-3">An atlas for Git.</p>
+          <p className="mt-3">An atlas for your Git.</p>
           <div className="mt-6">
             <SystemStatus />
           </div>

@@ -47,6 +47,10 @@ class User(Base):
     password_hash: Mapped[str | None] = mapped_column(String(255))
     github_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
     google_id: Mapped[str | None] = mapped_column(String(255), unique=True)
+    # The key AI apps connect with (see app/mcp_server.py). As with sessions, only a hash is kept.
+    mcp_key_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
+    mcp_key_created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    mcp_key_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = _created_at()
 
 

@@ -278,6 +278,34 @@ def graph_summary(imports_by_file: dict[str, list[str]], packages_by_file: dict[
     }
 
 
+# "Is file ko badla toh kahan tak asar jaayega?": imports ko ulti disha mein follow karta hai (BFS),
+# har file kitne kadam door hai aur kiske zariye judi hai. Browser mein yahi kaam lib/graph.ts karta
+# hai; yeh wala MCP server ke liye hai, jahan browser nahi hota.
+def files_reached(imports_by_file: dict[str, list[str]], start: str) -> list[tuple[str, int, str]]:
+    """Files that import `start`, directly or through others, nearest first:
+    (path, steps away, the file it was reached through)."""
+    importers: dict[str, list[str]] = {}
+    for source, targets in imports_by_file.items():
+        for target in targets:
+            importers.setdefault(target, []).append(source)
+
+    seen = {start}
+    found: list[tuple[str, int, str]] = []
+    layer = [start]
+    steps = 0
+    while layer:
+        steps += 1
+        next_layer = []
+        for via in layer:
+            for path in sorted(importers.get(via, [])):
+                if path not in seen:
+                    seen.add(path)
+                    found.append((path, steps, via))
+                    next_layer.append(path)
+        layer = next_layer
+    return found
+
+
 # Path dekh ke batata hai ki file test hai ya nahi. Tests ko "most imported" aur wiki sources se
 # alag rakhne mein kaam aata hai.
 def is_test_path(path: str) -> bool:

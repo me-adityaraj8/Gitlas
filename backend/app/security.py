@@ -4,6 +4,8 @@
   leaked database doesn't reveal them.
 - Signing in creates a random token. The client keeps the token; we store only
   its SHA-256 hash, so a leaked database can't be used to impersonate anyone.
+- An AI app connects with a key of its own, stored the same way. It opens only the
+  MCP server, never the rest of the API.
 """
 
 import hashlib
@@ -79,3 +81,35 @@ def user_for_token(db: Session, token: str) -> User | None:
     if row is None or row.expires_at <= datetime.now(UTC):
         return None
     return row.User
+
+
+# AI app (MCP) ke liye naya key banata hai aur sirf uska hash save karta hai. Har account ka ek hi
+# key hota hai, isliye naya bante hi purana band; asli key bas isi baar milta hai.
+def create_mcp_key(db: Session, user: User) -> str:
+    """Give the user a new key for AI apps. It replaces the previous one."""
+    key = f"gitlas_{secrets.token_urlsafe(32)}"
+    user.mcp_key_hash = _hash_token(key)
+    user.mcp_key_created_at = datetime.now(UTC)
+    user.mcp_key_used_at = None
+    db.commit()
+    return key
+
+
+# Key hata deta hai, taaki us key se juda har AI app turant disconnect ho jaaye.
+def delete_mcp_key(db: Session, user: User) -> None:
+    user.mcp_key_hash = user.mcp_key_created_at = user.mcp_key_used_at = None
+    db.commit()
+
+
+# Key se user dhoondhta hai aur "last used" likhta hai, jisse panel dikha sake ki connection chal
+# raha hai. Minute mein ek hi baar likhta hai, warna har tool call pe DB write hota.
+def user_id_for_mcp_key(db: Session, key: str) -> int | None:
+    """The user a key belongs to, or None. Notes the use, at most once a minute."""
+    user = db.scalar(select(User).where(User.mcp_key_hash == _hash_token(key)))
+    if user is None:
+        return None
+    now = datetime.now(UTC)
+    if user.mcp_key_used_at is None or now - user.mcp_key_used_at > timedelta(minutes=1):
+        user.mcp_key_used_at = now
+        db.commit()
+    return user.id

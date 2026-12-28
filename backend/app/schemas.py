@@ -406,3 +406,15 @@ class MomentOut(BaseModel):
 class TimelineOut(BaseModel):
     running: bool
     moments: list[MomentOut]  # oldest first
+
+
+# ---------------------------------------------------------------- the key for AI apps
+
+
+class McpKeyStatusOut(BaseModel):
+    created_at: datetime | None  # null when there is no key
+    used_at: datetime | None  # when an AI app last used it
+
+
+class McpKeyOut(BaseModel):
+    key: str  # the only time it is sent

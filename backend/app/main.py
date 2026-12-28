@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse
 from app.config import settings
 from app.db import SessionLocal
 from app.indexing import recover_interrupted_jobs
+from app.mcp_server import McpEndpoint
 from app.rate_limit import RateLimiter, client_ip
 from app.routes import (
     auth,
@@ -20,6 +21,7 @@ from app.routes import (
     guide,
     health,
     issues,
+    mcp_key,
     pulls,
     repositories,
     search,
@@ -124,3 +126,6 @@ app.include_router(search.router, prefix="/api")
 app.include_router(conversations.router, prefix="/api")
 app.include_router(guide.router, prefix="/api")
 app.include_router(wiki.router, prefix="/api")
+app.include_router(mcp_key.router, prefix="/api")
+# Not a normal endpoint: the MCP SDK reads the request and writes the response itself.
+app.add_route("/api/mcp", McpEndpoint(), include_in_schema=False)

@@ -114,7 +114,7 @@ function FileViewer({ repo, path, lines }: { repo: RepositoryDetail; path: strin
               {lines && <span className="text-accent">Selected {lineRange(lines.start, lines.end)}</span>}
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <ButtonLink
               to={`${repoPath(repo.id, 'map')}?${new URLSearchParams({ path: data.path, view: 'impact' })}`}
               variant="ghost"

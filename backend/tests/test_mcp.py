@@ -259,7 +259,7 @@ def test_change_impact_covers_indirect_importers_and_tests(client, auth_headers,
     assert "- tests/test_api.py (3 steps, through shop/api.py)" in text
 
     message = refused(client, key, "change_impact", repository="octo/shop", path="notes.md")
-    assert "Python, JavaScript and TypeScript" in message
+    assert "Python, JavaScript, TypeScript, Java, C and C++" in message
 
 
 def test_reading_the_wiki(client, key, shop, db):

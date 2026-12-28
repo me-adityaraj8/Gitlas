@@ -103,8 +103,11 @@ _ENTRY_SIGNALS = [
     (re.compile(r"^func main\(\)", re.MULTILINE), "Go program entry point"),
     (re.compile(r"^fn main\(\)", re.MULTILINE), "Rust program entry point"),
     (re.compile(r"public static void main\("), "Java program entry point"),
+    (re.compile(r"^(?:int|void)\s+main\(", re.MULTILINE), "C or C++ program entry point"),
 ]
-_CODE_LANGUAGES = {"python", "javascript", "typescript", "go", "rust", "java", "kotlin", "csharp"}
+_CODE_LANGUAGES = {
+    "python", "javascript", "typescript", "go", "rust", "java", "kotlin", "csharp", "c", "cpp",
+}  # fmt: skip
 _ENTRY_NAMES = {
     "main.py", "app.py", "manage.py", "wsgi.py", "asgi.py", "__main__.py", "server.py",
     "index.js", "index.ts", "server.js", "server.ts", "app.js", "app.ts", "main.js", "main.ts",

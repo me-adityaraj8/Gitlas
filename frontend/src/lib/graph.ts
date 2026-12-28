@@ -5,6 +5,10 @@
  */
 import type { FileRole, GraphFile } from './types'
 
+/** Languages whose imports are read, as in the backend's code_graph.py. */
+export const MAPPED_LANGUAGES = ['python', 'javascript', 'typescript', 'java', 'c', 'cpp']
+export const MAPPED_LABEL = 'Python, JavaScript, TypeScript, Java, C and C++'
+
 /**
  * A file reached by following imports, `depth` steps away; `via` is the step before it,
  * or null when that can only be the one file the walk started from.

@@ -81,6 +81,69 @@ def test_commonjs_requires_and_paths_outside_the_repository():
     assert found.packages == []
 
 
+def test_c_includes_resolve_beside_the_file_and_from_include_folders():
+    index = PathIndex(
+        {
+            *("strbuf.h", "compat/strbuf.h", "builtin/add.c", "builtin/add.h", "compat/regex.h"),
+            *(
+                "include/linux/kernel.h",
+                "arch/arm/asm/io.h",
+                "arch/x86/asm/io.h",
+                "arch/x86/boot.c",
+            ),
+        }
+    )
+    source = (
+        "#include <stdio.h>\n"
+        "#include <regex.h>\n"  # the system's, not compat/regex.h
+        "#include <sys/types.h>\n"
+        '#include "add.h"\n'
+        '#  include "strbuf.h"\n'
+        "#include <linux/kernel.h>\n"
+        "#include <asm/io.h>\n"
+        '#include "generated.h"\n'
+    )
+
+    found = extract_imports("builtin/add.c", source, "c", index)
+    from_x86 = extract_imports("arch/x86/boot.c", source, "c", index)
+
+    # Two asm/io.h files are equally likely here, so neither is linked.
+    assert found.internal == ["builtin/add.h", "include/linux/kernel.h", "strbuf.h"]
+    assert found.packages == []
+    assert "arch/x86/asm/io.h" in from_x86.internal
+
+
+def test_java_imports_and_classes_of_the_same_package():
+    main, tests = "src/main/java/com/shop", "src/test/java/com/shop"
+    index = PathIndex(
+        {
+            *(f"{main}/Cart.java", f"{main}/Price.java", f"{main}/Unused.java"),
+            *(f"{main}/db/Store.java", f"{main}/util/Text.java", f"{tests}/CartTest.java"),
+        }
+    )
+    source = (
+        "package com.shop;\n"
+        "import java.util.List;\n"
+        "import static org.junit.Assert.assertEquals;\n"
+        "import com.shop.db.Store.Row;\n"
+        "import com.shop.util.*;\n"
+        "import com.shop.gone.Generated;\n"
+        "import Broken;\n"
+        "// Unused is only named in a comment\n"
+        'class CartTest { Cart cart = new Cart(Price.ZERO, Text.of("Unused")); }\n'
+    )
+
+    found = extract_imports(f"{tests}/CartTest.java", source, "java", index)
+
+    assert found.internal == [
+        f"{main}/Cart.java",
+        f"{main}/Price.java",
+        f"{main}/db/Store.java",
+        f"{main}/util/Text.java",
+    ]
+    assert found.packages == ["org.junit"]
+
+
 def test_graph_summary_counts_most_imported_files_and_folder_links():
     summary = graph_summary(
         {

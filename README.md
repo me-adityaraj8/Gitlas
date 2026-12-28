@@ -29,7 +29,7 @@ Ordinary code does everything that can be worked out exactly, such as which file
 
 | Right file in the top five | Ready to browse | Automated tests | Price |
 |:-:|:-:|:-:|:-:|
-| **24 of 26** questions | **4.9 s**, for 41 files | **528** | **Free** |
+| **24 of 26** questions | **4.9 s**, for 41 files | **531** | **Free** |
 
 Each figure comes from a recorded run. The [evaluation](#evaluation) section describes the methods and their limits.
 
@@ -341,7 +341,7 @@ The backend tests need the local database running. They use their own `gitlas_te
 
 ## Limitations
 
-- **Languages.** Everything drawn from imports covers Python, JavaScript and TypeScript. Files in other languages can still be browsed, searched and asked about.
+- **Languages.** Everything drawn from imports covers Python, JavaScript, TypeScript, Java, C and C++. Files in other languages can still be browsed, searched and asked about.
 - **Imports are not everything.** Templates, configuration and modules chosen while a program runs do not appear in the graph. A file that could be reached is a lead, not proof that it will break.
 - **Repositories.** Public ones only, up to 5,000 files and 30 MB of source each. A larger one is indexed in part: its main code first, tests last.
 - **Semantic search.** It is off on gitlas.com for now, where search is by keyword.

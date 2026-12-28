@@ -46,7 +46,7 @@ const FAQ = [
   },
   {
     question: 'Which languages does the map understand?',
-    answer: 'Imports in Python, JavaScript and TypeScript. Search, the file explorer and the assistant work on every indexed file.',
+    answer: 'Imports in Python, JavaScript, TypeScript, Java, C and C++. Search, the file explorer and the assistant work on every indexed file.',
   },
   {
     question: 'Does Impact prove that a change will break something?',

@@ -23,7 +23,7 @@ import {
 } from '../../components/ui'
 import { shortFolder } from '../../lib/areas'
 import { formatNumber } from '../../lib/format'
-import { buildGraph, mostImported } from '../../lib/graph'
+import { MAPPED_LABEL, buildGraph, mostImported } from '../../lib/graph'
 import { useGraph, useMoments, useRecordTimeline, useTimeline } from '../../lib/queries'
 import { useRepo } from '../../lib/repo'
 import { repoPath } from '../../lib/repoPages'
@@ -449,8 +449,7 @@ function Recorded({ repo, moments, today, retry }: {
         <Voyage repo={repo} stops={stops} />
       ) : (
         <p className="max-w-prose text-sm">
-          None of the past versions had Python, JavaScript or TypeScript code, so there is nothing to compare with
-          today.
+          None of the past versions had code whose imports Gitlas reads, so there is nothing to compare with today.
         </p>
       )}
     </>
@@ -476,7 +475,7 @@ function TimeTravelReady({ repo }: { repo: RepositoryDetail }) {
           <PageLoader label="Loading" />
         ) : graph.data.files.length === 0 ? (
           <EmptyState title="Nothing to chart">
-            Time travel follows Python, JavaScript and TypeScript files, and this repository has none.
+            Time travel follows {MAPPED_LABEL} files, and this repository has none.
           </EmptyState>
         ) : timeline.data.running ? (
           <Progress moments={moments} />

@@ -21,7 +21,7 @@ import {
   Spinner,
 } from '../../components/ui'
 import { formatNumber, relativeTime, shortSha } from '../../lib/format'
-import { buildGraph } from '../../lib/graph'
+import { MAPPED_LABEL, buildGraph } from '../../lib/graph'
 import type { FileGraph } from '../../lib/graph'
 import { planChanges, planOverview } from '../../lib/mapLayout'
 import { checkPull, nameOnMap, parsePull } from '../../lib/pulls'
@@ -361,8 +361,8 @@ function PullsReady({ repo }: { repo: RepositoryDetail }) {
     return (
       <div className="mx-auto max-w-3xl px-6 py-10">
         <EmptyState title="Nothing to check against">
-          Pull requests are checked by following imports in Python, JavaScript and TypeScript files, and this
-          repository has none of those indexed.
+          Pull requests are checked by following imports in {MAPPED_LABEL} files, and this repository has none
+          of those indexed.
         </EmptyState>
       </div>
     )

@@ -229,6 +229,22 @@ nobody can see what other people add. The landing page lists only chosen
 examples that are shared. The response holds the whole wiki, so the app switches pages without
 another request, and it is compressed and carries an ETag.
 
+## How imports become links
+
+`code_graph.py` turns each import into a file of the same repository, from the text
+alone. Nothing is built or run.
+
+| Language | How a file is found |
+|---|---|
+| Python | The module's name, from the import root nearest to the file |
+| JavaScript, TypeScript | The path, with the extensions and `index` files that bundlers try |
+| Java | The class's full name. Classes of the same package need no import in Java, so class names used in the code are looked up there too |
+| C, C++ | Beside the file first, then any file whose path ends with the include, because include folders are set in build files that Gitlas doesn't read |
+
+When several files fit equally well, no link is made: a missing link misleads less than
+a wrong one. In C and C++, files include headers, so changing `strbuf.c` reaches nothing on the
+map, while changing `strbuf.h` reaches every file that includes it.
+
 ## What the import graph is used for
 
 Which file imports which is worked out once, while indexing, by reading the code.

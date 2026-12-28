@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router'
 import { ArchitectureDiagram } from '../../components/ArchitectureDiagram'
 import { NotReady } from '../../components/NotReady'
 import { ErrorNotice, Notice, PageHeader, PageLoader, SectionTitle } from '../../components/ui'
-import { buildGraph } from '../../lib/graph'
+import { MAPPED_LABEL, buildGraph } from '../../lib/graph'
 import { useArchitecture, useGraph } from '../../lib/queries'
 import { useRepo } from '../../lib/repo'
 import { repoPath } from '../../lib/repoPages'
@@ -37,7 +37,7 @@ function ArchitectureReady({ repo }: { repo: RepositoryDetail }) {
   return (
     <div className="mx-auto max-w-6xl px-6 py-8">
       <PageHeader title="Architecture">
-        How the code fits together, read from imports in Python, JavaScript and TypeScript files.
+        How the code fits together, read from imports in {MAPPED_LABEL} files.
       </PageHeader>
 
       <div className="mt-6">

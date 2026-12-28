@@ -20,7 +20,7 @@ On 19 December 2026 we looked at [repolens.live](https://www.repolens.live/), a 
 | Idea | How Gitlas does it |
 |---|---|
 | Generated repository overview | **Repository guide**: an onboarding overview written by the AI model, generated on request and saved for the indexed commit. Like answers, every claim cites `[S#]` sources that link to exact lines. |
-| Architecture view | **Import graph**, built while indexing from Python, JavaScript and TypeScript imports. It's deterministic and needs no AI. The Architecture tab draws the folders as a flowchart, with the files that connect them, and lists external packages. The file viewer shows "imports" and "imported by". |
+| Architecture view | **Import graph**, built while indexing from Python, JavaScript, TypeScript, Java, C and C++ imports. It's deterministic and needs no AI. The Architecture tab draws the folders as a flowchart, with the files that connect them, and lists external packages. The file viewer shows "imports" and "imported by". |
 | Insights | **Repository insights** computed while indexing: languages by files and lines, main folders, likely entry points, scripts and dependencies from `package.json` / `pyproject.toml` / `requirements.txt`, whether tests, CI, Docker and a licence exist, the largest files, and why files were skipped. |
 | Files involved | A row of cited files under every answer. Each opens the code viewer at the cited lines. |
 | Suggested questions | Starter questions built from the repository's own entry points and most-imported files. |
@@ -139,7 +139,7 @@ What we took:
 | Moving cards, closing groups, filtering by category, a legend | The same on our map, plus arrow keys to move a card, and fit and reset buttons. |
 | An Explain tab beside the map | Explain asks our own cited assistant about the chosen file, and the conversation can be continued in Ask. |
 
-Gitlas maps Python as well as JavaScript and TypeScript. The whole graph comes in one request (`GET /api/repositories/{id}/graph`) and the browser follows the links, so choosing files and switching views makes no further requests.
+Gitlas maps Python, Java, C and C++ as well as JavaScript and TypeScript. The whole graph comes in one request (`GET /api/repositories/{id}/graph`) and the browser follows the links, so choosing files and switching views makes no further requests.
 
 Left out: storm's Free and Pro plans and checkout. Gitlas keeps its single repository limit per account.
 

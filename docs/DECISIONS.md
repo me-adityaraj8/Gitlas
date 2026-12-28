@@ -104,7 +104,7 @@ Short records of the important technical decisions: what was chosen, what else w
 ## 23. Pull requests, first issues and time travel use the import graph, not a model
 **Decision:** the three pages are built from GitHub's public data and the import graph that indexing already makes. No AI model takes part.
 **Considered:** asking a model to review a pull request, to choose the files of an issue, or to describe each release.
-**Why:** "what could this change reach?" is a search through a graph, with one right answer that anyone can check by following the imports; a model could only guess at it. It is also free, gives the same answer every time, and leaves the 50 questions a day for questions. The cost is that the graph holds only what imports show, in Python, JavaScript and TypeScript. The pages say so, and call a reached file a lead, not a bug.
+**Why:** "what could this change reach?" is a search through a graph, with one right answer that anyone can check by following the imports; a model could only guess at it. It is also free, gives the same answer every time, and leaves the 50 questions a day for questions. The cost is that the graph holds only what imports show, in Python, JavaScript, TypeScript, Java, C and C++. The pages say so, and call a reached file a lead, not a bug.
 
 ## 24. An issue's files are guessed with rules, and the guesses are measured
 **Decision:** [`issue_files.py`](../backend/app/issue_files.py) looks for three clues: a file the issue names, a function or class that is defined in a file, and a word of the title that is a file's name. It gives up to three files, each with its reason. An issue without a clue is listed as not measured, never as safe.

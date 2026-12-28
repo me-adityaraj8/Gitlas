@@ -23,8 +23,8 @@ import {
   SectionTitle,
 } from '../../components/ui'
 import { buildAreas } from '../../lib/areas'
-import { formatNumber, githubLines } from '../../lib/format'
-import { ROLES, buildGraph, dependenciesOf, impactOf, mostImported } from '../../lib/graph'
+import { formatNumber, githubLines, languageLabel } from '../../lib/format'
+import { MAPPED_LABEL, MAPPED_LANGUAGES, ROLES, buildGraph, dependenciesOf, impactOf, mostImported } from '../../lib/graph'
 import type { FileGraph, Reach } from '../../lib/graph'
 import { planDependencies, planImpact, planOverview } from '../../lib/mapLayout'
 import { matchesQuery } from '../../lib/match'
@@ -71,7 +71,7 @@ export function FileButton({
   )
 }
 
-// Explorer ki ek category row (All files, Components, Tests...). Click karne se list aur map dono
+// Explorer ki ek category row (On the map, Components, Tests...). Click karne se list aur map dono
 // pe sirf wahi files dikhti hain.
 function RoleRow({
   label,
@@ -140,7 +140,7 @@ function Explorer({
     <div className="flex min-h-0 flex-col border-b border-line md:border-r md:border-b-0">
       <div role="group" aria-label="Show on the map" className="p-2">
         <RoleRow
-          label="All files"
+          label="On the map"
           count={files.length}
           icon={<MapIcon className="size-3.5 shrink-0" aria-hidden="true" />}
           active={role === null}
@@ -346,9 +346,36 @@ export function ImpactDetails({
   )
 }
 
+// Batata hai ki map pe repo ki saari files kyun nahi hain: shell script ya docs mein import hote hi
+// nahi, isliye unhe jodne ko kuch nahi. Iske bina "2,382 files" aur map ki ginti galat lagti hai.
+function NotOnMap({ repo, mapped }: { repo: RepositoryDetail; mapped: number }) {
+  const others = (repo.insights?.languages ?? [])
+    .filter((item) => !MAPPED_LANGUAGES.includes(item.language))
+    .sort((a, b) => b.files - a.files)
+    .slice(0, 2)
+    .map((item) => languageLabel(item.language))
+  const count = repo.files_indexed - mapped
+  if (count <= 0) return null
+  return (
+    <p className="mt-3 text-[13px] text-ink-muted">
+      {formatNumber(count)} other indexed {count === 1 ? 'file is' : 'files are'} not on the map
+      {others.length > 0 && `, mostly ${others.join(' and ')}`}. It follows imports, which Gitlas reads in{' '}
+      {MAPPED_LABEL} files.
+    </p>
+  )
+}
+
 // Panel jab koi file chuni na ho: repo ki do ginti, aur sabse zyada import hone wali files, jahan se
 // padhna shuru karna sabse faydemand hai.
-export function StartDetails({ graph, onOpen }: { graph: FileGraph; onOpen: (path: string) => void }) {
+export function StartDetails({
+  graph,
+  onOpen,
+  repo,
+}: {
+  graph: FileGraph
+  onOpen: (path: string) => void
+  repo?: RepositoryDetail
+}) {
   const links = [...graph.importedBy.values()].reduce((sum, list) => sum + list.length, 0)
   const popular = mostImported(graph)
   return (
@@ -369,6 +396,7 @@ export function StartDetails({ graph, onOpen }: { graph: FileGraph; onOpen: (pat
           </div>
         ))}
       </dl>
+      {repo && <NotOnMap repo={repo} mapped={graph.files.size} />}
       {popular.length > 0 && (
         <>
           <h3 className="mt-6 text-[13px]">Most depended on</h3>
@@ -562,7 +590,7 @@ function SidePanel({
   if (!selected) {
     return (
       <aside aria-label="Structure" className="min-w-0 overflow-y-auto px-4 pt-5 pb-16">
-        <StartDetails graph={graph} onOpen={onOpen} />
+        <StartDetails graph={graph} onOpen={onOpen} repo={repo} />
       </aside>
     )
   }
@@ -685,8 +713,8 @@ function MapReady({ repo }: { repo: RepositoryDetail }) {
     return (
       <div className="mx-auto max-w-3xl px-6 py-10">
         <EmptyState title="Nothing to map">
-          The map follows imports in Python, JavaScript and TypeScript files, and this repository
-          has none of those indexed.
+          The map follows imports in {MAPPED_LABEL} files, and this repository has none of those
+          indexed.
         </EmptyState>
       </div>
     )

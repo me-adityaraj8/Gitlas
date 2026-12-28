@@ -1,7 +1,7 @@
 """The import graph: which files in a repository import which.
 
-Imports are found by parsing (Python's `ast`) or pattern matching
-(JavaScript/TypeScript); no code is run. Each import is resolved to a file in
+Imports are found by parsing (Python's `ast`) or pattern matching (JavaScript,
+TypeScript, Java, C and C++); no code is run. Each import is resolved to a file in
 the same repository when possible. Anything else is an external package, unless
 it belongs to the language's standard library, which we leave out.
 """
@@ -13,6 +13,7 @@ import sys
 import warnings
 from collections import Counter
 from dataclasses import dataclass, field
+from itertools import takewhile
 
 
 @dataclass
@@ -24,8 +25,9 @@ class FileImports:
 class PathIndex:
     """Lookups over all file paths in a repository, built once per indexing run."""
 
-    # Repo ke saare paths se lookup tables banata hai (Python module naam se file, aur Python
-    # folders). Indexing mein ek baar banta hai, phir har file ke imports jaldi resolve hote hain.
+    # Repo ke saare paths se lookup tables banata hai (Python module naam se file, file ke naam se
+    # paths, waghera). Indexing mein ek baar banta hai, phir har file ke imports jaldi resolve hote
+    # hain.
     def __init__(self, paths: set[str]) -> None:
         self.paths = paths
         # Python module name -> files that could be it, e.g. "app.config" ->
@@ -36,7 +38,18 @@ class PathIndex:
         # can't pin to a file (e.g. its __init__.py is empty and wasn't indexed) is
         # still the project's own code, not an external package.
         self.python_folders: set[str] = set()
+        # File name -> paths, e.g. "strbuf.h" -> ["strbuf.h"]. Java and C name the end of a path.
+        self.by_name: dict[str, list[str]] = {}
+        # Folders above Java files, alone and in pairs ("android", "com.android"): how a package
+        # of this repository can start.
+        self.java_roots: set[str] = set()
         for path in paths:
+            folders, _, name = path.rpartition("/")
+            self.by_name.setdefault(name, []).append(path)
+            if name.endswith(".java"):
+                parts = folders.split("/")
+                self.java_roots.update(parts)
+                self.java_roots.update(map(".".join, zip(parts, parts[1:], strict=False)))
             if not path.endswith(".py"):
                 continue
             self.python_folders.update(path.split("/")[:-1])
@@ -48,9 +61,29 @@ class PathIndex:
                 if name:
                     self.python_modules.setdefault(name, []).append(path)
 
+    # Path ke aakhri hisse ("linux/kernel.h") se poori file dhoondhta hai. Same naam ki kai files
+    # hon toh importer ke sabse paas wali, phir sabse upar wali. Phir bhi barabari ho toh None:
+    # galat link dikhane se achha hai link na dikhana.
+    def ending_with(self, tail: str, importer: str) -> str | None:
+        """The file whose path ends with `tail`, nearest to `importer`; None if it's a tie."""
+        name = tail.rpartition("/")[2]
+        found = [
+            path for path in self.by_name.get(name, []) if path == tail or path.endswith(f"/{tail}")
+        ]
+        if len(found) < 2:
+            return found[0] if found else None
+        ranked = sorted((-_shared_folders(path, importer), path.count("/"), path) for path in found)
+        return ranked[0][2] if ranked[0][:2] != ranked[1][:2] else None
+
+
+# Do files ke kitne shuru ke folders same hain. Zyada same matlab files ek doosre ke paas hain.
+def _shared_folders(one: str, other: str) -> int:
+    pairs = zip(one.split("/")[:-1], other.split("/")[:-1], strict=False)
+    return sum(1 for _ in takewhile(lambda pair: pair[0] == pair[1], pairs))
+
 
 # Languages whose imports we can read; the map shows files in these only.
-IMPORT_LANGUAGES = ("python", "javascript", "typescript")
+IMPORT_LANGUAGES = ("python", "javascript", "typescript", "java", "c", "cpp")
 
 
 # Ek file ke imports nikaalta hai aur unhe do hisson mein baantta hai: repo ki apni files aur bahar
@@ -60,6 +93,10 @@ def extract_imports(path: str, text: str, language: str, index: PathIndex) -> Fi
         found = _python_imports(path, text, index)
     elif language in ("javascript", "typescript"):
         found = _js_imports(path, text, index)
+    elif language == "java":
+        found = _java_imports(path, text, index)
+    elif language in ("c", "cpp"):
+        found = _c_includes(path, text, index)
     else:
         return FileImports()
     internal = sorted({target for target in found.internal if target != path})
@@ -233,6 +270,85 @@ def _package_name(specifier: str) -> str | None:
     return name
 
 
+# ---------------------------------------------------------------- Java
+
+_JAVA_NOISE = re.compile(r'/\*.*?\*/|//[^\n]*|"(?:\\.|[^"\\\n])*"', re.DOTALL)  # comments, strings
+_JAVA_PACKAGE = re.compile(r"^\s*package\s+([\w.]+)\s*;", re.MULTILINE)
+_JAVA_IMPORT = re.compile(r"^\s*import\s+(?:static\s+)?([\w.]+?)(\.\*)?\s*;", re.MULTILINE)
+_JAVA_CLASS_NAME = re.compile(r"\b[A-Z]\w*")
+
+
+# Java file ke imports. Java mein apne hi package ki class bina import ke chalti hai, isliye code
+# mein aaye class naamon ko bhi apne package (aur "import x.*" wale packages) mein dhoondhte hain,
+# warna aadhe rishte map pe dikhte hi nahi.
+def _java_imports(path: str, text: str, index: PathIndex) -> FileImports:
+    code = _JAVA_NOISE.sub(" ", text)
+    result = FileImports()
+    own = _JAVA_PACKAGE.search(code)
+    packages = [own.group(1)] if own else []
+    imported = set()
+    for name, star in _JAVA_IMPORT.findall(code):
+        resolved = _resolve_java(name, path, index)
+        if resolved:
+            result.internal.append(resolved)
+            imported.add(name.rpartition(".")[2])
+        elif star:
+            packages.append(name)
+        parts = [part for part in name.split(".") if part.islower()]
+        if not resolved and parts and parts[0] not in ("java", "javax"):
+            if ".".join(parts[:2]) not in index.java_roots:
+                result.packages.append(".".join(parts[:3]))
+
+    for name in set(_JAVA_CLASS_NAME.findall(code)) - imported:
+        if f"{name}.java" in index.by_name:
+            found = (_resolve_java(f"{package}.{name}", path, index) for package in packages)
+            result.internal.extend(target for target in found if target)
+    return result
+
+
+# "android.view.View.OnClickListener" jaise naam ki file dhoondhta hai. Andar wali class ya static
+# method ki apni file nahi hoti, isliye peeche se ek ek hissa hata ke dekhte hain.
+def _resolve_java(name: str, importer: str, index: PathIndex) -> str | None:
+    parts = name.split(".")
+    while len(parts) > 1 and any(part[:1].isupper() for part in parts):
+        resolved = index.ending_with("/".join(parts) + ".java", importer)
+        if resolved:
+            return resolved
+        parts.pop()
+    return None
+
+
+# ---------------------------------------------------------------- C and C++
+
+_C_INCLUDE = re.compile(
+    r"""^[ \t]*#[ \t]*(?:include|import)[ \t]*(["<])([^">\n]+)[">]""", re.MULTILINE
+)
+_C_SYSTEM_FOLDERS = ("sys/", "net/", "netinet/", "arpa/")  # <sys/types.h> is the system's own
+
+
+# C/C++ file ke #include padhta hai. "strbuf.h" pehle apne folder mein, phir poore repo mein
+# dhoondhte hain, kyunki include folders build ki settings mein hote hain jo hum nahi padhte.
+# <stdio.h> jaise system ke headers chhod dete hain.
+def _c_includes(path: str, text: str, index: PathIndex) -> FileImports:
+    result = FileImports()
+    for quote, name in _C_INCLUDE.findall(text):
+        if quote == "<" and ("/" not in name or name.startswith(_C_SYSTEM_FOLDERS)):
+            continue
+        beside = posixpath.normpath(posixpath.join(posixpath.dirname(path), name))
+        if quote == '"' and beside in index.paths:
+            result.internal.append(beside)
+            continue
+        while name.startswith("../"):  # "../strbuf.h", from an include folder
+            name = name[3:]
+        resolved = index.ending_with(name, path)
+        if resolved:
+            result.internal.append(resolved)
+    return result
+
+
+# ---------------------------------------------------------------- shared
+
+
 # Candidate paths mein se pehla wahi deta hai jo repo mein sach mein maujood hai.
 def _first_existing(index: PathIndex, candidates: list[str]) -> str | None:
     for candidate in candidates:
@@ -314,7 +430,7 @@ def is_test_path(path: str) -> bool:
     return (
         any(part in ("test", "tests", "__tests__", "spec", "specs") for part in folders)
         or name.startswith("test_")
-        or bool(re.search(r"(_test\.(py|go)|\.(test|spec)\.[jt]sx?)$", name))
+        or bool(re.search(r"(_test\.(py|go|cc|cpp)|Tests?\.java|\.(test|spec)\.[jt]sx?)$", name))
     )
 
 

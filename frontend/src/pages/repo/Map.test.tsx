@@ -5,6 +5,7 @@ import { createMemoryRouter, Outlet, RouterProvider } from 'react-router'
 import { describe, expect, it } from 'vitest'
 
 import { REPO } from '../../test/fixtures'
+import type { Insights } from '../../lib/types'
 import { mockApi } from '../../test/mockApi'
 import { DependencyMap } from './Map'
 
@@ -18,13 +19,13 @@ const GRAPH = {
   ],
 }
 
-function renderMap(path: string) {
+function renderMap(path: string, repo = REPO) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const router = createMemoryRouter(
     [
       {
         path: '/repos/:repoId',
-        element: <Outlet context={REPO} />,
+        element: <Outlet context={repo} />,
         children: [{ path: 'map', element: <DependencyMap /> }],
       },
     ],
@@ -45,6 +46,20 @@ describe('Map tab', () => {
     expect(await screen.findByText('Pick a file to map')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /tests\s*1/ })).toBeInTheDocument()
     expect(screen.getByText('imported by 2')).toBeInTheDocument()
+  })
+
+  it('says how many files are not on the map, and why', async () => {
+    mockApi({ 'GET /api/repositories/1/graph': GRAPH })
+    const languages = [
+      { language: 'python', files: 4, lines: 90 },
+      { language: 'markdown', files: 2, lines: 900 },
+      { language: 'shell', files: 6, lines: 60 },
+    ]
+    renderMap('/repos/1/map', { ...REPO, files_indexed: 12, insights: { languages } as Insights })
+
+    expect(
+      await screen.findByText(/^8 other indexed files are not on the map, mostly Shell and Markdown\./),
+    ).toBeInTheDocument()
   })
 
   it('reads a file both ways and switches to its impact', async () => {

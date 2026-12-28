@@ -244,7 +244,9 @@ def change_impact(repository: str, path: str) -> str:
     with _open(repository) as (db, repo):
         file = _find_file(db, repo, path)
         if file.language not in IMPORT_LANGUAGES:
-            raise ToolError("Imports are only known for Python, JavaScript and TypeScript files.")
+            raise ToolError(
+                "Imports are only known for Python, JavaScript, TypeScript, Java, C and C++ files."
+            )
         rows = db.execute(
             select(RepoFile.path, RepoFile.imports).where(RepoFile.repository_id == repo.id)
         ).all()

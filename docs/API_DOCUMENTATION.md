@@ -233,7 +233,7 @@ another), external `packages` by use, and the number of import `edges`.
 
 ### `GET /api/repositories/{id}/graph`
 
-The whole import graph: every Python, JavaScript and TypeScript file, its role
+The whole import graph: every Python, JavaScript, TypeScript, Java, C and C++ file, its role
 (`routes`, `components`, `library`, `config`, `tests` or `examples`) and the
 files it imports. The browser follows the links itself, so choosing a file on
 the Map makes no further request.

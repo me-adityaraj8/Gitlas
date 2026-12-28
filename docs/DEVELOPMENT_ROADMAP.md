@@ -23,7 +23,7 @@ Each phase leaves the application runnable. A phase is done when its checklist i
 - [x] Background indexing job with stages and progress stored in Postgres
 - [x] Failure handling, restart recovery, duplicate prevention
 - [x] Secret filtering before storage
-- [x] Import graph: Python, JavaScript and TypeScript imports resolved to files, plus external packages
+- [x] Import graph: Python, JavaScript, TypeScript, Java, C and C++ imports resolved to files, plus external packages
 - [x] Repository insights: languages, main folders, entry points, scripts and dependencies, tests/CI/Docker signals
 
 ## Phase 4 — Search

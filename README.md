@@ -29,7 +29,7 @@ Ordinary code does everything that can be worked out exactly, such as which file
 
 | Right file in the top five | Ready to browse | Automated tests | Price |
 |:-:|:-:|:-:|:-:|
-| **24 of 26** questions | **4.9 s**, for 41 files | **520** | **Free** |
+| **24 of 26** questions | **4.9 s**, for 41 files | **527** | **Free** |
 
 Each figure comes from a recorded run. The [evaluation](#evaluation) section describes the methods and their limits.
 

@@ -26,6 +26,7 @@ import type {
   Usage,
   Wiki,
   WikiSummary,
+  McpKeyStatus,
 } from './types'
 import { isWriting } from './wiki'
 
@@ -450,5 +451,33 @@ export function useMoments(repoId: number, ids: number[]) {
       staleTime: Infinity,
     })),
     combine: combineMoments,
+  })
+}
+
+// AI app wale key ki haalat laata hai: bani hai ya nahi aur kab use hui. Panel khula ho tab har 5
+// second pe poochta hai, taaki app judte hi "Connected" khud dikh jaaye.
+export function useMcpKey() {
+  return useQuery({
+    queryKey: ['mcp-key'],
+    queryFn: () => api<McpKeyStatus>('/api/mcp-key'),
+    refetchInterval: (query) => (query.state.data?.created_at ? 5_000 : false),
+  })
+}
+
+// Naya key banata hai. Asli key sirf isi jawab mein aati hai, isliye use cache mein nahi rakhte.
+export function useCreateMcpKey() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () => api<{ key: string }>('/api/mcp-key', { method: 'POST' }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['mcp-key'] }),
+  })
+}
+
+// Key hata deta hai, jisse saari judi hui AI apps disconnect ho jaati hain.
+export function useRemoveMcpKey() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () => api<void>('/api/mcp-key', { method: 'DELETE' }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['mcp-key'] }),
   })
 }

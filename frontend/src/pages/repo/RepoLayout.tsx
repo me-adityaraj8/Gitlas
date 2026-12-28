@@ -4,7 +4,7 @@
  * context (read it with useRepo() from lib/repo.ts).
  */
 import { ExternalLink } from 'lucide-react'
-import { NavLink, Outlet, useParams } from 'react-router'
+import { NavLink, Outlet, useLocation, useParams } from 'react-router'
 
 import { ButtonLink, ErrorNotice, PageLoader, StatusLabel } from '../../components/ui'
 import { ApiError } from '../../lib/api'
@@ -76,11 +76,21 @@ function RepoRail({ repo }: { repo: RepositoryDetail }) {
   )
 }
 
+// Page ke neeche "Connect MCP" button ke liye khaali jagah deta hai, warna wiki ka "Next" link jaisi
+// aakhri cheez button ke neeche dab jaati. Jo pages poori screen bharte hain unhe nahi chahiye.
+function roomForMcpButton(pathname: string): string {
+  if (pathname.endsWith('/ask')) return ''
+  if (/\/(map|pulls)$/.test(pathname)) return 'pb-36 lg:pb-0'
+  if (pathname.endsWith('/files')) return 'pb-16 md:pb-0'
+  return 'pb-16'
+}
+
 // Ek repo ke saare pages ka frame. Repo yahin ek baar load hota hai aur Outlet context se har page
 // ko milta hai (useRepo); repo na mile ya user ka na ho toh saaf message dikhata hai.
 export function RepoLayout() {
   const id = Number(useParams().repoId)
   const repo = useRepository(id)
+  const { pathname } = useLocation()
 
   if (repo.isPending) return <PageLoader label="Loading repository" />
   if (repo.isError) {
@@ -99,7 +109,7 @@ export function RepoLayout() {
   return (
     <div className="md:grid md:grid-cols-[13.5rem_minmax(0,1fr)]">
       <RepoRail repo={repo.data} />
-      <div className="min-w-0">
+      <div className={`min-w-0 ${roomForMcpButton(pathname)}`}>
         <Outlet context={repo.data} />
       </div>
     </div>

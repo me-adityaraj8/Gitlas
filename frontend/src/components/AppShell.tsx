@@ -1,4 +1,4 @@
-/** The frame around every signed-in page: top bar, command palette shortcut, account. */
+/** The frame around every signed-in page: top bar, command palette shortcut, account, MCP button. */
 import { LogOut, Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -6,6 +6,7 @@ import { Link } from 'react-router'
 
 import { useAuth } from '../lib/auth'
 import { CommandPalette } from './CommandPalette'
+import { ConnectMcp } from './ConnectMcp'
 import { Wordmark } from './Logo'
 import { ThemeToggle } from './ThemeToggle'
 import { Button, Kbd } from './ui'
@@ -13,7 +14,7 @@ import { Button, Kbd } from './ui'
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent)
 
 // Har signed-in page ka frame: upar ki bar (logo, "Go to a file" search, email, sign out) aur
-// command palette. Pages iske andar `children` ki jagah dikhte hain.
+// command palette, aur neeche right pe MCP ka button. Pages iske andar `children` ki jagah dikhte hain.
 export function AppShell({ children }: { children: ReactNode }) {
   const { user, signOut } = useAuth()
   const [paletteOpen, setPaletteOpen] = useState(false)
@@ -60,6 +61,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </header>
       <main>{children}</main>
+      <ConnectMcp />
       {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} />}
     </div>
   )

@@ -302,3 +302,6 @@ export type Moment = {
 }
 
 export type Timeline = { running: boolean; moments: Moment[] }
+
+/** The key AI apps connect with. The key itself is only sent once, when it is made. */
+export type McpKeyStatus = { created_at: string | null; used_at: string | null }

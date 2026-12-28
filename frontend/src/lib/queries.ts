@@ -111,12 +111,14 @@ export function useReindex(id: number) {
   })
 }
 
-// Repo delete karne ki mutation; baad mein list aur usage refresh karwata hai.
+// Repo delete karne ki mutation. Repo ko list se turant hata deta hai taaki uski sheet pe dobara click
+// na ho, phir list aur usage refresh karwata hai.
 export function useDeleteRepository() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (id: number) => api<void>(`/api/repositories/${id}`, { method: 'DELETE' }),
-    onSuccess: () => {
+    onSuccess: (_, id) => {
+      queryClient.setQueryData<Repository[]>(['repositories'], (repos) => repos?.filter((repo) => repo.id !== id))
       queryClient.invalidateQueries({ queryKey: ['repositories'] })
       queryClient.invalidateQueries({ queryKey: ['usage'] })
     },

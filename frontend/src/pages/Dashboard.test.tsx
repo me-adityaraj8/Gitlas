@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
@@ -28,6 +29,10 @@ function show(repos: Repository[]) {
     'GET /api/repositories': repos,
     'GET /api/usage': { ...LIMITS, repositories: repos.length },
   })
+  renderDashboard()
+}
+
+function renderDashboard() {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
@@ -70,4 +75,38 @@ it('shows progress instead of links while a repository is being indexed', async 
   expect(await screen.findByRole('progressbar', { name: 'Indexing octo/shop1' })).toBeInTheDocument()
   expect(screen.queryByRole('navigation', { name: 'Pages of octo/shop1' })).not.toBeInTheDocument()
   expect(screen.getByRole('navigation', { name: 'Pages of octo/shop2' })).toBeInTheDocument()
+})
+
+it('deletes a repository from its sheet, but only after asking', async () => {
+  let repos = [repo(1), repo(2)]
+  const calls = mockApi({
+    'GET /api/repositories': () => ({ body: repos }),
+    'GET /api/usage': () => ({ body: { ...LIMITS, repositories: repos.length } }),
+    'DELETE /api/repositories/1': () => {
+      repos = [repo(2)]
+      return { status: 204 }
+    },
+  })
+  renderDashboard()
+  const deletions = () => calls.filter((call) => call.method === 'DELETE').map((call) => call.path)
+
+  const trash = await screen.findByRole('button', { name: 'Delete octo/shop1' })
+  await userEvent.click(trash)
+  expect(screen.getByText(/conversations, notes and wiki/)).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+  expect(trash).toHaveFocus()
+  expect(deletions()).toEqual([])
+
+  await userEvent.click(trash)
+  await userEvent.click(screen.getByRole('button', { name: 'Delete repository' }))
+  await waitFor(() => expect(screen.queryByRole('link', { name: 'octo/shop1' })).not.toBeInTheDocument())
+  expect(deletions()).toEqual(['/api/repositories/1'])
+  expect(screen.getByRole('link', { name: 'octo/shop2' })).toBeInTheDocument()
+  expect(await screen.findByText('1 of 3 repositories')).toBeInTheDocument()
+})
+
+it('does not delete a repository that is being indexed', async () => {
+  show([repo(1, { status: 'indexing', stage: 'downloading', folders: [], indexed_at: null }), repo(2)])
+  expect(await screen.findByRole('button', { name: 'Delete octo/shop1' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Delete octo/shop2' })).toBeEnabled()
 })

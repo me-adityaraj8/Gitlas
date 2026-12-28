@@ -1,13 +1,11 @@
 """Stand-ins for GitHub and Voyage AI, so tests never touch the network."""
 
 import hashlib
-import io
 import math
 import re
-import tarfile
 from datetime import datetime
 
-from app.github_client import GitHubError, RepoRef, TreeEntry, _not_found
+from app.github_client import GitHubError, OutOfTime, RepoRef, SnapshotFile, _not_found
 from app.models import EMBEDDING_DIMENSIONS
 
 SHA = "c0ffee" + "0" * 34
@@ -73,17 +71,6 @@ DEMO_FILES = {
 }
 
 
-def make_tarball(files: dict[str, str | bytes], top: str = "octo-shop-c0ffee0") -> bytes:
-    buffer = io.BytesIO()
-    with tarfile.open(fileobj=buffer, mode="w:gz") as archive:
-        for path, data in files.items():
-            raw = data.encode() if isinstance(data, str) else data
-            info = tarfile.TarInfo(f"{top}/{path}")
-            info.size = len(raw)
-            archive.addfile(info, io.BytesIO(raw))
-    return buffer.getvalue()
-
-
 class FakeGitHub:
     """Behaves like GitHubClient for one public repository, octo/shop."""
 
@@ -119,8 +106,9 @@ class FakeGitHub:
 
         self.releases: list[dict] = []
         self.versions: dict[str, dict[str, str]] = {}  # files at older tags or commits
-        self.broken: set[str] = set()  # versions whose file list can't be read
-        self.trees_read: list[str] = []
+        self.broken: set[str] = set()  # versions that can't be downloaded
+        self.downloads: list[str] = []
+        self.stops_after: int | None = None  # files that arrive before the deadline
 
     def _maybe_fail(self, method: str) -> None:
         if self.fail_at == method:
@@ -156,16 +144,18 @@ class FakeGitHub:
     def get_branch_head(self, ref: RepoRef, branch: str) -> str:
         return SHA
 
-    def get_tree(self, ref: RepoRef, commit_sha: str) -> tuple[list[TreeEntry], bool]:
-        self._maybe_fail("get_tree")
+    def stream_files(self, ref: RepoRef, commit_sha: str, wanted, deadline: float):
+        self._maybe_fail("stream_files")
         if commit_sha in self.broken:
             raise GitHubError("GitHub returned an unexpected error (500).")
-        self.trees_read.append(commit_sha)
+        self.downloads.append(commit_sha)
         files = self.versions.get(commit_sha, self.files)
-        return [TreeEntry(path, len(str(data).encode())) for path, data in files.items()], False
-
-    def download_tarball(self, ref: RepoRef, commit_sha: str, max_bytes: int) -> bytes:
-        return make_tarball(self.versions.get(commit_sha, self.files))
+        for number, (path, text) in enumerate(files.items()):
+            if number == self.stops_after:
+                raise OutOfTime()
+            data = str(text).encode()
+            file = SnapshotFile(path, len(data))
+            yield file, data if wanted(file) else None
 
     def list_releases(self, ref: RepoRef) -> list[dict]:
         self._maybe_fail("list_releases")

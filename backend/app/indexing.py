@@ -4,8 +4,8 @@ Runs in the background after a repository is added (FastAPI BackgroundTasks).
 Progress is written to the repository row as it goes, so the frontend can poll
 it. Stages:
 
-  fetching     metadata, the commit to index, the list of files
-  downloading  one tarball of the whole commit, read in memory
+  fetching     metadata and the commit to index
+  downloading  one tarball of the whole commit, read while it arrives
   processing   decode, redact secrets, chunk, find imports, store
 
 The repository is ready to use after that. Turning its chunks into vectors for
@@ -18,6 +18,7 @@ Repository code is only ever read as text. Nothing from it is executed.
 
 import logging
 import threading
+import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
@@ -31,7 +32,7 @@ from app.config import settings
 from app.db import SessionLocal
 from app.embeddings import Embedder, EmbeddingError, document_text, make_batches
 from app.file_filter import classify_path, decode_source, redact_secrets
-from app.github_client import GitHubClient, GitHubError, RepoRef, TreeEntry, read_tarball
+from app.github_client import GitHubClient, GitHubError, OutOfTime, RepoRef, SnapshotFile
 from app.insights import IndexedFile, compute_insights, github_details
 from app.models import Chunk, RepoFile, Repository
 
@@ -109,7 +110,7 @@ def _importance(path: str) -> tuple:
 
 # Paths aur sizes dekh ke chunta hai ki kaunsi files index hongi, limits ke andar. Saath mein
 # batata hai ki baaki kyun chhodi gayi.
-def select_files(entries: list[TreeEntry]) -> tuple[dict[str, str], Counter[str]]:
+def select_files(entries: list[SnapshotFile]) -> tuple[dict[str, str], Counter[str]]:
     """The files to index (path -> language), and how many were skipped for each reason."""
     skipped: Counter[str] = Counter()
     eligible = []
@@ -133,6 +134,40 @@ def select_files(entries: list[TreeEntry]) -> tuple[dict[str, str], Counter[str]
         selected[entry.path] = language
         total_bytes += entry.size
     return selected, skipped
+
+
+# Ek commit ki files padhta hai jaise jaise download hoti hain. Rakhi hui files limit se dugni ho
+# jaayein toh sirf sabse zaroori wali bachti hain, isliye memory chhoti rehti hai aur Linux jitna
+# bada repo bhi fail nahi hota: uska main code index ho jaata hai.
+def read_snapshot(
+    github: GitHubClient, ref: RepoRef, commit_sha: str, deadline: float
+) -> tuple[list[SnapshotFile], dict[str, bytes], bool]:
+    """Every file of a commit, the contents of the most important ones, and whether the
+    whole commit was read before the deadline."""
+    entries: list[SnapshotFile] = []
+    kept: dict[SnapshotFile, bytes] = {}
+    kept_bytes = 0
+    complete = True
+
+    # Sirf path aur size dekh ke batata hai ki file ke andar jhaankna hai ya nahi.
+    def wanted(file: SnapshotFile) -> bool:
+        return classify_path(file.path, file.size, settings.max_file_bytes).eligible
+
+    try:
+        for file, data in github.stream_files(ref, commit_sha, wanted, deadline):
+            entries.append(file)
+            if data is None:
+                continue
+            kept[file] = data
+            kept_bytes += file.size
+            if len(kept) > 2 * settings.max_repo_files or kept_bytes > 2 * settings.max_total_bytes:
+                best, _ = select_files(list(kept))
+                kept = {file: data for file, data in kept.items() if file.path in best}
+                kept_bytes = sum(file.size for file in kept)
+    except OutOfTime:
+        logger.warning("%s was still downloading at the deadline", ref.full_name)
+        complete = False
+    return entries, {file.path: data for file, data in kept.items()}, complete
 
 
 # Contributors laata hai, par na milein toh khaali list. GitHub bahut bade repos ke liye mana kar
@@ -162,9 +197,19 @@ def _known_vectors(db: Session, repo: Repository) -> dict[str, list[float]]:
     return {document_text(row.path, row.symbol, row.content): row.embedding for row in rows}
 
 
-# Indexing ke saare steps ek ke baad ek: GitHub se file list, kaunsi files rakhni hain, tarball
-# download, phir decode + secrets hatao + chunks banao. Poori pipeline samajhni ho toh yahi
-# function padho.
+# Bahut bade repo ke page pe dikhne wala message: kitni files index hui aur kitni nahi. Download
+# beech mein ruka ho toh baaki files ki ginti pata hi nahi, isliye koi number nahi likhte.
+def _left_out(indexed: int, over_limits: int, complete: bool) -> str:
+    others = f"{over_limits:,} others were" if complete else "the rest was"
+    return (
+        f"This repository is very large: its {indexed:,} main files were indexed, "
+        f"{others} left out."
+    )
+
+
+# Indexing ke saare steps ek ke baad ek: GitHub se commit pata karo, uski files download karte hue
+# padho, kaunsi rakhni hain chuno, phir decode + secrets hatao + chunks banao. Poori pipeline
+# samajhni ho toh yahi function padho.
 def _run(db: Session, repository_id: int, github: GitHubClient) -> None:
     repo = _set_stage(db, repository_id, "fetching", status="indexing", error=None, warning=None)
     ref = RepoRef(repo.owner, repo.name)
@@ -174,56 +219,55 @@ def _run(db: Session, repository_id: int, github: GitHubClient) -> None:
     branch = metadata.get("default_branch") or repo.default_branch
     commit_sha = github.get_branch_head(ref, branch)
 
-    # 2. The file list, the snapshot and the rest, all at once: waiting for GitHub is most of
-    # the time indexing takes.
+    # 2. The snapshot and the rest, all at once: waiting for GitHub is most of the time indexing
+    # takes.
+    _set_stage(
+        db,
+        repository_id,
+        "downloading",
+        description=metadata.get("description"),
+        stars=metadata.get("stargazers_count", 0),
+        default_branch=branch,
+    )
     with ThreadPoolExecutor() as pool:
         languages = pool.submit(github.get_languages, ref)
         contributors = pool.submit(_contributors, github, ref)
-        download = pool.submit(github.download_tarball, ref, commit_sha, settings.max_tarball_bytes)
-        entries, truncated = github.get_tree(ref, commit_sha)
-        if truncated:
-            raise IndexingError(
-                "This repository has too many files: GitHub returned only part of the list."
-            )
-        selected, skipped = select_files(entries)
-        if not selected:
-            raise IndexingError("No supported source files were found in this repository.")
-        _set_stage(
-            db,
-            repository_id,
-            "downloading",
-            description=metadata.get("description"),
-            stars=metadata.get("stargazers_count", 0),
-            default_branch=branch,
-            languages=languages.result(),
-            files_total=len(entries),
-            warning="This is a very large repository, so Gitlas is indexing its "
-            f"{len(selected):,} most important files."
-            if skipped[OVER_LIMITS]
-            else None,
-        )
-        tarball = download.result()
+        deadline = time.monotonic() + settings.max_download_seconds
+        entries, raw_files, complete = read_snapshot(github, ref, commit_sha, deadline)
 
-    # 3. Read the selected files out of the snapshot.
-    raw_files = read_tarball(tarball, set(selected), settings.max_file_bytes)
-    del tarball  # free the memory before processing
+    # 3. Choose the files to index.
+    selected, skipped = select_files(entries)
+    if not selected:
+        raise IndexingError("No supported source files were found in this repository.")
+    skipped[OVER_LIMITS] += len(set(selected) - set(raw_files))  # dropped while reading
+    very_large = skipped[OVER_LIMITS] > 0 or not complete
 
     # 4. Decode, redact, chunk and store. Old data from a previous run is replaced.
-    repo = _set_stage(db, repository_id, "processing", files_indexed=0, chunks_total=0)
+    repo = _set_stage(
+        db,
+        repository_id,
+        "processing",
+        languages=languages.result(),
+        files_total=len(entries),
+        files_indexed=0,
+        chunks_total=0,
+        warning="This is a very large repository, so Gitlas is indexing its "
+        f"{len(selected):,} most important files."
+        if very_large
+        else None,
+    )
     vectors = _known_vectors(db, repo)
     db.execute(delete(RepoFile).where(RepoFile.repository_id == repository_id))
     db.commit()
 
     texts: dict[str, str] = {}
-    for path in sorted(raw_files):
+    for path in sorted(set(selected) & set(raw_files)):
         text = decode_source(raw_files[path])
         if text is None:
             skipped["binary, minified or not UTF-8"] += 1
             continue
         texts[path], _ = redact_secrets(text)
-    unreadable = len(set(selected) - set(raw_files))
-    if unreadable:
-        skipped["unreadable in the download"] += unreadable
+    del raw_files  # free the memory before processing
 
     index = PathIndex(set(texts))
     indexed: list[IndexedFile] = []
@@ -271,7 +315,6 @@ def _run(db: Session, repository_id: int, github: GitHubClient) -> None:
             db.commit()
 
     insights = compute_insights([entry.path for entry in entries], indexed, skipped)
-    over_limits = skipped[OVER_LIMITS]
     _set_stage(
         db,
         repository_id,
@@ -284,10 +327,7 @@ def _run(db: Session, repository_id: int, github: GitHubClient) -> None:
         commit_sha=commit_sha,
         insights={**insights, "github": github_details(metadata, contributors.result())},
         indexed_at=datetime.now(UTC),
-        warning=f"This repository is very large: its {len(indexed):,} main files were indexed, "
-        f"{over_limits:,} others were left out."
-        if over_limits
-        else None,
+        warning=_left_out(len(indexed), skipped[OVER_LIMITS], complete) if very_large else None,
     )
 
 

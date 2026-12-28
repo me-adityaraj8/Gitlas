@@ -14,7 +14,7 @@ Each phase leaves the application runnable. A phase is done when its checklist i
 - [x] Parse and validate repository URLs (owner/name only; we never fetch the URL a user types)
 - [x] Repository metadata, default branch, commit SHA, languages
 - [x] Recursive file tree; eligibility rules (allowed extensions, skipped folders, lockfiles, binaries, size limits)
-- [x] Download the snapshot as one tarball and read it in memory
+- [x] Download the snapshot as one tarball and read it while it arrives
 - [x] Clear errors for missing/private repos, rate limits and oversized repos
 
 ## Phase 3 — Processing and indexing

@@ -82,10 +82,14 @@ Read: `github_client.py`, `file_filter.py`, `chunking.py`, `code_graph.py`,
 
 Ideas:
 
-- Fetch the file list first, decide from paths and sizes, then download one
-  tarball of an exact commit. A handful of GitHub calls in total instead of
-  one per file, and every result is tied to a commit.
-- Untrusted input: the tarball is read in memory, symlinks are skipped,
+- Download one tarball of an exact commit and decide from paths and sizes
+  which files to read. A handful of GitHub calls in total instead of one per
+  file, and every result is tied to a commit.
+- Streaming: the tarball is read piece by piece while it arrives, like a Node.js
+  stream, and `read_snapshot` keeps only the best files so far. That is why
+  Linux, with tens of thousands of files, fits in a small server's memory. A
+  generator (`yield`) hands over one file at a time.
+- Untrusted input: nothing is extracted to disk, symlinks are skipped,
   credential files are never read, likely secrets are redacted, and nothing
   is executed.
 - Chunking by structure (Python's `ast`, a column-0 rule for JavaScript,

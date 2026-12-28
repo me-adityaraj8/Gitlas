@@ -90,7 +90,7 @@ def github(client):
 @pytest.fixture
 def url(client, auth_headers, github):
     repo = client.post("/api/repositories", json={"url": "octo/shop"}, headers=auth_headers)
-    github.trees_read.clear()
+    github.downloads.clear()
     return f"/api/repositories/{repo.json()['id']}/timeline"
 
 
@@ -127,11 +127,11 @@ def test_a_version_that_fails_can_be_tried_again_without_redoing_the_rest(
     assert client.get(f"{url}/{moments[2]['id']}", headers=auth_headers).status_code == 404
 
     github.broken = set()
-    github.trees_read.clear()
+    github.downloads.clear()
     client.post(url, headers=auth_headers)
     moments = client.get(url, headers=auth_headers).json()["moments"]
     assert [m["status"] for m in moments] == ["ready"] * 4
-    assert github.trees_read == ["v3"]
+    assert github.downloads == ["v3"]
 
 
 def test_a_second_click_does_not_start_a_second_job(client, auth_headers, url, github):
@@ -139,9 +139,9 @@ def test_a_second_click_does_not_start_a_second_job(client, auth_headers, url, g
     with SessionLocal() as db:
         db.execute(update(Snapshot).where(Snapshot.label == "v1").values(status="waiting"))
         db.commit()
-    github.trees_read.clear()
+    github.downloads.clear()
     assert client.post(url, headers=auth_headers).json()["running"] is True
-    assert github.trees_read == []
+    assert github.downloads == []
 
 
 def test_no_version_is_started_after_the_deadline(client, auth_headers, url, github):
@@ -150,10 +150,10 @@ def test_no_version_is_started_after_the_deadline(client, auth_headers, url, git
     with SessionLocal() as db:
         db.execute(update(Snapshot).values(status="waiting"))
         db.commit()
-        github.trees_read.clear()
+        github.downloads.clear()
         fill_timeline(repository_id, github, deadline=0)
         assert set(db.scalars(select(Snapshot.status))) == {"failed"}
-    assert github.trees_read == []
+    assert github.downloads == []
 
 
 def test_moments_left_by_a_stopped_server_are_marked_failed(client, auth_headers, url):

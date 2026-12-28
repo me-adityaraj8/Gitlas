@@ -56,7 +56,7 @@ class Settings(BaseSettings):
     max_repo_files: int = 5_000
     max_file_bytes: int = 200_000
     max_total_bytes: int = 30_000_000
-    max_tarball_bytes: int = 150_000_000
+    max_download_seconds: int = 120  # a snapshot still arriving then is indexed in part
 
     # Per-user limits
     max_repos_per_user: int = 10

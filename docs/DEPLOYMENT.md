@@ -210,6 +210,7 @@ Backend (Vercel, or `backend/.env` locally):
 | `MAX_REPO_FILES` | `5000` | Files indexed per repository |
 | `MAX_FILE_BYTES` | `200000` | Largest file indexed |
 | `MAX_TOTAL_BYTES` | `30000000` | Total size indexed per repository |
+| `MAX_DOWNLOAD_SECONDS` | `120` | A repository still downloading after this is indexed in part |
 | `MAX_REPOS_PER_USER` | `10` | |
 | `MAX_QUESTIONS_PER_DAY` | `50` | Answers and guides per user per day |
 | `SESSION_DAYS` | `14` | How long a sign-in lasts |

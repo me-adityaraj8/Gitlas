@@ -139,8 +139,8 @@ A new repository passes through these stages. It is ready to use after the third
 
 | Stage | Action | Done by |
 |---|---|---|
-| **Select** | List the files of one commit and choose the useful ones by path and size | Code |
-| **Read** | Download a single archive, read it in memory and redact strings that look like secrets | Code |
+| **Select** | Download one commit as a single archive and choose the useful files by path and size as it arrives | Code |
+| **Read** | Decode the chosen files and redact strings that look like secrets | Code |
 | **Chart** | Split files along functions, classes and headings, and record which file imports which | Code |
 | **Write** | Plan the wiki, then write its pages side by side | AI, with checked citations |
 | **Embed** | Store a vector for each piece of code, for search by meaning | Embedding model, if a key is set |
@@ -343,7 +343,7 @@ The backend tests need the local database running. They use their own `gitlas_te
 
 - **Languages.** Everything drawn from imports covers Python, JavaScript and TypeScript. Files in other languages can still be browsed, searched and asked about.
 - **Imports are not everything.** Templates, configuration and modules chosen while a program runs do not appear in the graph. A file that could be reached is a lead, not proof that it will break.
-- **Repositories.** Public ones only, up to 5,000 files and 30 MB of source each. In a larger one, the main code is indexed first and tests last.
+- **Repositories.** Public ones only, up to 5,000 files and 30 MB of source each. A larger one is indexed in part: its main code first, tests last.
 - **Semantic search.** It is off on gitlas.com for now, where search is by keyword.
 - **AI apps.** Only apps that can send a key can connect. Those that need a sign-in window, such as claude.ai on the web, cannot yet.
 - **Usage.** Gitlas is free, with no paid plan. Each account can add 10 repositories and ask 50 questions a day.

@@ -1,7 +1,9 @@
 import base64
 import io
+import math
 import random
 import tarfile
+import time
 from datetime import UTC, datetime
 
 import httpx
@@ -11,9 +13,10 @@ from app.github_client import (
     GitHubClient,
     GitHubError,
     InvalidRepoUrl,
+    OutOfTime,
     RepoRef,
+    SnapshotFile,
     parse_repo_url,
-    read_tarball,
 )
 
 # ---------------------------------------------------------------- URL parsing
@@ -94,33 +97,19 @@ def fake_github(routes: dict, seen: list | None = None):
     return GitHubClient(token="test-token", transport=httpx.MockTransport(handler))
 
 
-def test_reads_metadata_branch_tree_and_languages():
+def test_reads_metadata_branch_and_languages():
     client = fake_github(
         {
             "api.github.com/repos/octo/demo": httpx.Response(
                 200, json={"default_branch": "main", "private": False, "visibility": "public"}
             ),
             "api.github.com/repos/octo/demo/commits": httpx.Response(200, json=[{"sha": SHA}]),
-            f"api.github.com/repos/octo/demo/git/trees/{SHA}": httpx.Response(
-                200,
-                json={
-                    "truncated": False,
-                    "tree": [
-                        {"path": "src", "type": "tree"},
-                        {"path": "src/app.py", "type": "blob", "mode": "100644", "size": 12},
-                        {"path": "link", "type": "blob", "mode": "120000", "size": 5},
-                    ],
-                },
-            ),
             "api.github.com/repos/octo/demo/languages": httpx.Response(200, json={"Python": 12}),
         }
     )
 
     assert client.get_repo(REF)["default_branch"] == "main"
     assert client.get_branch_head(REF, "main") == SHA
-    entries, truncated = client.get_tree(REF, SHA)
-    assert [entry.path for entry in entries] == ["src/app.py"]  # no folders, no symlinks
-    assert truncated is False
     assert client.get_languages(REF) == {"Python": 12}
 
 
@@ -211,53 +200,83 @@ def test_follows_a_renamed_repository_but_only_within_github():
     assert len(seen) == 1  # the other host, and our token, were left alone
 
 
-def test_downloads_the_tarball_without_sending_the_token_to_the_download_host():
-    body = make_tarball({"src/app.py": b"print('hi')\n"})
-    seen: list[httpx.Request] = []
-    client = fake_github(
-        tarball_routes(f"https://codeload.github.com/octo/demo/legacy.tar.gz/{SHA}", body), seen
-    )
+LOCATION = f"https://codeload.github.com/octo/demo/legacy.tar.gz/{SHA}"
 
-    assert client.download_tarball(REF, SHA, max_bytes=1_000_000) == body
+
+def read_all(client: GitHubClient, deadline: float = math.inf) -> dict[str, bytes]:
+    files = client.stream_files(REF, SHA, lambda file: True, deadline)
+    return {file.path: data for file, data in files}
+
+
+def test_reads_regular_files_and_keeps_the_token_from_the_download_host():
+    files = {"src/app.py": b"print('hi')\n", "src/empty.py": b"", "z.bin": b"\0" * 200_000}
+    seen: list[httpx.Request] = []
+    client = fake_github(tarball_routes(LOCATION, make_tarball(files)), seen)
+
+    assert read_all(client) == files  # and not link.py, a symbolic link
     api_call, download = seen
     assert api_call.headers["authorization"] == "Bearer test-token"
     assert "authorization" not in download.headers
+
+
+def test_reads_only_the_wanted_files_but_names_them_all():
+    body = make_tarball({"big.py": b"#" * 5_000, "small.py": b"x = 1\n"})
+    client = fake_github(tarball_routes(LOCATION, body))
+
+    files = list(client.stream_files(REF, SHA, lambda file: file.size < 1_000, math.inf))
+
+    assert files == [
+        (SnapshotFile("big.py", 5_000), None),
+        (SnapshotFile("small.py", 6), b"x = 1\n"),
+    ]
 
 
 def test_refuses_redirects_to_other_hosts():
     client = fake_github(tarball_routes("https://evil.example/file.tar.gz", b""))
 
     with pytest.raises(GitHubError, match="unexpected download location"):
-        client.download_tarball(REF, SHA, max_bytes=1_000_000)
+        read_all(client)
 
 
-def test_refuses_downloads_over_the_size_limit():
-    # Random bytes don't compress, so the download really is larger than the limit.
-    body = make_tarball({"big.bin": random.Random(0).randbytes(20_000)})
-    client = fake_github(
-        tarball_routes(f"https://codeload.github.com/octo/demo/legacy.tar.gz/{SHA}", body)
-    )
+def test_a_download_stops_at_the_deadline():
+    # Random bytes don't compress, so this arrives in several pieces.
+    body = make_tarball({"a.py": b"a = 1\n", "big.bin": random.Random(0).randbytes(300_000)})
+    client = fake_github(tarball_routes(LOCATION, body))
 
-    with pytest.raises(GitHubError) as error:
-        client.download_tarball(REF, SHA, max_bytes=1_000)
+    files = client.stream_files(REF, SHA, lambda file: True, time.monotonic() + 0.2)
+    first, data = next(files)
+    assert (first.path, data) == ("a.py", b"a = 1\n")
+    time.sleep(0.25)
+    with pytest.raises(OutOfTime):
+        list(files)
 
-    assert error.value.status_code == 413
+
+def test_a_broken_download_is_a_clear_error():
+    body = make_tarball({"big.bin": random.Random(0).randbytes(300_000), "z.py": b"z = 1\n"})
+    client = fake_github(tarball_routes(LOCATION, body[:100_000]))
+
+    with pytest.raises(GitHubError, match="download from GitHub failed"):
+        read_all(client)
 
 
-def test_read_tarball_returns_only_wanted_regular_files_within_the_limit():
-    body = make_tarball(
-        {
-            "src/app.py": b"print('hi')\n",
-            "src/other.py": b"x = 1\n",
-            "src/huge.py": b"#" * 5_000,
-        }
-    )
+def test_waits_and_asks_again_when_downloads_are_refused_for_a_moment(monkeypatch):
+    pauses: list[float] = []
+    monkeypatch.setattr("app.github_client.time.sleep", pauses.append)
+    ready = httpx.Response(200, content=make_tarball({"a.py": b"a = 1\n"}))
+    answers = [httpx.Response(429), ready, *(httpx.Response(429) for _ in range(3))]
 
-    files = read_tarball(
-        body, wanted={"src/app.py", "src/huge.py", "link.py"}, max_file_bytes=1_000
-    )
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "api.github.com":
+            return httpx.Response(302, headers={"location": LOCATION})
+        return answers.pop(0)
 
-    assert files == {"src/app.py": b"print('hi')\n"}
+    client = GitHubClient(transport=httpx.MockTransport(handler))
+    assert read_all(client) == {"a.py": b"a = 1\n"}
+    assert pauses == [3]
+
+    with pytest.raises(GitHubError, match="Try again in a minute"):
+        read_all(client)
+    assert pauses == [3, 3, 12]
 
 
 def test_the_sign_in_app_raises_the_limit_when_there_is_no_token():
@@ -330,7 +349,7 @@ def test_reads_releases_and_the_commit_at_a_date():
 
 def test_a_tag_with_a_slash_stays_one_part_of_the_address():
     seen = []
-    path = "api.github.com/repos/octo/demo/git/trees/@octo/demo@1.0"
-    client = fake_github({path: httpx.Response(200, json={"tree": []})}, seen)
-    client.get_tree(REF, "@octo/demo@1.0")
-    assert seen[0].url.raw_path.startswith(b"/repos/octo/demo/git/trees/%40octo%2Fdemo%401.0?")
+    client = fake_github({}, seen)
+    with pytest.raises(GitHubError):
+        next(client.stream_files(REF, "@octo/demo@1.0", bool, math.inf))
+    assert seen[0].url.raw_path == b"/repos/octo/demo/tarball/%40octo%2Fdemo%401.0"

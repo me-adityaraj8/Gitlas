@@ -9,7 +9,7 @@ reach the browser.
 flowchart LR
     browser["React app<br/>(Vercel)"] -- "JSON over HTTPS<br/>Bearer token" --> api["FastAPI server<br/>(Vercel)"]
     api -- "SQL" --> db[("Postgres + pgvector<br/>(Neon)")]
-    api -- "metadata, file list,<br/>one tarball per commit" --> github["GitHub REST API"]
+    api -- "metadata,<br/>one tarball per commit" --> github["GitHub REST API"]
     api -- "code chunks and queries" --> voyage["Voyage AI<br/>embeddings"]
     api -- "question + numbered sources" --> llm["AI model API<br/>(Gemini, Groq or Claude)"]
 ```
@@ -31,7 +31,7 @@ that explains it; this table is the map.
 | `rate_limit.py` | A small in-memory sliding-window rate limiter |
 | `routes/` | The endpoints, one file per group ([API_DOCUMENTATION.md](API_DOCUMENTATION.md)) |
 | `providers.py` | Builds the GitHub, embeddings and AI model clients from settings, or `None` when a key is missing. Picks the model provider and its defaults |
-| `github_client.py` | GitHub REST calls, and reading files out of a tarball in memory |
+| `github_client.py` | GitHub REST calls, and reading files out of a tarball while it downloads |
 | `file_filter.py` | Which files to index, decoding them, redacting secrets |
 | `chunking.py` | Splitting files into chunks with line ranges and symbol names |
 | `code_graph.py` | Which files import which |
@@ -76,8 +76,8 @@ writes its progress to the repository row, which the frontend polls.
 
 | Stage | What happens |
 |---|---|
-| `fetching` | Repository metadata and the commit at the head of the default branch, then, all at the same time, the full file list (one GitHub call for the tree), the languages, the contributors and the tarball below |
-| `downloading` | One tarball of that exact commit, read **in memory**. Nothing is extracted to disk. Only regular files are read: no symlinks, no hard links |
+| `fetching` | Repository metadata and the commit at the head of the default branch |
+| `downloading` | One tarball of that exact commit, read **while it arrives** (`read_snapshot`), with the languages and the contributors asked for at the same time. Nothing is extracted to disk. Only regular files are read: no symlinks, no hard links |
 | `processing` | Each file is decoded (binary, non-UTF-8 and minified files are skipped), secrets are redacted, then it is chunked, its imports are found, and everything is stored |
 
 The repository is ready at that point: files, map, keyword search and answers all
@@ -92,14 +92,20 @@ work. Two more jobs follow, and nobody has to wait for them:
    This job can take hours on a free limit, so it runs in a daemon thread
    (`indexing.start_embedding`): the server can restart without waiting for it.
 
-Files are chosen **from paths and sizes alone**, before anything is
-downloaded (`file_filter.classify_path`). Skipped: dependency and build
+Files are chosen **from paths and sizes alone**
+(`file_filter.classify_path`); the contents of the others are never looked at. Skipped: dependency and build
 folders (`node_modules`, `dist`, ...), lock files, minified bundles, files
 that usually hold credentials (`.env`, private keys, `credentials.json`, ...),
 unsupported types and files over 200 KB. When a repository is over the limits
 (5,000 files and 30 MB in total by default), its own code is kept first, then
 examples and docs, then tests, and shallow paths before deep ones. The overview
 page lists how many files were left out and why.
+
+The size of a repository is not a reason to fail. The tarball is never held in memory as a
+whole: `read_snapshot` keeps at most twice the limits above and drops the least important
+files whenever it has more. A download that is still running after two minutes
+(`MAX_DOWNLOAD_SECONDS`) stops there, and what has arrived is indexed. When GitHub refuses a
+download for a moment (429), it is asked again after 3 and 12 seconds.
 
 When something goes wrong the job stops, sets the status to `failed` and
 stores a message that says what happened ("This repository is empty.").
@@ -251,8 +257,8 @@ download of its own.
    fewer than four releases gets evenly spaced dates instead.
 2. **Reserve.** Each moment gets a `waiting` row. The repository's row is locked
    meanwhile, so two clicks can't start two recordings.
-3. **Record.** In the background, two versions at a time are downloaded into
-   memory and go through the same file rules and limits as indexing. Only paths and
+3. **Record.** In the background, two versions at a time are downloaded
+   and go through the same file rules and limits as indexing. Only paths and
    imports are stored, never the code. A version that can't be read is marked
    `failed`, and the others carry on.
 4. **Draw.** The page polls until every row is done, and loads each graph once. The

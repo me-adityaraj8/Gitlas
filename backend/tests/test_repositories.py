@@ -1,10 +1,11 @@
+import math
 from datetime import UTC, datetime, timedelta
 from threading import Event, current_thread
 
 import pytest
 from sqlalchemy import func, select
 
-from app import github_client, indexing
+from app import file_filter, github_client, indexing
 from app.config import settings
 from app.embeddings import EmbeddingError
 from app.main import app
@@ -78,11 +79,11 @@ def test_a_very_large_repository_keeps_its_code_and_leaves_tests_out_first(
     monkeypatch.setattr(settings, "max_repo_files", 2)
     during = []
 
-    def read_tarball(*args):  # by now the file list is known, and the user is told
+    def decode_source(data):  # by now the files are known, and the user is told
         during.append(db.scalar(select(Repository.warning)))
-        return github_client.read_tarball(*args)
+        return file_filter.decode_source(data)
 
-    monkeypatch.setattr(indexing, "read_tarball", read_tarball)
+    monkeypatch.setattr(indexing, "decode_source", decode_source)
 
     repo_id = add_repo(client, auth_headers).json()["id"]
 
@@ -93,9 +94,38 @@ def test_a_very_large_repository_keeps_its_code_and_leaves_tests_out_first(
         "This repository is very large: its 2 main files were indexed, 2 others were left out."
     )
     assert repo["insights"]["skipped"] == {indexing.OVER_LIMITS: 2}
-    assert during == [
+    assert during[0] == (
         "This is a very large repository, so Gitlas is indexing its 2 most important files."
-    ]
+    )
+
+
+def test_only_the_best_files_of_a_huge_repository_stay_in_memory(github, monkeypatch):
+    # In a tarball files come in alphabetical order: here the main code comes last.
+    github.files = {f"docs/{n:03}.md": f"# Page {n}\n" for n in range(50)}
+    github.files |= {f"tests/test_{n:03}.py": f"n = {n}\n" for n in range(50)}
+    github.files |= {"zebra/main.py": "import zebra.core\n", "zebra/core.py": "STRIPES = 9\n"}
+    monkeypatch.setattr(settings, "max_repo_files", 3)
+    ref = github_client.RepoRef("octo", "shop")
+
+    entries, contents, complete = indexing.read_snapshot(github, ref, "main", math.inf)
+
+    assert (len(entries), complete) == (102, True)
+    assert len(contents) <= 6
+    selected, _ = indexing.select_files(entries)
+    assert set(selected) == {"zebra/core.py", "zebra/main.py", "docs/000.md"}
+    assert set(selected) <= set(contents)
+
+
+def test_a_download_that_runs_out_of_time_is_indexed_in_part(client, auth_headers, github):
+    github.stops_after = 3  # README.md, an empty file, app/main.py
+
+    repo_id = add_repo(client, auth_headers).json()["id"]
+
+    repo = client.get(f"/api/repositories/{repo_id}", headers=auth_headers).json()
+    assert (repo["status"], repo["files_indexed"]) == ("ready", 2)
+    assert repo["warning"] == (
+        "This repository is very large: its 2 main files were indexed, the rest was left out."
+    )
 
 
 def test_insights_and_architecture_are_computed(client, auth_headers, github):
@@ -271,7 +301,7 @@ def test_duplicates_are_rejected_regardless_of_capitalization(client, auth_heade
 
 
 def test_indexing_failures_are_recorded_with_a_clear_message(client, auth_headers, github):
-    github.fail_at = "get_tree"
+    github.fail_at = "stream_files"
 
     repo_id = add_repo(client, auth_headers).json()["id"]
 

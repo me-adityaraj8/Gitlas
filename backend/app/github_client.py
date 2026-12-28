@@ -3,12 +3,11 @@
 Security rule: we never fetch the URL a user typed. We pull the owner and
 repository name out of it, validate them, and build GitHub API URLs ourselves.
 
-API calls used per indexing run (6 in total; without a token GitHub allows 60 an hour):
+API calls used per indexing run (5 in total; without a token GitHub allows 60 an hour):
   GET /repos/{owner}/{repo}                       metadata and default branch
   GET /repos/{owner}/{repo}/languages             language breakdown
   GET /repos/{owner}/{repo}/contributors          who wrote it, most commits first
   GET /repos/{owner}/{repo}/commits               the commit to index
-  GET /repos/{owner}/{repo}/git/trees/{sha}       every file path and size
   GET /repos/{owner}/{repo}/tarball/{sha}         the whole snapshot, one download
 
 Asked for when someone opens the page that needs it:
@@ -21,9 +20,10 @@ Asked for when someone opens the page that needs it:
 """
 
 import base64
-import io
 import re
 import tarfile
+import time
+from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -41,6 +41,8 @@ _REPO = re.compile(r"^[A-Za-z0-9._-]{1,100}$")
 
 PULL_FILE_PAGES = 3  # at most 300 files of one pull request
 RELEASE_PAGES = 5  # at most the 500 newest releases
+BUSY_PAUSES = (3, 12)  # seconds to wait before asking for a download again
+PIECE = 65_536  # bytes of a download read at a time
 
 
 @dataclass(frozen=True)
@@ -55,7 +57,7 @@ class RepoRef:
 
 
 @dataclass(frozen=True)
-class TreeEntry:
+class SnapshotFile:
     path: str
     size: int
 
@@ -73,6 +75,10 @@ class GitHubError(Exception):
         super().__init__(message)
         self.message = message
         self.status_code = status_code
+
+
+class OutOfTime(Exception):
+    """A download reached its deadline. The files before that point were read."""
 
 
 # User ke likhe URL ya "owner/repo" se owner aur naam nikaalta aur validate karta hai. Security: hum
@@ -197,26 +203,20 @@ class GitHubClient:
         )
         return commits.json()[0]["sha"]
 
-    # Us commit ki saari files ki list (path aur size) ek hi call mein laata hai. Isi list se decide
-    # hota hai ki kaunsi files index hongi.
-    def get_tree(self, ref: RepoRef, commit_sha: str) -> tuple[list[TreeEntry], bool]:
-        """All regular files at a commit or tag, and whether GitHub cut the list short."""
-        data = self._request(
-            f"/repos/{ref.owner}/{ref.name}/git/trees/{quote(commit_sha, safe='')}",
-            params={"recursive": "1"},
-        ).json()
-        entries = [
-            TreeEntry(item["path"], item.get("size", 0))
-            for item in data.get("tree", [])
-            # "blob" means a file; mode 120000 marks a symbolic link, which we skip.
-            if item.get("type") == "blob" and item.get("mode") != "120000"
-        ]
-        return entries, bool(data.get("truncated"))
+    # Poora repo ek hi .tar.gz download mein aata hai aur files aate aate ek ek karke milti hain,
+    # isliye bade repo se bhi memory nahi bharti. GitHub kabhi thodi der ke liye mana (429) kar de
+    # toh ruk ke dobara maangte hain. Har file alag se laate toh GitHub ki limit khatam ho jaati.
+    def stream_files(
+        self,
+        ref: RepoRef,
+        commit_sha: str,
+        wanted: Callable[[SnapshotFile], bool],
+        deadline: float,
+    ) -> Iterator[tuple[SnapshotFile, bytes | None]]:
+        """Every regular file at a commit or tag as it arrives, with its contents if `wanted`.
 
-    # Poora repo ek .tar.gz download mein laata hai, aur size limit cross ho toh beech mein hi rok
-    # deta hai. Har file alag se laane se yeh bahut tez hai aur GitHub ki limit bhi kam khata hai.
-    def download_tarball(self, ref: RepoRef, commit_sha: str, max_bytes: int) -> bytes:
-        """Download the snapshot at `commit_sha` as a .tar.gz, refusing anything over max_bytes."""
+        Raises OutOfTime at `deadline` (a time.monotonic() value).
+        """
         redirect = self._request(
             f"/repos/{ref.owner}/{ref.name}/tarball/{quote(commit_sha, safe='')}",
             expected=(302,),
@@ -227,25 +227,17 @@ class GitHubClient:
         if urlparse(location).hostname != DOWNLOAD_HOST:
             raise GitHubError("GitHub sent an unexpected download location.")
 
-        too_large = GitHubError(
-            f"The repository download is larger than {max_bytes // 1_000_000} MB, "
-            "which is over Gitlas's limit.",
-            status_code=413,
-        )
         try:
-            with self._http.stream("GET", location) as response:
-                if response.status_code != 200:
-                    raise _error_for(response)
-                if int(response.headers.get("content-length") or 0) > max_bytes:
-                    raise too_large
-                received = bytearray()
-                for chunk in response.iter_bytes():
-                    received.extend(chunk)
-                    if len(received) > max_bytes:
-                        raise too_large
-        except httpx.HTTPError as exc:
+            for pause in (*BUSY_PAUSES, None):
+                with self._http.stream("GET", location) as response:
+                    if response.status_code == 200:
+                        yield from _regular_files(response, wanted, deadline)
+                        return
+                    if response.status_code != 429 or pause is None:
+                        raise _error_for(response)
+                time.sleep(pause)
+        except (httpx.HTTPError, tarfile.TarError) as exc:
             raise GitHubError("The download from GitHub failed. Try again in a moment.") from exc
-        return bytes(received)
 
     # ---------------------------------------------------------------- pull requests
 
@@ -329,7 +321,7 @@ def _error_for(response: httpx.Response) -> GitHubError:
     """Translate a GitHub error response into a message a user can act on."""
     status = response.status_code
     out_of_quota = response.headers.get("x-ratelimit-remaining") == "0"
-    if status == 429 or (status == 403 and out_of_quota):
+    if status in (403, 429) and out_of_quota:
         reset = response.headers.get("x-ratelimit-reset", "")
         when = (
             datetime.fromtimestamp(int(reset), UTC).strftime("%H:%M UTC")
@@ -343,7 +335,7 @@ def _error_for(response: httpx.Response) -> GitHubError:
         )
     if status == 404:
         return _not_found()
-    if status == 403 and response.headers.get("retry-after"):
+    if status == 429 or (status == 403 and response.headers.get("retry-after")):
         return GitHubError("GitHub is limiting requests right now. Try again in a minute.", 429)
     if status == 403:
         return GitHubError("GitHub refused access to this repository.", 403)
@@ -364,23 +356,38 @@ def _not_found() -> GitHubError:
     )
 
 
-# Download hui tarball se sirf chahiye wali files memory mein padhta hai. Disk pe kuch extract nahi
-# hota, kuch run nahi hota, aur links skip hote hain, isliye yeh safe hai.
-def read_tarball(data: bytes, wanted: set[str], max_file_bytes: int) -> dict[str, bytes]:
-    """Read the `wanted` files out of a GitHub tarball, in memory.
+class _Arriving:
+    """A download that tarfile can read from, up to a deadline."""
+
+    # Download ke tukde aur deadline yaad rakhta hai.
+    def __init__(self, response: httpx.Response, deadline: float) -> None:
+        self._pieces = response.iter_bytes(PIECE)
+        self._deadline = deadline
+
+    # tarfile isi se agla tukda maangta hai. Time poora ho gaya ho toh yahin ruk jaate hain, chahe
+    # kisi badi file ke beech mein hi kyun na hon.
+    def read(self, size: int) -> bytes:
+        if time.monotonic() > self._deadline:
+            raise OutOfTime()
+        return next(self._pieces, b"")  # at most PIECE bytes, which is what tarfile asks for
+
+
+# Aati hui tarball ki files ek ek karke deta hai. Disk pe kuch extract nahi hota, kuch run nahi
+# hota, aur links skip hote hain, isliye yeh safe hai.
+def _regular_files(
+    response: httpx.Response, wanted: Callable[[SnapshotFile], bool], deadline: float
+) -> Iterator[tuple[SnapshotFile, bytes | None]]:
+    """The files of a tarball while it downloads.
 
     Nothing is extracted to disk and nothing is executed. Directories, symbolic
     links and hard links are skipped; only regular files are read.
     """
-    files: dict[str, bytes] = {}
-    with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as archive:
+    # "r|gz" reads front to back only, and stream=True forgets each file once it has passed.
+    with tarfile.open(
+        fileobj=_Arriving(response, deadline), mode="r|gz", bufsize=PIECE, stream=True
+    ) as archive:
         for member in archive:
-            if not member.isfile() or member.size > max_file_bytes:
-                continue
-            # GitHub wraps everything in one top-level folder, "owner-repo-<sha>/".
-            _, _, path = member.name.partition("/")
-            if path in wanted:
-                extracted = archive.extractfile(member)
-                if extracted is not None:
-                    files[path] = extracted.read()
-    return files
+            if member.isfile():
+                # GitHub wraps everything in one top-level folder, "owner-repo-<sha>/".
+                file = SnapshotFile(member.name.partition("/")[2], member.size)
+                yield file, archive.extractfile(member).read() if wanted(file) else None

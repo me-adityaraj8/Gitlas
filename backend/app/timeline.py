@@ -22,8 +22,8 @@ from app.code_graph import IMPORT_LANGUAGES, PathIndex, extract_imports
 from app.config import settings
 from app.db import SessionLocal
 from app.file_filter import decode_source
-from app.github_client import GitHubClient, GitHubError, RepoRef, read_tarball
-from app.indexing import select_files
+from app.github_client import GitHubClient, RepoRef
+from app.indexing import read_snapshot, select_files
 from app.models import Repository, Snapshot
 
 logger = logging.getLogger("gitlas.timeline")
@@ -143,25 +143,22 @@ def start_timeline(db: Session, repository_id: int, moments: list[Moment]) -> bo
     return True
 
 
-# Ek purane version ka import graph banata hai: file list, download, phir har file ke imports. Wahi
-# filter aur wahi limits jo indexing mein hain, warna purana aur aaj ka map barabari se compare nahi
-# hote. Samay khatam ho gaya ho toh shuru hi nahi karta.
+# Ek purane version ka import graph banata hai: download, files chunna, phir har file ke imports.
+# Wahi filter aur wahi limits jo indexing mein hain, warna purana aur aaj ka map barabari se compare
+# nahi hote. Samay khatam ho gaya ho toh shuru hi nahi karta.
 def _read_version(
     github: GitHubClient, ref: RepoRef, version: str, deadline: float
 ) -> dict[str, list[str]]:
     """The import graph at a tag or commit: path -> the files it imports."""
     if time.monotonic() > deadline:
         raise TimeoutError("No time left for this version.")
-    entries, truncated = github.get_tree(ref, version)
-    if truncated:
-        raise GitHubError("GitHub returned only part of the file list.")
+    deadline = min(deadline, time.monotonic() + settings.max_download_seconds)
+    entries, files, complete = read_snapshot(github, ref, version, deadline)
+    if not complete:  # half a graph would look like code that was removed
+        raise TimeoutError("This version is too large to download in time.")
     selected, _ = select_files(entries)
     code = {path: lang for path, lang in selected.items() if lang in IMPORT_LANGUAGES}
-    if not code:
-        return {}
-    tarball = github.download_tarball(ref, version, settings.max_tarball_bytes)
-    files = read_tarball(tarball, set(code), settings.max_file_bytes)
-    texts = {path: decode_source(data) for path, data in files.items()}
+    texts = {path: decode_source(files[path]) for path in code if path in files}
     texts = {path: text for path, text in texts.items() if text is not None}
     index = PathIndex(set(texts))
     return {

@@ -15,10 +15,10 @@ Short records of the important technical decisions: what was chosen, what else w
 **Decision:** semantic search scans the embeddings of one repository and sorts by cosine distance.
 **Why:** every query is limited to a single repository (at most a few thousand chunks), so an exact scan is fast and always returns the true nearest neighbours. An HNSW index becomes worth it with hundreds of thousands of vectors per query.
 
-## 4. Download the repository as one tarball, read it in memory
-**Decision:** list the files with one tree request, then download the snapshot with one tarball request and read eligible files from it in memory.
-**Considered:** fetching each file through the contents API.
-**Why:** unauthenticated GitHub API calls are limited to 60 per hour, so per-file fetching runs out after a few dozen files. Files are never extracted to disk and nothing from the repository is executed.
+## 4. Download the repository as one tarball, read it while it arrives
+**Decision:** download the snapshot with one tarball request, read it as a stream, and keep only the most important files up to the limits.
+**Considered:** fetching each file through the contents API; asking GitHub for the file list first, which is how it worked until 2026-12-29.
+**Why:** unauthenticated GitHub API calls are limited to 60 per hour, so per-file fetching runs out after a few dozen files. Files are never extracted to disk and nothing from the repository is executed. The file list had to go because GitHub cuts it short for very large repositories, in alphabetical order, so a list of Linux ends inside `drivers` and never mentions `kernel`. The tarball names every file anyway. The cost: a very large repository is downloaded to the end, or for two minutes, even though most of it is left out.
 
 ## 5. Simple, structure-aware chunking
 **Decision:** Python is split with the standard-library `ast` module (exact function/class boundaries); JavaScript/TypeScript by top-level declarations; Markdown by headings; small JSON files whole; anything else, or anything too long, in overlapping line windows.
@@ -87,7 +87,7 @@ Short records of the important technical decisions: what was chosen, what else w
 **Why:** each free model has its own limit, so six of them allow far more questions than one, and asking the next model takes about a second where waiting took up to a minute. The order comes from asking all six the same question on 22 December 2026: Groq's answered in 1 to 3 seconds, while two of Gemini's three were overloaded and the third took 36 seconds. The cost is that prompts are sized for the smallest model (10,000 characters of code), which keeps one prompt valid for all of them.
 
 ## 20. A repository is ready before its wiki and its embeddings
-**Decision:** indexing ends when the code is stored and searchable by keyword. The wiki and the embeddings are separate jobs that run afterwards. GitHub is asked for the file list, the snapshot, the languages and the contributors at the same time. Wiki pages are written up to four at a time, each by a different model. Vectors of code that was embedded before are reused.
+**Decision:** indexing ends when the code is stored and searchable by keyword. The wiki and the embeddings are separate jobs that run afterwards. GitHub is asked for the snapshot, the languages and the contributors at the same time. Wiki pages are written up to four at a time, each by a different model. Vectors of code that was embedded before are reused.
 **Considered:** staying in the "indexing" state until everything is done (the first version).
 **Why:** reading, splitting and parsing 215 files takes a fraction of a second. The slow parts are outside services with small free limits: in over an hour, Voyage AI's free tier embedded only 685 of 1,046 chunks. Nobody should wait for that when keyword search already answers. On 22 December 2026, pallets/flask (215 files) was ready in 3.9 seconds and its 9-page wiki was finished 40 seconds later; before, the 8 pages of another repository took about 4 minutes, one after another.
 

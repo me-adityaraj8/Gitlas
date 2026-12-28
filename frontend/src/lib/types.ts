@@ -43,7 +43,11 @@ export type Repository = {
   chunks_embedded: number
   created_at: string
   indexed_at: string | null
+  /** Its main folders, most files first, at most 12. Empty until it has been indexed. */
+  folders: Folder[]
 }
+
+export type Folder = { path: string; files: number; lines: number }
 
 export type Manifest = {
   path: string
@@ -58,7 +62,7 @@ export type Manifest = {
 export type Insights = {
   totals: { files_in_repository: number; files_indexed: number; lines_indexed: number }
   languages: { language: string; files: number; lines: number }[]
-  folders: { path: string; files: number; lines: number }[]
+  folders: Folder[]
   entry_points: { path: string; reason: string }[]
   manifests: Manifest[]
   signals: {
@@ -93,7 +97,7 @@ export type FileContent = RepoFile & {
 }
 
 export type Architecture = {
-  folders: { path: string; files: number; lines: number }[]
+  folders: Folder[]
   most_imported: { path: string; imported_by: number }[]
   folder_links: { source: string; target: string; imports: number }[]
   packages: { name: string; files: number }[]

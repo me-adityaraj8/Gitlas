@@ -1,80 +1,72 @@
-/** All of the user's repositories, one row each, with live indexing progress. */
+/** All of the user's repositories, one sheet of the atlas each, with live indexing progress. */
 import { Plus } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { AddRepositoryForm } from '../components/AddRepositoryForm'
-import {
-  ButtonLink,
-  ErrorNotice,
-  PageHeader,
-  PageLoader,
-  ProgressBar,
-  StatusDot,
-} from '../components/ui'
-import { formatNumber, relativeTime } from '../lib/format'
+import { ContourArt } from '../components/ContourArt'
+import { RepoSheet } from '../components/RepoSheet'
+import { ButtonLink, ErrorNotice, PageHeader, PageLoader } from '../components/ui'
 import { useRepositories, useUsage } from '../lib/queries'
-import { indexingProgress, isWorking, stageLabel } from '../lib/repo'
-import type { Repository } from '../lib/types'
 
-// Dashboard pe ek repo ki row: status dot, naam, description, top 3 languages, aur indexing chal
-// rahi ho toh progress bar. Poori row repo ke page ka link hai.
-function RepositoryRow({ repo }: { repo: Repository }) {
-  const languages = Object.entries(repo.languages)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 3)
-    .map(([name]) => name)
+// Khaali sheet jisme abhi koi repo nahi: yahin form bhar ke naya repo add hota hai. Pehla repo na
+// ho ya sirf ek ho tab dikhti hai, taaki page khaali na lage aur agla kadam saamne ho.
+function UnchartedSheet({ first }: { first: boolean }) {
+  return (
+    <section className="relative isolate overflow-hidden rounded-xl border border-dashed border-line-strong bg-sea">
+      <ContourArt className="-z-10 opacity-40" />
+      <div
+        className={`mx-auto grid items-center gap-x-14 gap-y-6 px-6 lg:px-8 ${
+          first ? 'max-w-2xl py-16 sm:py-24' : 'py-9 lg:grid-cols-[1fr_1.55fr]'
+        }`}
+      >
+        <div>
+          <h2 className={first ? 'text-2xl' : 'text-xl'}>
+            {first ? 'Add your first repository' : 'Chart another repository'}
+          </h2>
+          <p className="mt-2 max-w-prose text-[15px] text-ink-muted">
+            {first
+              ? 'Gitlas reads its code and draws it as a map you can search, question and explore. Small and medium repositories take under a minute.'
+              : 'Your own project, or one you want to understand.'}
+          </p>
+        </div>
+        <div className="rounded-lg border border-line bg-panel p-5">
+          <AddRepositoryForm autoFocus={first} />
+        </div>
+      </div>
+    </section>
+  )
+}
 
+// Grid ki aakhri khaali jagah: click pe naya repo add karne ka page khulta hai.
+function NextSheet() {
   return (
     <Link
-      to={`/repos/${repo.id}`}
-      className="grid gap-x-8 gap-y-2 px-5 py-4 transition-colors hover:bg-panel sm:grid-cols-[minmax(0,1fr)_auto]"
+      to="/repos/new"
+      className="relative isolate grid h-full min-h-56 place-items-center overflow-hidden rounded-xl border border-dashed border-line-strong bg-sea text-ink-muted transition-colors hover:border-ink-faint hover:text-ink"
     >
-      <div className="min-w-0">
-        <div className="flex items-center gap-2.5">
-          <StatusDot status={repo.status} />
-          <span className="truncate text-[15px]">
-            <span className="text-ink-muted">{repo.owner}/</span>
-            <span className="font-semibold">{repo.name}</span>
-          </span>
-        </div>
-        <div className="pl-[18px]">
-          {repo.description && (
-            <p className="mt-1 truncate text-sm text-ink-muted">{repo.description}</p>
-          )}
-          {isWorking(repo) && (
-            <div className="mt-3 max-w-md">
-              <ProgressBar value={indexingProgress(repo)} label={`Indexing ${repo.full_name}`} />
-              <p className="mt-1.5 text-[13px] text-ink-muted">{stageLabel(repo)}</p>
-            </div>
-          )}
-          {repo.status === 'failed' && <p className="mt-1 text-sm text-failed">{repo.error}</p>}
-        </div>
-      </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pl-[18px] text-[13px] text-ink-faint sm:justify-end sm:pl-0">
-        {languages.length > 0 && <span>{languages.join(', ')}</span>}
-        {repo.status === 'ready' && <span>{formatNumber(repo.files_indexed)} files</span>}
-        <span>
-          {repo.indexed_at
-            ? `Indexed ${relativeTime(repo.indexed_at)}`
-            : `Added ${relativeTime(repo.created_at)}`}
-        </span>
-      </div>
+      <ContourArt className="-z-10 opacity-40" />
+      <span className="inline-flex items-center gap-2 rounded-md bg-(--map-halo) px-3 py-1.5 text-[15px] font-medium">
+        <Plus className="size-4" aria-hidden="true" />
+        Chart another repository
+      </span>
     </Link>
   )
 }
 
-// /repos page: user ke saare repos aur aaj ki limits. Koi repo na ho toh seedha add karne ka form
-// dikhata hai, taaki naya user turant shuru kar sake.
+// /repos page: user ke saare repos aur aaj ki limits. Koi repo na ho toh seedha add karne ka form,
+// ek ho toh uski badi sheet aur neeche form, zyada hon toh sheets ka grid.
 export function Dashboard() {
   const repos = useRepositories()
-  const usage = useUsage()
+  const limits = useUsage().data
+  const count = repos.data?.length ?? 0
+  const room = !limits || limits.repositories < limits.repositories_max
 
   return (
-    <div className="mx-auto max-w-5xl px-6 pt-10 pb-20">
+    <div className="mx-auto max-w-6xl px-6 pt-10 pb-20">
       <PageHeader
         title="Repositories"
         actions={
-          repos.data && repos.data.length > 0 ? (
+          count > 1 ? (
             <ButtonLink to="/repos/new" variant="primary">
               <Plus className="size-4" aria-hidden="true" />
               Add repository
@@ -82,13 +74,13 @@ export function Dashboard() {
           ) : null
         }
       >
-        {usage.data && (
+        {limits && (
           <span className="flex flex-wrap gap-x-5 gap-y-1">
             <span>
-              {usage.data.repositories} of {usage.data.repositories_max} repositories
+              {limits.repositories} of {limits.repositories_max} repositories
             </span>
             <span>
-              {usage.data.questions_left} of {usage.data.questions_per_day} questions left today
+              {limits.questions_left} of {limits.questions_per_day} questions left today
             </span>
           </span>
         )}
@@ -99,22 +91,25 @@ export function Dashboard() {
           <PageLoader label="Loading repositories" />
         ) : repos.isError ? (
           <ErrorNotice error={repos.error} onRetry={() => void repos.refetch()} />
-        ) : repos.data.length === 0 ? (
-          <div className="max-w-2xl rounded-lg border border-dashed border-line-strong px-6 py-7">
-            <h2 className="text-lg">Add your first repository</h2>
-            <p className="mt-1.5 mb-6 text-[15px] text-ink-muted">
-              Gitlas downloads it, splits the code into searchable pieces and builds its
-              insights. Small and medium repositories take under a minute.
-            </p>
-            <AddRepositoryForm autoFocus />
+        ) : count === 0 ? (
+          <UnchartedSheet first />
+        ) : count === 1 ? (
+          <div className="space-y-6">
+            <RepoSheet repo={repos.data[0]} wide />
+            <UnchartedSheet first={false} />
           </div>
         ) : (
-          <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line">
+          <ul className={`grid gap-6 sm:grid-cols-2 ${count > 4 ? 'lg:grid-cols-3' : ''}`}>
             {repos.data.map((repo) => (
               <li key={repo.id}>
-                <RepositoryRow repo={repo} />
+                <RepoSheet repo={repo} />
               </li>
             ))}
+            {room && (
+              <li>
+                <NextSheet />
+              </li>
+            )}
           </ul>
         )}
       </div>

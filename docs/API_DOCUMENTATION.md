@@ -140,11 +140,13 @@ A repository object (`RepositoryOut`):
   "chunks_total": 726,
   "chunks_embedded": 0,
   "created_at": "2026-12-18T20:00:00Z",
-  "indexed_at": "2026-12-18T20:01:00Z"
+  "indexed_at": "2026-12-18T20:01:00Z",
+  "folders": [{ "path": "test", "files": 91, "lines": 14000 }]
 }
 ```
 
-`status` is `queued`, `indexing`, `ready` or `failed`. While indexing,
+`folders` lists the main folders, at most 12, the one with the most files first. It is
+empty until the repository has been indexed. `status` is `queued`, `indexing`, `ready` or `failed`. While indexing,
 `stage` is `fetching`, `downloading` or `processing`. `error` says why
 indexing failed; `warning` says that a very large repository is, or was,
 indexed in part.

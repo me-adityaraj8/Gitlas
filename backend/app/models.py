@@ -115,6 +115,12 @@ class Repository(Base):
     def full_name(self) -> str:
         return f"{self.owner}/{self.name}"
 
+    # Repo ke main folders aur unki files ki ginti, jo indexing ne pehle se nikaal rakhi hai.
+    # Repositories page isi se har repo ka chhota map banata hai, bina alag request ke.
+    @property
+    def folders(self) -> list[dict[str, Any]]:
+        return (self.insights or {}).get("folders", [])
+
 
 class RepoFile(Base):
     """One source file from the indexed commit, with its full text."""

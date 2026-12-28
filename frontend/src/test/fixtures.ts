@@ -23,6 +23,10 @@ export const REPO: RepositoryDetail = {
   chunks_embedded: 6,
   created_at: '2026-12-19T10:00:00Z',
   indexed_at: '2026-12-19T10:01:00Z',
+  folders: [
+    { path: 'app', files: 2, lines: 40 },
+    { path: 'tests', files: 1, lines: 12 },
+  ],
   insights: null,
   notes: '',
 }

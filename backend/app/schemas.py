@@ -82,6 +82,12 @@ class RepositoryIn(BaseModel):
     url: str = Field(min_length=1, max_length=300)
 
 
+class FolderOut(BaseModel):
+    path: str
+    files: int
+    lines: int
+
+
 class RepositoryOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -106,6 +112,7 @@ class RepositoryOut(BaseModel):
     chunks_embedded: int
     created_at: datetime
     indexed_at: datetime | None
+    folders: list[FolderOut]
 
 
 class RepositoryDetailOut(RepositoryOut):

@@ -118,6 +118,14 @@ def test_insights_and_architecture_are_computed(client, auth_headers, github):
     assert {"name": "fastapi", "files": 1} in architecture["packages"]
 
 
+def test_list_carries_the_main_folders_of_each_repository(client, auth_headers, github):
+    add_repo(client, auth_headers)
+    repo = client.get("/api/repositories", headers=auth_headers).json()[0]
+    detail = client.get(f"/api/repositories/{repo['id']}", headers=auth_headers).json()
+    assert repo["folders"] == detail["insights"]["folders"]
+    assert sum(folder["files"] for folder in repo["folders"]) == repo["files_indexed"]
+
+
 def test_files_list_and_content_with_imports(client, auth_headers, github):
     repo_id = add_repo(client, auth_headers).json()["id"]
 
